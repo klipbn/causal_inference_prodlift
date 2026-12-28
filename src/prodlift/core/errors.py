@@ -43,3 +43,10 @@ def stats_message(key: str) -> str:
     from .i18n import tr
 
     return tr("stats." + key)
+
+
+def invalid_data(field: str) -> DataProblem:
+    """Build a localized input error for numerical routines."""
+    from .i18n import tr
+
+    return DataProblem(tr("data.invalid", field=field))
