@@ -26,22 +26,29 @@ class PanelArrays:
     units: NDArray[Any]
     periods: NDArray[Any]
     clusters: NDArray[Any]
-    cohort: Float | None
+    cohort: NDArray[Any] | None
     launch: NDArray[np.bool_]
 
 
-def scale(values: pd.Series) -> Float:
+def scale(values: pd.Series) -> NDArray[Any]:
     if pd.api.types.is_datetime64_any_dtype(values):
-        return np.asarray(values.dt.as_unit("ns").astype("int64"), dtype=float)
+        return np.asarray(values.dt.as_unit("ns").astype("int64"))
     if isinstance(values.dtype, pd.PeriodDtype):
-        return np.asarray(values.astype("int64"), dtype=float)
+        return np.asarray(values.astype("int64"))
     try:
         return np.asarray(values, dtype=float)
     except (TypeError, ValueError) as exc:
         raise invalid(values.name) from exc
 
 
-def exposure(p: "Panel", df: pd.DataFrame) -> tuple[Float, Float | None]:
+def with_infinity(values: NDArray[Any], never: NDArray[np.bool_]) -> NDArray[Any]:
+    # Python integers can share an array with infinity without rounding nanoseconds.
+    if values.dtype.kind == "i":
+        values = values.astype(object)
+    return np.where(never, np.inf, values)
+
+
+def exposure(p: "Panel", df: pd.DataFrame) -> tuple[Float, NDArray[Any] | None]:
     time = scale(df[p.time])
     if not np.isfinite(time).all():
         raise invalid(p.time)
@@ -54,9 +61,9 @@ def exposure(p: "Panel", df: pd.DataFrame) -> tuple[Float, Float | None]:
         # Datetime and Period encode the Unix epoch as a valid zero.
         if not (pd.api.types.is_datetime64_any_dtype(col) or isinstance(col.dtype, pd.PeriodDtype)):
             never = never | (g == 0)
-        g = np.where(never, np.inf, g)
-        if np.any(np.isnan(g) | (g == -np.inf)):
+        if np.any(~never & (np.isnan(g) | (g == -np.inf))):
             raise invalid(p.cohort)
+        g = with_infinity(g, never)
         if np.any((df[p.unit].values[1:] == df[p.unit].values[:-1]) & (g[1:] != g[:-1])):
             raise invalid(p.cohort)
         return (time >= g).astype(float), g
@@ -66,7 +73,7 @@ def exposure(p: "Panel", df: pd.DataFrame) -> tuple[Float, Float | None]:
         raise invalid(p.treated)
     if np.any((df[p.unit].values[1:] == df[p.unit].values[:-1]) & (d[1:] < d[:-1])):
         return d, None
-    return d, np.asarray(np.where(d == 1, time, np.inf))
+    return d, with_infinity(time, d == 0)
 
 
 def dense(p: "Panel") -> PanelArrays:
@@ -85,10 +92,10 @@ def dense(p: "Panel") -> PanelArrays:
     launch = np.zeros(shape, dtype=bool)
     if g is not None and (p.cohort is not None or p._onsets is not None):
         if p._onsets is None:
-            cohort = np.full(len(u), np.inf)
+            cohort = np.full(len(u), np.inf, dtype=g.dtype)
             np.minimum.at(cohort, i, g)
         else:
-            cohort = np.asarray(p._onsets.reindex(u), dtype=float)
+            cohort = p._onsets.reindex(u).to_numpy()
         if p.cohort_meaning == "includes_launch":
             launch[i, j] = scale(df[p.time]) == cohort[i]
     y = matrix(df[p.outcome])

@@ -169,3 +169,28 @@ def test_epoch_launch(period):
     np.testing.assert_equal(a.D, [[0, 1, 1], [0, 0, 0]])
     np.testing.assert_equal(a.launch, [[False, True, False], [False] * 3])
     assert p.history().data.t.tolist() == [t[0], t[0]]
+
+
+@pytest.mark.parametrize("last", [1, 0])
+def test_history_after_gap(last):
+    df = pd.DataFrame(
+        {"i": [1] * 3 + [2] * 4, "t": [1, 2, 4, 1, 2, 3, 4], "y": 1, "d": [0, 1, last, 0, 0, 0, 0]}
+    )
+    p = lift.Panel(df, "i", "t", "y", treated="d")
+    for end in (3, 4):
+        with pytest.raises(lift.NotIdentified):
+            p.window(2, 4).window(3, end).history()
+
+
+@pytest.mark.parametrize("assignment", [{"cohort": "g"}, {"treated": "d"}])
+def test_nanosecond_launch(assignment):
+    t = pd.date_range("2025-01-01", periods=3, freq="ns")
+    df = pd.DataFrame({"i": [1] * 3 + [2] * 3, "t": t.append(t), "y": 1, "d": [0, 1, 1, 0, 0, 0]})
+    df["g"] = [t[1]] * 3 + [pd.NaT] * 3
+    p = lift.Panel(df, "i", "t", "y", cohort_meaning="includes_launch", **assignment)
+    a = p.arrays()
+    np.testing.assert_equal(a.D, [[0, 1, 1], [0, 0, 0]])
+    np.testing.assert_equal(a.launch, [[False, True, False], [False] * 3])
+    assert int(a.cohort[0]) == t[1].value and a.cohort[1] == np.inf
+    assert p.history().data.t.tolist() == [t[0], t[0]]
+    assert not p.window(t[2], t[2]).arrays().launch.any()

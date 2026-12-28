@@ -36,6 +36,7 @@ class Panel(Table):
     related: tuple[str, ...] = ()
     cohort_meaning: Literal["first_full_period", "includes_launch"] = "first_full_period"
     maturity: Any = None
+    _first_launch: int | float = field(default=np.inf, init=False, repr=False)
     _onsets: pd.Series | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -57,8 +58,16 @@ class Panel(Table):
         if self.cluster and df.groupby(self.unit, observed=True)[self.cluster].nunique().max() > 1:
             raise invalid(self.cluster)
         d, g = exposure(self, df)
+        if g is not None:
+            object.__setattr__(self, "_first_launch", g.min())
+        elif d.any():
+            object.__setattr__(self, "_first_launch", scale(df[self.time])[d == 1].min().item())
         if self.treated is not None and g is not None:
-            onsets = pd.Series(g).groupby(df[self.unit], observed=True).min()
+            # GroupBy.min can infer float64 from mixed integer timestamps and infinity.
+            starts = np.flatnonzero(~df[self.unit].duplicated())
+            onsets = pd.Series(
+                np.minimum.reduceat(g, starts), index=df[self.unit].iloc[starts], dtype=g.dtype
+            )
             object.__setattr__(self, "_onsets", onsets)
         if d.all() or (d[df[self.time] == df[self.time].min()].sum() == df[self.unit].nunique()):
             raise NotIdentified(tr("data.before"))
@@ -74,6 +83,7 @@ class Panel(Table):
         """Select an inclusive time interval."""
         df = self.data
         result = replace(self, data=df.loc[df[self.time].between(start, end)])
+        object.__setattr__(result, "_first_launch", self._first_launch)
         if self.treated is not None:
             # A left-truncated treatment path cannot identify its original onset.
             object.__setattr__(result, "_onsets", self._onsets)
@@ -81,14 +91,9 @@ class Panel(Table):
 
     def history(self) -> "Panel":
         """Keep only periods strictly before the first launch."""
-        d, g = exposure(self, self.data)
-        if self.cohort is not None and g is not None:
-            mask = scale(self.data[self.time]) < np.min(g)
-        elif d.any():
-            t = self.data[self.time]
-            mask = t < t[d == 1].min()
-        else:
+        if self._first_launch == np.inf:
             return self
+        mask = scale(self.data[self.time]) < self._first_launch
         if not mask.any():
             raise NotIdentified(tr("data.before"))
         return replace(self, data=self.data.loc[mask])
