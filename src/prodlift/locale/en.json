@@ -52,5 +52,6 @@
   "stats.denominator": "Use a nonzero denominator for the delta method.",
   "stats.level": "Choose a confidence level between zero and one and positive degrees of freedom.",
   "stats.adjust": "Supply a vector of p-values in [0, 1] and choose holm, bh or by.",
-  "stats.influence": "Supply finite estimates, matching nonzero influence columns and a positive draw count."
+  "stats.influence": "Supply finite estimates, matching nonzero influence columns and a positive draw count.",
+  "method.did.imputation": "Imputation with unit and time effects fitted on untreated observations"
 }

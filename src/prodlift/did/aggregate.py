@@ -28,7 +28,7 @@ class Part:
     members: Float
 
 
-def _part(a: PanelArrays, onset: Codes, rows: pd.DataFrame, phi: Float) -> Part:
+def _part(a: PanelArrays, onset: Codes, rows: pd.DataFrame, phi: Float, fixed: bool) -> Part:
     """Differentiate both normalized means including their common denominator."""
     n = len(onset)
     mass = float(rows.weight.sum())
@@ -39,15 +39,22 @@ def _part(a: PanelArrays, onset: Codes, rows: pd.DataFrame, phi: Float) -> Part:
         w = a.weights[use, r.j]
         members[use] += w
         joint[:, 0] += phi[:, r.Index] * (r.weight / n)
-        joint[use, 0] += w * r.att
+        if not fixed:
+            joint[use, 0] += w * r.att
         joint[use, 1] += w * a.Y[use, r.j]
     att = float(rows.weight @ rows.att / mass)
     value = np.array([att, joint[:, 1].sum() / mass - att])
+    if fixed:
+        # BJS conditions on the assignment and the target weights.
+        joint[:, 1] -= members * (value[0] + value[1])
+
     joint[:, 1] -= joint[:, 0]
-    return Part(value, (joint - members[:, None] * value) * (n / mass), mass, members)
+    if not fixed:
+        joint -= members[:, None] * value
+    return Part(value, joint * (n / mass), mass, members)
 
 
-def _overall(parts: list[Part], group: bool) -> Part:
+def _overall(parts: list[Part], group: bool, fixed: bool) -> Part:
     """Weight groups by mean exposure mass, calendar and event times equally."""
     if len(parts) == 1:
         return parts[0]
@@ -56,7 +63,7 @@ def _overall(parts: list[Part], group: bool) -> Part:
     f = np.zeros_like(parts[0].influence)
     for p, w in zip(parts, weights, strict=True):
         f += w * p.influence
-        if group:
+        if group and not fixed:
             f += len(f) * p.members[:, None] * (p.value - value)
     return Part(
         value,
@@ -110,6 +117,7 @@ def summarize(
     first_post: int,
     level: float,
     rng: np.random.Generator | None,
+    fixed: bool = False,
 ) -> Summary:
     assert a.cohort is not None
     onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
@@ -122,9 +130,9 @@ def summarize(
     tables = {"group_time": table.drop(columns=["j", "k", "start"])}
     checks = []
     if kind == "simple":
-        overall = _part(a, onset, post, phi)
+        overall = _part(a, onset, post, phi, fixed)
     else:
-        path, parts, changed = _path(a, onset, rows if kind == "event" else post, phi, kind)
+        path, parts, changed = _path(a, onset, rows if kind == "event" else post, phi, kind, fixed)
         phi = np.column_stack([p.influence[:, 0] for p in parts])
         sums = intervals(path, phi, codes, level, rng)
         tables[kind] = path
@@ -133,7 +141,7 @@ def summarize(
             parts = [p for t, p in zip(path.event, parts, strict=True) if t >= 0]
             if changed:
                 checks.append(Check("did.composition", "warn"))
-        overall = _overall(parts, kind == "group")
+        overall = _overall(parts, kind == "group", fixed)
     joint = cluster_sums(overall.influence, codes)
     cov = joint.T @ joint
     att, base = overall.value
@@ -154,13 +162,13 @@ def summarize(
 
 
 def _path(
-    a: PanelArrays, onset: Codes, rows: pd.DataFrame, phi: Float, kind: str
+    a: PanelArrays, onset: Codes, rows: pd.DataFrame, phi: Float, kind: str, fixed: bool
 ) -> tuple[pd.DataFrame, list[Part], bool]:
     records = []
     parts = []
     compositions = set()
     for key, subset in rows.groupby("t" if kind == "calendar" else kind):
-        part = _part(a, onset, subset, phi)
+        part = _part(a, onset, subset, phi, fixed)
         if kind == "group":
             part.mass /= len(subset)
             part.members /= len(subset)
