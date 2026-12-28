@@ -1,7 +1,7 @@
 """Strict JSON support for scientific values. No pickle or dynamic imports."""
 
 from collections.abc import Mapping
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from math import isfinite
 from typing import Any
 
@@ -11,6 +11,12 @@ import pandas as pd
 
 def encode(value: Any) -> Any:
     """Tag values that JSON cannot represent natively."""
+    if isinstance(value, np.timedelta64):
+        return {"$npdelta": [int(value.view("i8")), np.datetime_data(value.dtype)[0]]}
+    if isinstance(value, pd.Period):
+        return {"$period": [value.ordinal, value.freqstr]}
+    if type(value) is timedelta:
+        return {"$duration": [value.days, value.seconds, value.microseconds]}
     if isinstance(value, np.generic):
         return encode(value.item())
     if isinstance(value, float) and not isfinite(value):
@@ -46,8 +52,11 @@ def encode(value: Any) -> Any:
             "shape": list(value.shape),
         }
     if isinstance(value, pd.DataFrame):
+        frame = value.to_dict("tight")
+        # pandas converts object-dtype NA to None in to_dict.
+        frame["data"] = [list(row) for row in value.itertuples(index=False, name=None)]
         return {
-            "$frame": encode(value.to_dict("tight")),
+            "$frame": encode(frame),
             "types": [
                 encode(t) if isinstance(t, pd.CategoricalDtype) else str(t) for t in value.dtypes
             ],
@@ -137,6 +146,12 @@ def _decode_scalar(item: dict[str, Any]) -> Any:
     if len(item) != 1:
         return item
     key, value = next(iter(item.items()))
+    if key == "$period":
+        return pd.Period(ordinal=value[0], freq=value[1])
+    if key == "$duration":
+        return timedelta(*value)
+    if key == "$npdelta":
+        return np.timedelta64(*value)
     if key == "$na":
         return pd.NA
     if key == "$nat":

@@ -218,3 +218,18 @@ def test_read_original_table_format() -> None:
     }
     actual = Effect.from_json(json.dumps(payload)).tables["data"]
     pd.testing.assert_frame_equal(actual, pd.DataFrame({"x": [1]}, dtype="int8"))
+
+
+def test_json_period_and_duration() -> None:
+    from datetime import timedelta
+
+    data = pd.DataFrame({"missing": pd.Series([pd.NA, None], dtype=object)})
+    data.index = pd.period_range("2024", periods=2, freq="M")
+    meta = {"day": timedelta(days=2), "ns": np.timedelta64(3, "ns")}
+    effect = example(tables={"path": data}, meta=meta)
+    result = Effect.from_json(effect.to_json())
+    pd.testing.assert_frame_equal(result.tables["path"], data)
+    assert result.tables["path"].iloc[0, 0] is pd.NA
+    assert result.tables["path"].iloc[1, 0] is None
+    for key, original in meta.items():
+        assert type(result.meta[key]) is type(original) and result.meta[key] == original
