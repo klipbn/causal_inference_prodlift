@@ -96,5 +96,6 @@
   "series.exchangeable": "Historical and future forecast errors are exchangeable.",
   "series.shift": "Control {control} shifted at launch. Check its exposure.",
   "series.stable": "No shift detected in {control}.",
-  "untreated_controls": "No control shift detected. Verify exposure independently."
+  "untreated_controls": "No control shift detected. Verify exposure independently.",
+  "series.uncalibrated": "Trend or seasonal interval coverage is unverified. Interpret this as a forecast only."
 }

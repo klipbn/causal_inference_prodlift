@@ -93,3 +93,25 @@ def test_short_structural_control() -> None:
         warnings += check.status == "warn"
     print("short structural", runs, warnings)
     assert warnings <= 0.1 * runs
+
+
+@pytest.mark.parametrize("level", ["fixed", "trend", "local"])
+def test_short_prediction(level: str) -> None:
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(42)
+    warnings = rejections = misses = 0
+    for _ in range(runs):
+        n, m = (5, 15) if level == "fixed" else (19, 31)
+        data = rng.normal(size=(2, m))
+        x, y = (data if level == "fixed" else data.cumsum(axis=1)) + 100
+        frame = pd.DataFrame({"t": range(m), "x": x, "y": y})
+        e = series.structural(Series(frame, "t", "y", n, ("x",)), level)
+        warnings += any(c.status == "warn" and c.params.get("control") == "x" for c in e.checks)
+        rejections += e.p_value < 0.05
+        misses += not e.absolute.low <= 0 <= e.absolute.high
+    print(level, runs, warnings, rejections, misses)
+    assert warnings <= 0.1 * runs
+    assert max(rejections, misses) <= runs * (0.065 if runs >= 2000 else 0.085)
+    if level in ("fixed", "local"):
+        low, high = (0.935, 0.965) if runs >= 2000 else (0.91, 0.985)
+        assert low <= 1 - misses / runs <= high

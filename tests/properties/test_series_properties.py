@@ -77,3 +77,59 @@ def test_walk_interval_joint_student_prediction() -> None:
     covariance = np.minimum.outer(horizons, horizons) * (4 + 1 + 4) / 3
     radius = t.ppf(0.975, 3) * np.sqrt(covariance.mean())
     np.testing.assert_allclose(_walk_interval(y, 4), [5 - radius, 5 + radius])
+
+
+def test_fixed_student_prediction() -> None:
+    from scipy.stats import t
+
+    y = np.random.default_rng(42).normal(size=15)
+    s = Series(pd.DataFrame({"t": range(15), "y": y}), "t", "y", 5)
+    e = series.structural(s, "fixed")
+    se = y[:5].std(ddof=1) * np.sqrt(1 / 5 + 1 / 10)
+    assert e.absolute.high == pytest.approx(e.absolute.value + t.ppf(0.975, 4) * se)
+
+
+@pytest.mark.parametrize("level", ["local", "trend"])
+def test_walk_regression_prediction(level: str) -> None:
+    from scipy.stats import t
+
+    x, y = np.random.default_rng(42).normal(size=(2, 31)).cumsum(axis=1)
+    s = Series(pd.DataFrame({"t": range(31), "x": x, "y": y}), "t", "y", 19, ("x",))
+    e = series.structural(s, level)
+    design = np.diff(x[:19])[:, None]
+    exposure = np.array([x[19:].mean() - x[18]])
+    if level == "trend":
+        design = np.column_stack((design, np.ones(18)))
+        exposure = np.append(exposure, 6.5)
+    beta = np.linalg.pinv(design) @ np.diff(y[:19])
+    df = 18 - len(beta)
+    scale = np.linalg.norm(np.diff(y[:19]) - design @ beta) / np.sqrt(df)
+    h = np.arange(1, 13)
+    variance = (
+        np.minimum.outer(h, h).mean() + exposure @ np.linalg.inv(design.T @ design) @ exposure
+    )
+    gap = y[19:].mean() - y[18] - exposure @ beta
+    radius = t.ppf(0.975, df) * scale * np.sqrt(variance)
+    assert e.absolute.low <= gap - radius + 1e-10
+    assert e.absolute.high >= gap + radius - 1e-10
+    assert e.meta["walk_se"] == pytest.approx(scale * np.sqrt(variance))
+    assert e.meta["walk_df"] == df
+    assert e.p_value >= 2 * t.sf(abs(gap) / (scale * np.sqrt(variance)), df) - 1e-12
+    if level == "trend":
+        assert e.claim == "forecast"
+        assert any(c.critical and c.status == "warn" for c in e.checks)
+
+
+def test_fixed_regressor_uncertainty() -> None:
+    from scipy.stats import t
+
+    x, y = np.random.default_rng(42).normal(size=(2, 15)) + 100
+    s = Series(pd.DataFrame({"t": range(15), "x": x, "y": y}), "t", "y", 5, ("x",))
+    e = series.structural(s, "fixed")
+    centered = x[:5] - x[:5].mean()
+    slope = centered @ (y[:5] - y[:5].mean()) / (centered @ centered)
+    residual = y[:5] - y[:5].mean() - slope * centered
+    delta = x[5:].mean() - x[:5].mean()
+    variance = residual @ residual / 3 * (1 / 5 + 1 / 10 + delta**2 / (centered @ centered))
+    assert e.se == pytest.approx(np.sqrt(variance))
+    assert e.p_value == pytest.approx(2 * t.sf(abs(e.absolute.value) / np.sqrt(variance), 3))

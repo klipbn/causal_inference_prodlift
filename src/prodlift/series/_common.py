@@ -46,7 +46,12 @@ def estimate(
                 params={"control": c},
             )
         )
-    if usable and all(c.status == "pass" for c in checks) and e.method != "series.its":
+    if (
+        usable
+        and not any(c.critical and c.status == "warn" for c in e.checks)
+        and all(c.status == "pass" for c in checks)
+        and e.method != "series.its"
+    ):
         checks.append(Check("untreated_controls", "pass"))
     return e.with_checks(*s.issues(), *checks)
 
