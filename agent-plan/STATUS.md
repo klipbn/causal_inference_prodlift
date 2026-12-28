@@ -58,4 +58,4 @@
 ✅ T3.6 — uv run pytest tests/coverage/test_did_switchers.py tests/golden/test_did_launch.py tests/properties/test_reversals.py — шесть проверок запусков, отключений и дозы.
 ✅ T3.7 — Диагностика. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_did_diagnostics_coverage.py tests/golden/test_did_diagnostics.py tests/properties/test_did_diagnostics.py — 7 passed, make check.
 ✅ T3.5 — Регрессионные формы. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_regression_coverage.py tests/golden/test_did_regression.py tests/properties/test_did_regression.py — 8 passed, make check.
-▶ T3.8 — Honest DiD. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T3.8 — Honest DiD. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_honest_coverage.py tests/golden/test_honest.py tests/properties/test_honest_properties.py — 5 passed, make check.
