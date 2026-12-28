@@ -60,3 +60,11 @@
 ✅ T3.5 — Регрессионные формы. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_regression_coverage.py tests/golden/test_did_regression.py tests/properties/test_did_regression.py — 8 passed, make check.
 ✅ T3.8 — Honest DiD. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_honest_coverage.py tests/golden/test_honest.py tests/properties/test_honest_properties.py — 5 passed, make check.
 ✅ T3.9 — Покрытие, скорость, тексты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_did.py tests/coverage/test_did_simple_coverage.py tests/coverage/test_did_switchers.py — 31 passed, make check.
+
+## Итог фазы 3
+
+- 11 оценщиков DiD — 7 certified, 3 validated, continuous experimental. Отдельно доступны bacon, honest и pretrend_power.
+- Чистый клон ae7f300. make check (304, 47 с), golden (55), coverage-quick (40), build, public и независимая приёмка прошли. В R did совпали 48 ячеек и 60 сводок. Для 10 интервалов HonestDiD максимальное расхождение 0,000357.
+- uv run python tools/compare_castle.py показывает, как при смене даты ATT меняется с 0,01940 до 0,11038. Предупреждение о составе когорт выводится в краткой сводке.
+- uv run python tools/bench_honest.py — пять M за 0,158 с и 0,032 с. att_gt на 2 млн строк — 1,295 с. Открытых вопросов по фазе нет.
+- [CI фазы 2](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52373917992) прошёл на Linux 3.11–3.15, macOS и Windows.
