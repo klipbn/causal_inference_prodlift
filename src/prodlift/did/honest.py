@@ -82,16 +82,6 @@ def _inputs(effect: Effect) -> tuple[Float, Float, int]:
         or not {"event", "att"} <= set(path)
     ):
         raise DataProblem(tr("did.honest.input"))
-    beta = path.att.to_numpy(float)
-    pre = int((path.event < 0).sum())
-    post = len(beta) - pre
-    if (
-        not pre
-        or not post
-        or not np.array_equal(path.event, np.r_[np.arange(-pre - 1, -1), np.arange(post)])
-        or not np.isfinite(beta).all()
-    ):
-        raise DataProblem(tr("did.honest.input"))
     if cov is not None:
         sigma = cov.to_numpy(float)
     elif (
@@ -103,9 +93,34 @@ def _inputs(effect: Effect) -> tuple[Float, Float, int]:
         sigma = phi.T @ phi / len(phi) ** 2
     else:
         raise DataProblem(tr("did.honest.input"))
+    if sigma.shape != (len(path),) * 2:
+        raise DataProblem(tr("did.honest.input"))
+    # att_gt includes the deterministic reference, whereas TWFE omits it.
+    ref = path.event.to_numpy() == -1
+    if ref.any():
+        if (
+            ref.sum() != 1
+            or np.flatnonzero(ref)[0] != (path.event < -1).sum()
+            or path.att[ref].item() != 0
+            or ("se" in path and path.se[ref].item() != 0)
+            or sigma[ref].any()
+            or sigma[:, ref].any()
+        ):
+            raise DataProblem(tr("did.honest.input"))
+        path = path.loc[~ref]
+        sigma = sigma[np.ix_(~ref, ~ref)]
+    beta = path.att.to_numpy(float)
+    pre = int((path.event < 0).sum())
+    post = len(beta) - pre
     if (
-        sigma.shape != (len(beta),) * 2
-        or not np.isfinite(sigma).all()
+        not pre
+        or not post
+        or not np.array_equal(path.event, np.r_[np.arange(-pre - 1, -1), np.arange(post)])
+        or not np.isfinite(beta).all()
+    ):
+        raise DataProblem(tr("did.honest.input"))
+    if (
+        not np.isfinite(sigma).all()
         or not np.allclose(sigma, sigma.T)
         or np.linalg.eigvalsh(sigma).min() <= 0
     ):

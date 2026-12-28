@@ -6,11 +6,22 @@ import numpy as np
 import prodlift as lift
 
 
-def test_honest(golden: Callable[[str], Any]) -> None:
+def _panel() -> lift.Panel:
     d = lift.data.load("ehec").astype({"year": int})
     d = d[(d.year < 2016) & (d.yexp2 != 2015)].astype({"year": int, "stfips": str, "dins": float})
     d["g"] = np.where(d.yexp2 == 2014, 2014, 0)
-    e = lift.did.twfe(lift.Panel(d, "stfips", "year", "dins", cohort="g"), event=True)
+    return lift.Panel(d, "stfips", "year", "dins", cohort="g")
+
+
+def test_att_gt_universal() -> None:
+    e = lift.did.att_gt(_panel(), aggregate="event", base="universal")
+    result = lift.did.honest(e)
+    bounds = result.table.loc[result.table.m == 2, ["low", "high"]]
+    np.testing.assert_allclose(bounds, [[-0.000017, 0.087467]], atol=1e-6, rtol=0)
+
+
+def test_honest(golden: Callable[[str], Any]) -> None:
+    e = lift.did.twfe(_panel(), event=True)
     path = e.tables["event"]
     ref = golden("honest")
     for key, col in [("betahat", "att"), ("se", "se")]:
