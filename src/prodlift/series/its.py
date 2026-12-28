@@ -25,6 +25,8 @@ def its(series: Series, hac_lags: int | str = "auto") -> Effect:
     """Estimate the average level plus slope change assuming a continuing linear trend.
 
     Controls are diagnostic only. Bartlett HAC follows segmented OLS.
+    For control checks, assume stationary errors and bound the variance
+    of the post mean from below by its pre-period Bartlett estimate.
 
     Examples
     --------
@@ -42,6 +44,17 @@ def its(series: Series, hac_lags: int | str = "auto") -> Effect:
         fit = ols(y, np.c_[np.ones(len(y)), t, t >= n, np.maximum(t - n, 0)], vcov=f"HAC:{lag}")
         a = np.array([0, 0, 1, (h - 1) / 2])
         se = float(np.sqrt(max(0, a @ fit.cov @ a)))
+        if not x.shape[1] and series.controls and n > 2:
+            # Fitting both post coefficients can exhaust a short segment.
+            # Estimate the noise of an h-period mean from pre residuals too.
+            r = fit.resid[:n]
+            variance = float(r @ r)
+            for j in range(1, min(n, h, lag + 1)):
+                variance += 2 * (1 - j / (lag + 1)) * (1 - j / h) * float(r[j:] @ r[:-j])
+            # Include uncertainty in the extrapolated pre-period trend.
+            trend = np.array([1, n + (h - 1) / 2])
+            variance = variance / ((n - 2) * h) + float(trend @ fit.cov[:2, :2] @ trend)
+            se = max(se, float(np.sqrt(max(0.0, variance))))
         table = pd.DataFrame(
             {"term": ["const", "t", "level_change", "slope_change"], "coef": fit.coef, "se": fit.se}
         )

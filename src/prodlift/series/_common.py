@@ -18,7 +18,8 @@ def estimate(s: Series, run: Callable[..., Effect]) -> Effect:
         raise invalid_data("start, controls")
 
     def one(name: str) -> Effect:
-        cols = [c for c in s.controls if c != name]
+        # A shifted sibling must not contaminate the control's forecast.
+        cols = list(s.controls) if name == s.outcome else []
         return run(s.data[name].to_numpy(float), s.data[cols].to_numpy(float), n)
 
     e = one(s.outcome)

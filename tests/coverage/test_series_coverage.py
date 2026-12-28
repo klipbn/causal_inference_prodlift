@@ -41,3 +41,27 @@ def test_series_null(name):
         (0.935, 0.965, 0.1, 0.065) if runs >= 2000 else (0.91, 0.985, 0.2, 0.085)
     )
     assert low <= coverage <= high and size <= cap and bias <= limit and warnings <= 0.1
+
+
+@pytest.mark.parametrize("name", ["its", "structural", "counterfactual"])
+def test_mixed_controls(name: str) -> None:
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(42)
+    false_alarms = 0
+    detections = 0
+    for _ in range(runs):
+        x, z, y = rng.normal(100, 0.3, (3, 550))
+        x[530:] *= 1.1
+        frame = pd.DataFrame({"t": range(550), "x": x, "z": z, "y": y})
+        s = Series(frame, "t", "y", 530, ("z", "x"))
+        e = (
+            series.counterfactual(s, Baseline())
+            if name == "counterfactual"
+            else getattr(series, name)(s)
+        )
+        statuses = {c.params["control"]: c.status for c in e.checks if "control" in c.params}
+        detections += statuses["x"] == "warn"
+        false_alarms += statuses["z"] != "pass"
+    print(name, runs, detections, false_alarms)
+    assert detections == runs
+    assert false_alarms <= 0.1 * runs
