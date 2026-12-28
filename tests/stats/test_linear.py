@@ -43,7 +43,8 @@ def test_nested_disconnected() -> None:
     fit = ols(
         y, np.c_[x, x, a], names=["x", "copy", "unit"], absorb=(a, b), cluster=a, vcov="cluster"
     )
-    assert fit.names == ("x",) and fit.k == 5
+    assert fit.names == ("x", "copy", "unit")
+    assert fit.retained_names == ("x",) and fit.k == 5
     assert "copy" in fit.checks[0].text("ru")
     assert "unit" in fit.checks[0].text("en")
     ref = WLS(y, np.c_[x, np.eye(6)[a], np.eye(4)[b][:, [1, 3]]]).fit()
@@ -98,7 +99,8 @@ def test_redundant_iv_columns() -> None:
     x, y, z = np.random.default_rng(37).normal(size=(3, 200))
     ref = tsls(y, z + y, x, z)
     fit = tsls(y, z + y, np.c_[x, x], np.c_[z, z])
-    assert fit.names == ("x0", "x2")
+    assert fit.names == ("x0", "x1", "x2")
+    assert fit.retained_names == ("x0", "x2")
     assert "x1" in fit.checks[0].text() and "z1" in fit.checks[0].text()
     np.testing.assert_allclose(fit.cov, ref.cov)
 

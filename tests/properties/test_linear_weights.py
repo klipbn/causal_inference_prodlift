@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from prodlift.stats.linear import Ridge, ols, tsls
 
@@ -53,7 +54,8 @@ def test_weighted_within_rank_uses_each_projected_column() -> None:
     scales = np.array([2.0**-40, 2.0**40])
     design = np.c_[(x + offset) * scales[0], z * scales[1], offset, x + g]
     fit = ols(y + offset, design, weights=w, absorb=(g, t), cluster=g, vcov="cluster")
-    assert fit.names == ("x0", "x1")
+    assert fit.names == ("x0", "x1", "x2", "x3")
+    assert fit.retained_names == ("x0", "x1")
     assert fit.k == ref.k == 8
     np.testing.assert_allclose(fit.coef * scales, ref.coef, atol=1e-10, rtol=0)
     np.testing.assert_allclose(fit.cov * np.outer(scales, scales), ref.cov, atol=1e-10, rtol=0)
@@ -66,7 +68,8 @@ def test_three_absorbed_offsets() -> None:
     offset = (g + 2 * t - a) * 10**11
     ref = ols(y, x, absorb=(g, t, a))
     fit = ols(y, np.c_[x + offset, offset], absorb=(g, t, a))
-    assert fit.names == ("x0",)
+    assert fit.names == ("x0", "x1")
+    assert fit.retained_names == ("x0",)
     assert fit.k == ref.k == 14
     np.testing.assert_allclose(fit.coef, ref.coef, atol=1e-10, rtol=0)
 
@@ -78,7 +81,8 @@ def test_absorbed_roundoff_does_not_increase_rank() -> None:
     for fe in [(g, t), (g, t, a)]:
         z = np.sum([rng.normal(size=5)[k] for k in fe], axis=0)
         fit = ols(y, np.c_[x, z], absorb=fe)
-        assert fit.names == ("x0",)
+        assert fit.names == ("x0", "x1")
+        assert fit.retained_names == ("x0",)
 
 
 def test_many_levels_match_explicit_dummies() -> None:
@@ -107,7 +111,8 @@ def test_two_effects_keep_reversible_small_interaction() -> None:
     for shift in (offset, offset + 2**30 * (g % 2), -offset):
         np.testing.assert_array_equal((x + shift) - shift, x)
         fit = ols(x + z, np.c_[x + shift, z], absorb=(g, t), cluster=g, vcov="cluster")
-        assert fit.names == ("x0", "x1") and fit.k == 6
+        assert fit.names == ("x0", "x1")
+        assert fit.retained_names == ("x0", "x1") and fit.k == 6
         np.testing.assert_allclose(fit.coef, [1, 1], atol=1e-8, rtol=0)
 
 
@@ -116,7 +121,8 @@ def test_two_effects_report_unresolvable_variation() -> None:
     x = (g % 2) * (t % 2) * 2.0**-20
     z = (g // 2) * (t // 2)
     fit = ols(x + z, np.c_[x + 2**35 * (t % 2), z], absorb=(g, t))
-    assert fit.names == ("x1",)
+    assert fit.names == ("x0", "x1")
+    assert fit.retained_names == ("x1",)
     assert "precision" in fit.checks[0].text("en")
     assert "точност" in fit.checks[0].text("ru")
 
@@ -129,5 +135,19 @@ def test_mixed_scale_additive_column_and_local_interaction() -> None:
     additive = rng.normal(size=8)[g] * 2.0**24 + rng.normal(size=6)[t] * 0.1
     w = rng.uniform(0.2, 2, len(g))
     fit = ols(x, np.c_[additive, x + offset], weights=w, absorb=(g, t))
-    assert fit.names == ("x1",) and fit.k == 14
+    assert fit.names == ("x0", "x1")
+    assert fit.retained_names == ("x1",) and fit.k == 14
     np.testing.assert_allclose(fit.coef, [1], atol=1e-10, rtol=0)
+
+
+def test_fe_precision_warning_with_retained_column() -> None:
+    g, t = np.indices((8, 6)).reshape(2, -1)
+    x = (g % 2) * (t % 2) * 2.0**-14
+    for shift in (0, 2**38):
+        fit = ols(x + shift, x, absorb=(g, t))
+        assert fit.coef[0] == pytest.approx(0 if shift else 1)
+        assert bool(fit.checks) == bool(shift)
+        if shift:
+            assert fit.checks[0].status == "warn"
+            assert "precision" in fit.checks[0].text("en")
+            assert "точност" in fit.checks[0].text("ru")

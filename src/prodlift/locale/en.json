@@ -1,5 +1,6 @@
 {
   "linear.drop": "Dropped collinear columns {columns}. Check the design and fixed effects. If variation was lost to rounding, center the original data before converting to double precision.",
+  "linear.precision": "After removing fixed effects, variation may be below floating-point precision. Center the original data before conversion and verify the rank.",
   "linear.rank": "Regression is unidentified. Check independent regressors, instruments and residual degrees of freedom. If variation was lost to rounding, center the original data before converting to double precision.",
   "stats.absorb.convergence": "Fixed-effect projections did not converge. Check group overlap and weight scales or increase tol.",
   "registry.unknown": "Unknown method {id}. Choose an ID from methods().",

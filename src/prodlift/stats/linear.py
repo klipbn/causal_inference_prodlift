@@ -37,7 +37,9 @@ class TestResult:
 
 @dataclass(frozen=True)
 class LinearFit:
-    """Retained columns in input order. Influence rows sum to the score correction.
+    """Input names are in design order. retained_names follows coef order.
+
+    Influence rows sum to the score correction.
 
     X and resid are in unweighted within coordinates. For a restricted bootstrap
     use bread[:, j] / bread[j, j] for the restriction direction and mapping
@@ -49,6 +51,7 @@ class LinearFit:
     df: int
     resid: Array
     names: tuple[str, ...]
+    retained_names: tuple[str, ...]
     influence: Array
     checks: tuple[Check, ...]
     X: Array
@@ -129,6 +132,7 @@ def _finish(
     x: Array,
     w: Array,
     names: tuple[str, ...],
+    retained_names: tuple[str, ...],
     checks: tuple[Check, ...],
     vcov: str,
     cluster: ArrayLike | None,
@@ -159,6 +163,7 @@ def _finish(
         df,
         resid,
         names,
+        retained_names,
         influence,
         checks,
         x,
@@ -200,8 +205,17 @@ def ols(
         raise invalid_field("names")
     fe = tuple(encode(g, n) for g in absorb)
     root = np.sqrt(w[:, None])
+    precision_risk = False
     if fe:
-        within = demean(anchor(np.column_stack((b, x)), fe), fe, w)
+        values = np.column_stack((b, x))
+        # anchor can mutate values. Compare within variation with the original resolution.
+        resolution = np.finfo(float).eps * np.max(np.abs(values), axis=0)
+        spread = np.ptp(values, axis=0)
+        within = demean(anchor(values, fe), fe, w)
+        # Ignore exactly absorbed effects unless even the input spans only a few ULPs.
+        amplitude = np.max(np.abs(within), axis=0)
+        signal = np.where(amplitude > 0, amplitude, spread)
+        precision_risk = len(fe) > 1 and bool(np.any((signal > 0) & (signal <= 8 * resolution)))
         b, x = within[:, 0], within[:, 1:]
     scale = np.linalg.norm(x * root, axis=0)
     keep = _independent(x * root, scale)
@@ -209,6 +223,8 @@ def ols(
         raise unidentified()
     dropped = [name for i, name in enumerate(labels) if i not in keep]
     checks = _warnings(dropped)
+    if precision_risk:
+        checks += (Check("linear.precision", "warn"),)
     x = x[:, keep]
     q, r = np.linalg.qr(x * root)
     inv = np.linalg.inv(r)
@@ -216,6 +232,7 @@ def ols(
         b,
         x,
         w,
+        labels,
         tuple(labels[i] for i in keep),
         checks,
         vcov,
@@ -260,7 +277,7 @@ def tsls(
     if not any(i >= a.shape[1] for i in keep):
         raise unidentified()
     dropped = [f"x{i}" for i in range(x.shape[1]) if i not in keep]
-    labels = tuple(f"x{i}" for i in keep)
+    labels = tuple(f"x{i}" for i in range(x.shape[1]))
     x = x[:, keep]
     t = x * root
     controls = [i for i in keep if i < a.shape[1]]
@@ -284,6 +301,7 @@ def tsls(
         x,
         w,
         labels,
+        tuple(labels[i] for i in keep),
         _warnings(dropped),
         vcov,
         cluster,
