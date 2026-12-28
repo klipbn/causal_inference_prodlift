@@ -9,7 +9,7 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ._panel import PanelArrays, dense, exposure, scale
-from ._tables import Table, invalid
+from ._tables import Table, boundary, invalid
 from .errors import NotIdentified
 from .i18n import tr
 
@@ -52,6 +52,7 @@ class Panel(Table):
             [self.denominator],
             [*self.covariates, self.treated],
             self.weight,
+            time=self.time,
             unique=[self.unit, self.time],
             before_drop=self._record_exposure,
         )
@@ -90,7 +91,10 @@ class Panel(Table):
     def window(self, start: Hashable, end: Hashable) -> "Panel":
         """Select an inclusive time interval."""
         df = self.data
-        result = replace(self, data=df.loc[df[self.time].between(start, end)])
+        axis = df[self.time]
+        result = replace(
+            self, data=df.loc[axis.between(boundary(axis, start), boundary(axis, end))]
+        )
         object.__setattr__(result, "_first_launch", self._first_launch)
         if self.treated is not None:
             # A left-truncated treatment path cannot identify its original onset.
@@ -126,9 +130,14 @@ class Series(Table):
 
     def __post_init__(self) -> None:
         df = self._prepare(
-            [self.time], [self.outcome, *self.controls], [self.denominator], unique=[self.time]
+            [self.time],
+            [self.outcome, *self.controls],
+            [self.denominator],
+            time=self.time,
+            unique=[self.time],
         )
         self._store(df, [self.time])
+        object.__setattr__(self, "start", boundary(df[self.time], self.start))
         if not (df[self.time] < self.start).any():
             raise NotIdentified(tr("data.before"))
 

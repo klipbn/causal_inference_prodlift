@@ -67,6 +67,7 @@ class Table:
         weight: str | None = None,
         assignment: str | None = None,
         fixed: Iterable[str] = (),
+        time: str | None = None,
         unique: list[str] | None = None,
         before_drop: Callable[[pd.DataFrame, NDArray[np.bool_]], None] | None = None,
     ) -> pd.DataFrame:
@@ -76,6 +77,10 @@ class Table:
         for key in keys:
             if key is not None and (key not in df or df[key].isna().any()):
                 raise invalid(key)
+        if time is not None:
+            df[time] = time_axis(df[time])
+            if df[time].isna().any():
+                raise invalid(time)
         if unique:
             check_unique(df, unique)
             if before_drop is not None:
@@ -127,3 +132,50 @@ def check_unique(df: pd.DataFrame, keys: list[str]) -> None:
                 sample=df.loc[dup, keys].head(3).to_dict("records"),
             )
         )
+
+
+def time_axis(values: pd.Series, reference: pd.Series | None = None) -> pd.Series:
+    """Parse a homogeneous numeric, ISO date or Period axis without sorting labels."""
+    types = pd.api.types
+    try:
+        if isinstance(values.dtype, pd.CategoricalDtype):
+            values = values.astype(object)
+        if not (
+            types.is_numeric_dtype(values)
+            or types.is_datetime64_any_dtype(values)
+            or isinstance(values.dtype, pd.PeriodDtype)
+        ):
+            kind = types.infer_dtype(values, skipna=True)
+            if (
+                kind in ("date", "datetime", "datetime64")
+                or kind == "string"
+                and values.str.match(r"^\d{4}-\d{2}-\d{2}").all()
+            ):
+                values = pd.to_datetime(values)
+            elif kind in ("string", "integer", "floating", "mixed-integer-float", "decimal"):
+                values = pd.to_numeric(values, dtype_backend="numpy_nullable")
+            else:
+                raise invalid(values.name)
+        if types.is_datetime64_any_dtype(values):
+            values = values.dt.as_unit("ns")
+            compatible = reference is None or values.dtype == reference.dtype
+        elif isinstance(values.dtype, pd.PeriodDtype):
+            compatible = reference is None or values.dtype == reference.dtype
+        elif types.is_integer_dtype(values) or types.is_float_dtype(values):
+            compatible = reference is None or types.is_numeric_dtype(reference)
+            if not np.isfinite(values).all():
+                raise invalid(values.name)
+        else:
+            raise invalid(values.name)
+        if not compatible:
+            raise invalid(values.name)
+        return values
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise invalid(values.name) from exc
+
+
+def boundary(axis: pd.Series, value: Any) -> Any:
+    parsed = time_axis(pd.Series([value], name=axis.name), axis)
+    if parsed.isna().any():
+        raise invalid(axis.name)
+    return parsed.iloc[0]

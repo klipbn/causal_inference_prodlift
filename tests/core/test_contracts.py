@@ -245,3 +245,45 @@ def test_drop_removes_only_pre_period():
     df = pd.DataFrame({"i": 1, "t": [1, 2], "y": [None, 3], "d": [0, 1]})
     with pytest.raises(lift.NotIdentified):
         lift.Panel(df, "i", "t", "y", treated="d", on_bad_rows="drop")
+
+
+def test_numeric_time_strings():
+    df = pd.DataFrame({"i": [1] * 3, "t": ["1", "2", "10"], "y": [1, 2, 3], "d": [0, 0, 1]})
+    p = lift.Panel(df, "i", "t", "y", treated="d")
+    np.testing.assert_equal(p.arrays().cohort, [10])
+    np.testing.assert_equal(p.window("2", 10).arrays().periods, [2, 10])
+    assert p.history().data.t.tolist() == [1, 2]
+    s = lift.Series(df, "t", "y", "10")
+    assert s.start == 10 and s.data.t.tolist() == [1, 2, 10]
+    with pytest.raises(lift.DataProblem):
+        p.window("bad", 10)
+    with pytest.raises(lift.DataProblem):
+        lift.Series(df, "t", "y", "2020-01-01")
+
+
+@pytest.mark.parametrize(
+    "t", [["1", "01"], ["1", "bad"], ["1", "2025-01-01"], [1, "2"], ["a", "b"]]
+)
+def test_invalid_times(t):
+    df = pd.DataFrame({"i": [1, 1], "t": t, "y": [1, 2], "d": [0, 1]})
+    with pytest.raises(lift.DataProblem):
+        lift.Panel(df, "i", "t", "y", treated="d")
+    with pytest.raises(lift.DataProblem):
+        lift.Series(df, "t", "y", 3)
+
+
+def test_date_scale():
+    dates = ["2025-01-01", "2025-01-02"]
+    df = frame().assign(t=dates * 2, g=[dates[1]] * 2 + ["0", ""])
+    p = panel(df)
+    a = p.arrays()
+    assert a.periods[1] == a.cohort[0] == pd.Timestamp(dates[1]).value
+    np.testing.assert_equal(a.D, [[0, 1], [0, 0]])
+    assert len(p.window(*dates).data) == 4
+    assert lift.Series(df.iloc[:2], "t", "y", dates[1]).start == pd.Timestamp(dates[1])
+    with pytest.raises(lift.DataProblem):
+        lift.Series(df.iloc[:2].assign(t=[dates[0], dates[1] + "T00:00:00"]), "t", "y", dates[1])
+    with pytest.raises(lift.DataProblem):
+        panel(df.assign(g=2))
+    with pytest.raises(lift.DataProblem):
+        panel(df.assign(t=[1, 2] * 2, g=pd.Timestamp(dates[1])))

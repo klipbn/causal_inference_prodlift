@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from ._tables import invalid
+from ._tables import invalid, time_axis
 
 if TYPE_CHECKING:
     from .contracts import Panel
@@ -58,15 +58,22 @@ def exposure(p: "Panel", df: pd.DataFrame) -> tuple[Float, NDArray[Any] | None]:
     if p.cohort is not None:
         if p.cohort not in df:
             raise invalid(p.cohort)
-        col = df[p.cohort].replace("", np.nan)
-        g = scale(col)
+        col = df[p.cohort]
         never = col.isna().to_numpy()
-        # Datetime and Period encode the Unix epoch as a valid zero.
         if not (pd.api.types.is_datetime64_any_dtype(col) or isinstance(col.dtype, pd.PeriodDtype)):
-            never = never | (g == 0)
-        if np.any(~never & (np.isnan(g) | (g == -np.inf))):
-            raise invalid(p.cohort)
-        g = with_infinity(g, never)
+            never = never | col.isin([0, "0", "", np.inf]).to_numpy()
+        if never.all():
+            g = np.full(len(col), np.inf)
+        else:
+            active = time_axis(col.loc[~never], df[p.time])
+            if active.isna().any():
+                raise invalid(p.cohort)
+            raw = scale(active)
+            full = np.zeros(len(df), dtype=raw.dtype)
+            full[~never] = raw
+            if pd.api.types.is_numeric_dtype(active):
+                never = never | (full == 0)
+            g = with_infinity(full, never)
         if np.any((df[p.unit].values[1:] == df[p.unit].values[:-1]) & (g[1:] != g[:-1])):
             raise invalid(p.cohort)
         return (time >= g).astype(float), g
@@ -111,4 +118,6 @@ def dense(p: "Panel") -> PanelArrays:
     if p.covariates:
         x[i, j] = df[list(p.covariates)].values
     clusters = df.drop_duplicates(p.unit)[p.cluster or p.unit].to_numpy()
-    return PanelArrays(y, matrix(d), w, x, np.asarray(u), np.asarray(t), clusters, cohort, launch)
+    return PanelArrays(
+        y, matrix(d), w, x, np.asarray(u), scale(pd.Series(t)), clusters, cohort, launch
+    )
