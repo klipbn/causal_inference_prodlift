@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+from scipy.optimize import linprog
 from scipy.special import expit
 
 from prodlift.core.errors import DataProblem, diagnostic
@@ -76,7 +77,8 @@ def fit(y: ArrayLike, X: ArrayLike, *, weights: ArrayLike | None = None, l2: flo
 
     Include a constant in X for an intercept. Minimize summed weighted
     negative log likelihood plus l2/2 times squared standardized slopes.
-    Separation triggers a small ridge penalty, including the intercept.
+    Separation raises a warning. If the solver fails, add a small
+    ridge penalty including the intercept.
 
     Examples
     --------
@@ -87,6 +89,18 @@ def fit(y: ArrayLike, X: ArrayLike, *, weights: ArrayLike | None = None, l2: flo
     if not np.isfinite(l2) or l2 < 0:
         raise _invalid("l2")
     return _solve(a, b, w, l2, report=True)
+
+
+def _separated(x: _Array, y: _Array, beta: _Array, l2: float) -> bool:
+    signed = x * (2 * y - 1)[:, None]
+    if np.all(signed @ beta > 0):
+        return True
+    if not l2:
+        return False
+    # Ridge can hide separation. Any strict separator can be rescaled
+    # to give every observation a signed margin of at least one.
+    result = linprog(np.zeros(x.shape[1]), A_ub=-signed, b_ub=-np.ones(len(y)), bounds=(None, None))
+    return bool(result.success and np.all(signed @ result.x > 0))
 
 
 def _solve(a: _Array, b: _Array, w: _Array, l2: float, *, report: bool) -> GlmFit:
@@ -103,7 +117,7 @@ def _solve(a: _Array, b: _Array, w: _Array, l2: float, *, report: bool) -> GlmFi
     penalty = np.full(a.shape[1], l2, dtype=float)
     penalty[constants] = 0
     beta = None if constants.size and np.all(b == b[0]) else _newton(z, b, w, penalty)
-    if report and (beta is None or np.all((2 * b - 1) * (z @ beta) > 0)):
+    if report and (beta is None or _separated(z, b, beta, l2)):
         warnings.warn(diagnostic("logit.separation"), RuntimeWarning, stacklevel=3)
     if beta is None:
         beta = _newton(z, b, w, penalty + 1e-7 * w.sum())

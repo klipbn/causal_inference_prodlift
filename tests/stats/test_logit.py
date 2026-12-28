@@ -1,3 +1,5 @@
+import warnings
+
 import numpy as np
 import pytest
 
@@ -36,3 +38,27 @@ def test_separated_classifier(monkeypatch):
     with pytest.warns(RuntimeWarning, match="разделение"):
         model = Logit().fit([[-1], [1]] * 10, [0, 1] * 10)
     assert np.isfinite(model.predict_proba([[1]])).all()
+
+
+@pytest.mark.parametrize("classifier", [False, True])
+def test_ridge_masks_separation(classifier, monkeypatch):
+    monkeypatch.setenv("PRODLIFT_LANG", "en")
+    x = np.arange(5)[:, None]
+    y = [0, 0, 0, 0, 1]
+    if classifier:
+        with pytest.warns(RuntimeWarning, match="separation"):
+            model = Logit().fit(x, y)
+        p = model.predict(x)
+    else:
+        design = np.column_stack((np.ones(5), x))
+        with pytest.warns(RuntimeWarning, match="separation"):
+            result = fit(y, design, l2=100)
+        p = result.predict(design)
+    assert np.isfinite(p).all()
+    assert 0 < p.min() < p.max() < 0.5
+
+
+def test_ridge_with_overlapping_classes():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        fit([0, 0, 1, 0, 0], [[1, i] for i in range(5)], l2=100)
