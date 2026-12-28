@@ -5,3 +5,5 @@
 - Added the Python package for Python 3.11 and later.
 - Validate panels, trials, cross-sections and time series before estimation. Report results and checks in English or Russian, with JSON replay.
 - Load 12 checksum-verified public datasets and run six seeded simulation designs with serial or parallel coverage checks.
+- Added weighted regression, instrumental variables, fixed effects, logistic regression, simplex optimization, resampling, sequential inference and state-space forecasting.
+- Known limitation (T2.1) — extremely different scales of absorbed effects and within-group variation can affect numerical rank. Regression diagnostics flag the risk.

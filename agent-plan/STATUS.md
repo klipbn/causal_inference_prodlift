@@ -40,3 +40,11 @@
 | logit.fit | NHEFS / SIPP | 1,42e−14 / 0 |
 | simplex.solve / confidence_sequence | prop99 / формула статьи | 4,17e−7 / 5,55e−17 |
 | kalman.fit | loglike / ATT / SE на prop99 | 9,41e−10 / 6,20e−5 / 1,95e−5 |
+
+## Итог фазы 2
+
+- Проверено статистическое ядро. Прикладных методов каталога в этой фазе нет. Реестр содержит шесть генераторов experimental и sim.coverage уровня validated.
+- Приёмка 13e3aa6 в чистом клоне — make check (264, 36 с), golden (31), coverage-quick (24), build и public прошли. Тесты чувствительны к мутациям всех 17 функций §8 и forecast.
+- На 2 000 повторах с 8 кластерами частота ложного срабатывания составила 5,8% для wild bootstrap и 16,25% для нормального квантиля CR1. Совместное покрытие — 95,45%.
+- ⚠ Ограничение T2.1 отражается в Check. Другие решения, включая сигнатуры и точность NSW, описаны в DECISIONS.md. Проверить через make check golden coverage.
+- [CI фазы 1](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52350299476) прошёл на всех платформах.
