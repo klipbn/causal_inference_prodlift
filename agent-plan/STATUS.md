@@ -78,3 +78,4 @@
 ✅ T4.4 — Поправки к синтетическому контролю. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_synth_factors.py tests/golden/test_synth_adjustments.py tests/properties/test_synth.py — 5 passed, make check.
 ✅ T4.5 — Низкий ранг. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_low_rank.py tests/golden/test_low_rank.py tests/properties/test_low_rank.py — 13 passed, make check.
 ✅ T4.6 — Прямой отбор доноров. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_forward.py tests/golden/test_forward_ols.py tests/properties/test_forward.py — 3 passed, make check.
+▶ T4.8 — Покрытие и тексты. Тесты приёмки → реализация → независимая проверка → make check после rebase.
