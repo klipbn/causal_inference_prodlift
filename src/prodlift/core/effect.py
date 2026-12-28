@@ -1,0 +1,267 @@
+"""Estimates, their uncertainty and the claims supported by a design."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, fields, replace
+from enum import StrEnum
+from importlib import import_module
+from typing import Any, NamedTuple, Protocol, overload
+
+import numpy as np
+import pandas as pd
+from numpy.typing import NDArray
+
+from ._codec import decode, encode
+from .checks import Check
+from .errors import MissingExtra
+from .i18n import language, tr
+
+
+class Claim(StrEnum):
+    """Interpretation of an estimate, independent of its significance."""
+
+    CAUSAL = "causal"
+    CAUSAL_IF = "causal_if"
+    ASSOCIATION = "association"
+    FORECAST = "forecast"
+    ACCOUNTING = "accounting"
+
+
+class Interval(NamedTuple):
+    """Point estimate and lower and upper limits."""
+
+    value: float
+    low: float
+    high: float
+
+
+class _Spec(Protocol):
+    @property
+    def id(self) -> str: ...
+
+
+def _failed(checks: Iterable[Check]) -> bool:
+    return any(c.critical and c.status == "fail" for c in checks)
+
+
+def decide_claim(spec: _Spec | str, assignment: str, checks: Sequence[Check]) -> Claim:
+    """Return the strongest claim allowed by the design and diagnostics.
+
+    Examples
+    --------
+    >>> decide_claim("obs.ipw", "self_selected", ()).value
+    'association'
+    """
+    family = (spec if isinstance(spec, str) else spec.id).partition(".")[0]
+    if _failed(checks):
+        return Claim.ASSOCIATION
+    if family == "explain":
+        return Claim.ACCOUNTING
+    passed = {c.id for c in checks if c.status == "pass"}
+    if family == "obs" and "sensitivity" not in passed:
+        return Claim.ASSOCIATION
+    if family == "series" and "untreated_controls" not in passed:
+        return Claim.FORECAST
+    return Claim.CAUSAL if assignment == "random" else Claim.CAUSAL_IF
+
+
+def _number(value: float, digits: int | None, lang: str) -> str:
+    if digits is None or not math.isfinite(value):
+        result = f"{value:,.6g}"
+    else:
+        result = f"{round(value, digits):,.{max(digits, 0)}f}"
+    return result.replace(",", " ").replace(".", ",") if language(lang) == "ru" else result
+
+
+@dataclass(frozen=True)
+class Effect:
+    """A single estimate with uncertainty, diagnostics and replay metadata.
+
+    Examples
+    --------
+    >>> Effect("obs.ipw", "orders", "ATE", Interval(2, 0, 4)).summary("en")
+    'orders. Causality is unproven. Group difference 2'
+    """
+
+    method: str
+    outcome: str
+    estimand: str
+    absolute: Interval
+    relative: Interval | None = None
+    total: Interval | None = None
+    observed: float | None = None
+    counterfactual: float | None = None
+    se: float | None = None
+    p_value: float | None = None
+    level: float = 0.95
+    inference: str = ""
+    n: Mapping[str, int] = field(default_factory=dict)
+    claim: Claim = Claim.ASSOCIATION
+    assumptions: tuple[str, ...] = ()
+    checks: tuple[Check, ...] = ()
+    tables: Mapping[str, pd.DataFrame] = field(default_factory=dict)
+    influence: NDArray[np.float64] | None = None
+    meta: Mapping[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        claim = Claim(self.claim)
+        if self.method.startswith(("obs.", "series.", "explain.")):
+            assignment = self.meta.get("assignment", "random" if claim == Claim.CAUSAL else "")
+            claim = decide_claim(self.method, assignment, self.checks)
+        elif _failed(self.checks):
+            claim = Claim.ASSOCIATION
+        object.__setattr__(self, "claim", claim)
+
+    def with_checks(self, *checks: Check) -> Effect:
+        """Append diagnostics and downgrade invalid causal claims."""
+        return replace(self, checks=(*self.checks, *checks))
+
+    def summary(self, lang: str | None = None) -> str:
+        """Round to two significant digits of the standard error."""
+        locale = language(lang)
+        digits = (
+            1 - math.floor(math.log10(self.se))
+            if self.se and self.se > 0 and math.isfinite(self.se)
+            else None
+        )
+        estimate = _number(self.absolute.value, digits, locale)
+        if self.se is not None:
+            estimate += " ± " + _number(self.se, digits, locale)
+        return f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
+
+    def to_frame(self) -> pd.DataFrame:
+        """Return a single row suitable for comparison across outcomes."""
+        row = {
+            name: getattr(self, name)
+            for name in (
+                "method",
+                "outcome",
+                "estimand",
+                "observed",
+                "counterfactual",
+                "se",
+                "p_value",
+                "level",
+                "inference",
+            )
+        }
+        row["claim"] = self.claim.value
+        for name in ("absolute", "relative", "total"):
+            interval = getattr(self, name)
+            for k in Interval._fields:
+                row[name if k == "value" else f"{name}_{k}"] = (
+                    None if interval is None else getattr(interval, k)
+                )
+        return pd.DataFrame([row])
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-safe object including tables and unit contributions."""
+        result = {f.name: getattr(self, f.name) for f in fields(self)}
+        result["claim"] = self.claim.value
+        for name in ("absolute", "relative", "total"):
+            if result[name] is not None:
+                result[name] = result[name]._asdict()
+        result["checks"] = [vars(check) for check in self.checks]
+        result["assumptions"] = list(self.assumptions)
+        return {key: encode(value) for key, value in result.items()}
+
+    def to_json(self) -> str:
+        """Serialize to standards-compliant JSON, including unbounded intervals."""
+        return json.dumps(self.to_dict(), ensure_ascii=False, allow_nan=False)
+
+    @classmethod
+    def from_json(cls, raw: str) -> Effect:
+        """Read a result serialized by :meth:`to_json`."""
+        result = json.loads(raw, object_hook=decode)
+        for name in ("absolute", "relative", "total"):
+            if result.get(name) is not None:
+                result[name] = Interval(**result[name])
+        result["checks"] = tuple(Check(**c) for c in result.get("checks", ()))
+        result["assumptions"] = tuple(result.get("assumptions", ()))
+        return cls(**result)
+
+    def plot(self, kind: str | None = None) -> Any:
+        """Plot a named result table or the point estimate and interval."""
+        try:
+            plt = import_module("matplotlib.pyplot")
+        except ImportError as exc:
+            raise MissingExtra(tr("plot.missing")) from exc
+        if kind or self.tables:
+            name = kind or next(iter(self.tables))
+            return self.tables[name].plot()
+        _, ax = plt.subplots()
+        value, low, high = self.absolute
+        ax.hlines(0, low, high)
+        ax.scatter([value], [0])
+        ax.set_yticks([0], [self.outcome])
+        return ax
+
+
+class EffectTable(Sequence[Effect]):
+    """An ordered collection of estimates across outcomes or methods."""
+
+    def __init__(self, effects: Iterable[Effect]) -> None:
+        self.effects = tuple(effects)
+
+    @overload
+    def __getitem__(self, i: int) -> Effect: ...
+
+    @overload
+    def __getitem__(self, i: slice) -> EffectTable: ...
+
+    def __getitem__(self, i: int | slice) -> Effect | EffectTable:
+        if isinstance(i, slice):
+            return EffectTable(self.effects[i])
+        return self.effects[i]
+
+    def __len__(self) -> int:
+        return len(self.effects)
+
+    def summary(self, lang: str | None = None) -> str:
+        """Summarize each outcome in order."""
+        return "\n".join(e.summary(lang) for e in self)
+
+    def to_frame(self) -> pd.DataFrame:
+        """Stack estimates without flattening intermediate result tables."""
+        if not self:
+            return pd.DataFrame()
+        frame = pd.concat([e.to_frame() for e in self], ignore_index=True)
+        frame["p_value"] = frame["p_value"].astype(float)
+        return frame
+
+    def adjust(self, method: str = "holm") -> EffectTable:
+        """Correct available p-values, retaining raw values in metadata.
+
+        Holm (1979) takes the running maximum of (m - i + 1) p_(i)
+        for valid null p-values under arbitrary dependence. BH assumes
+        independence or positive dependence, BY allows arbitrary dependence.
+
+        Examples
+        --------
+        >>> e = Effect("obs.ipw", "orders", "ATE", Interval(2, 0, 4), p_value=0.02)
+        >>> EffectTable([e, e]).adjust()[0].p_value
+        0.04
+        """
+        if method not in ("holm", "bh", "by"):
+            raise ValueError(tr("adjust.unknown"))
+        valid = [i for i, e in enumerate(self) if e.p_value is not None]
+        if not valid:
+            return self
+        p = np.array([self[i].p_value for i in valid], dtype=float)
+        if method == "holm":
+            order = np.argsort(p)
+            p[order] = np.minimum(1, np.maximum.accumulate(p[order] * np.arange(len(p), 0, -1)))
+        else:
+            from scipy.stats import false_discovery_control
+
+            p = false_discovery_control(p, method=method)
+        effects = list(self)
+        for i, adjusted in zip(valid, p, strict=True):
+            e = self[i]
+            effects[i] = replace(
+                e, p_value=float(adjusted), meta={**e.meta, "p_raw": e.p_value, "adjust": method}
+            )
+        return EffectTable(effects)

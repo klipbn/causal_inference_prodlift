@@ -6,7 +6,20 @@ from typing import Any
 
 __version__ = "0.1.0.dev0"
 
-_EXPORTS: dict[str, str] = {}
+_EXPORTS: dict[str, str] = {
+    "options": "core.i18n",
+    "decide_claim": "core.effect",
+    "power_check": "core.checks",
+    "Check": "core.checks",
+    "Claim": "core.effect",
+    "Effect": "core.effect",
+    "Interval": "core.effect",
+    "EffectTable": "core.effect",
+    "DataProblem": "core.errors",
+    "NotIdentified": "core.errors",
+    "MissingExtra": "core.errors",
+    "ProdliftError": "core.errors",
+}
 
 
 def __getattr__(name: str) -> Any:

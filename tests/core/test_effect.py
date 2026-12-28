@@ -1,0 +1,164 @@
+"""Safety and formatting of public results."""
+
+import json
+from dataclasses import replace
+from math import inf
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import prodlift as lift
+from prodlift.core.checks import Check
+from prodlift.core.effect import Claim, Effect, EffectTable, Interval, decide_claim
+
+
+def example(**kwargs: object) -> Effect:
+    base = Effect("did.att_gt", "orders", "ATT", Interval(1794.34, 400, 3200), se=671.0)
+    return replace(base, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "claim,ru,en",
+    [
+        (Claim.CAUSAL, "Запуск изменил показатель на", "The launch changed the outcome by"),
+        (
+            Claim.CAUSAL_IF,
+            "При выполнении допущений запуск изменил показатель на",
+            "Under the assumptions, the launch changed the outcome by",
+        ),
+        (
+            Claim.ASSOCIATION,
+            "Причина не доказана. Разница между группами",
+            "Causality is unproven. Group difference",
+        ),
+        (Claim.FORECAST, "Отклонение от прогноза", "Difference from forecast"),
+        (Claim.ACCOUNTING, "Вклад в изменение", "Contribution to the change"),
+    ],
+)
+def test_summary(claim: Claim, ru: str, en: str) -> None:
+    effect = example(claim=claim)
+    assert effect.summary("ru") == f"orders. {ru} 1 790 ± 670"
+    assert effect.summary("en") == f"orders. {en} 1,790 ± 670"
+    if claim is Claim.ASSOCIATION:
+        for lang in ("en", "ru"):
+            message = effect.summary(lang).casefold()
+            assert "effect" not in message and "эффект" not in message
+
+
+def test_json_roundtrip() -> None:
+    frame = pd.DataFrame(
+        {"year": [2025, 2026], "weight": [np.nan, inf], "desc": ["é", "月"]},
+        index=pd.Index(["a", "b"], name="city"),
+    )
+    effect = example(
+        absolute=Interval(0.3141592653589793, -inf, inf),
+        relative=None,
+        total=Interval(0, -1, 2),
+        n={"units": 2},
+        claim=Claim.CAUSAL_IF,
+        assumptions=("parallel",),
+        checks=(Check("test", "warn", statistic=inf, params={"x": None}),),
+        tables={"event": frame},
+        influence=np.array([[np.nan, inf], [-inf, 1.2]]),
+        meta={"params": {"groups": ("A", "B"), "m": None}, "seed": np.int64(1)},
+    )
+    raw = effect.to_json()
+    assert json.loads(raw, parse_constant=pytest.fail) == effect.to_dict()
+    other = Effect.from_json(raw)
+    assert other.to_json() == raw
+    assert other.absolute == effect.absolute and other.checks == effect.checks
+    assert other.claim is Claim.CAUSAL_IF and other.relative is None
+    assert other.meta == effect.meta
+    np.testing.assert_array_equal(other.influence, effect.influence)
+    pd.testing.assert_frame_equal(other.tables["event"], frame)
+
+
+def test_safe_claims() -> None:
+    from types import SimpleNamespace
+
+    assert decide_claim(SimpleNamespace(id="did.att_gt"), "staged", ()) == Claim.CAUSAL_IF
+    assert decide_claim("experiment.mean", "random", ()) == Claim.CAUSAL
+    assert decide_claim("obs.ipw", "self_selected", ()) == Claim.ASSOCIATION
+    assert (
+        decide_claim("obs.ipw", "self_selected", (Check("sensitivity", "pass"),)) == Claim.CAUSAL_IF
+    )
+    assert decide_claim("series.its", "single_event", ()) == Claim.FORECAST
+    assert (
+        decide_claim("series.its", "single_event", (Check("untreated_controls", "pass"),))
+        == Claim.CAUSAL_IF
+    )
+    assert decide_claim("explain.lmdi", "single_event", ()) == Claim.ACCOUNTING
+    fail = Check("bad", "fail", critical=True)
+    for claim in Claim:
+        assert example(claim=claim, checks=(fail,)).claim is Claim.ASSOCIATION
+        assert example(claim=claim).with_checks(fail).claim is Claim.ASSOCIATION
+    assert decide_claim("experiment.mean", "random", (fail,)) == Claim.ASSOCIATION
+
+
+def test_table() -> None:
+    table = EffectTable([example(p_value=p) for p in (0.04, 0.01, None)])
+    assert table[0].p_value == 0.04 and len(table[:2]) == 2
+    assert table.summary("ru").count("orders") == 3
+    np.testing.assert_allclose(table.adjust("holm").to_frame().p_value, [0.04, 0.02, np.nan])
+    assert table[1].p_value == 0.01
+    assert table.adjust("bh")[1].p_value == 0.02
+
+
+def test_missing_plot(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "matplotlib", None)
+    with pytest.raises(lift.MissingExtra, match=r"prodlift\[plot\]"):
+        example().plot()
+
+
+def test_nullable_table_roundtrip() -> None:
+    frame = pd.DataFrame({"mixed": pd.Series([1, None], dtype=object)})
+    result = Effect.from_json(example(tables={"event": frame}).to_json())
+    assert result.tables["event"].iloc[1, 0] is None
+
+
+@pytest.mark.parametrize(
+    "method,key", [("obs.ipw", "sensitivity"), ("series.its", "untreated_controls")]
+)
+def test_claim_tracks_checks(method: str, key: str) -> None:
+    effect = example(method=method, claim=Claim.CAUSAL_IF)
+    assert effect.claim == decide_claim(method, "single_event", ())
+    upgraded = effect.with_checks(Check(key, "pass"))
+    assert upgraded.claim == Claim.CAUSAL_IF
+    assert upgraded.with_checks(Check("bad", "fail", True)).claim == Claim.ASSOCIATION
+
+
+def test_public_exports() -> None:
+    assert lift.decide_claim is decide_claim
+    assert (lift.Effect, lift.EffectTable, lift.Interval, lift.Claim, lift.Check) == (
+        Effect,
+        EffectTable,
+        Interval,
+        Claim,
+        Check,
+    )
+
+
+@pytest.mark.parametrize("method,reference", [("holm", "holm"), ("bh", "fdr_bh"), ("by", "fdr_by")])
+def test_adjust_reference(method: str, reference: str) -> None:
+    from statsmodels.stats.multitest import multipletests
+
+    p = np.array([0.023, 0.01, 0.8, 0.01, 0.025])
+    table = EffectTable(example(p_value=x) for x in p)
+    adjusted = np.array([e.p_value for e in table.adjust(method)])
+    np.testing.assert_allclose(adjusted, multipletests(p, method=reference)[1], atol=1e-14, rtol=0)
+    assert np.all((p <= adjusted) & (adjusted <= 1))
+    assert np.all(np.diff(adjusted[np.argsort(p)]) >= 0)
+
+
+def test_holm_family_coverage() -> None:
+    # Independent continuous nulls give exact coverage (1 - alpha / m) ** m.
+    rng = np.random.default_rng(14)
+    covered = 0
+    for row in rng.uniform(size=(300, 5)):
+        table = EffectTable(example(p_value=p) for p in row)
+        covered += int(all(e.p_value > 0.05 for e in table.adjust()))
+    assert 0.91 <= covered / 300 <= 0.985
+    assert (300 - covered) / 300 <= 0.085

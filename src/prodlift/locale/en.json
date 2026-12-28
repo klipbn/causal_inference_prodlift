@@ -1,0 +1,10 @@
+{
+  "claim.causal": "The launch changed the outcome by",
+  "claim.causal_if": "Under the assumptions, the launch changed the outcome by",
+  "claim.association": "Causality is unproven. Group difference",
+  "claim.forecast": "Difference from forecast",
+  "claim.accounting": "Contribution to the change",
+  "check.weak": "Low power. The test may miss a meaningful violation.",
+  "plot.missing": "Install the plotting extra with pip install 'prodlift[plot]'.",
+  "adjust.unknown": "Choose holm, bh or by for multiple testing."
+}
