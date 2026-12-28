@@ -20,9 +20,12 @@ from .att_gt import _ASSUMPTIONS
     assumptions=_ASSUMPTIONS,
     references=("doi:10.1002/jae.70000",),
     golden=(),
-    coverage=("test_regression_coverage.py::test_regression_coverage",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_regression_coverage.py::test_regression_coverage",
+    ),
 )
-def lp(panel: Panel, *, pre: int = 3, post: int = 3, level: float = 0.95) -> Effect:
+def lp(panel: Panel, *, pre: int = 3, post: int = 3, level: float = 0.95, seed: int = 0) -> Effect:
     """Regress horizon changes on new adoption within date using clean controls under parallel trends.
 
     See 10.1002/jae.70000.

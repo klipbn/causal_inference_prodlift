@@ -22,7 +22,7 @@ def test_honest_coverage() -> None:
                 meta={"base": "universal"},
                 influence=np.eye(2) * 2,
             )
-            hits += lift.did.honest(e, kind, m=(0,)).breakdown == 0
+            hits += lift.did.honest(e, kind=kind, m=(0,)).breakdown == 0
         print(kind, hits, n)
         low, high = (0.935, 0.965) if n >= 2000 else (0.91, 0.985)
         assert low <= hits / n <= high

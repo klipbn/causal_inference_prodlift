@@ -23,7 +23,11 @@ def test_pair_coverage(method: str) -> None:
         p = lift.Panel(
             pd.concat([d, post], ignore_index=True), "i", "t", "y", cohort="g", covariates=("x",)
         )
-        e = lift.did.triple(p, "a") if method == "triple" else lift.did.two_by_two(p, method=method)
+        e = (
+            lift.did.triple(p, eligible="a")
+            if method == "triple"
+            else lift.did.two_by_two(p, method=method)
+        )
         assert e.se is not None and e.se > 0
         errors.append((e.absolute.low <= 0 <= e.absolute.high, e.absolute.value, e.se))
     coverage, bias, se = np.mean(errors, axis=0)

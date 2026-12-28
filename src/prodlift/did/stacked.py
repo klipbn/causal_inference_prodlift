@@ -20,12 +20,15 @@ from .att_gt import _ASSUMPTIONS
     assumptions=_ASSUMPTIONS,
     references=("doi:10.3386/w32054",),
     golden=("did_mpdta.stacked",),
-    coverage=("test_regression_coverage.py::test_regression_coverage",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_regression_coverage.py::test_regression_coverage",
+    ),
 )
-def stacked(panel: Panel, *, pre: int = 3, post: int = 3, level: float = 0.95) -> Effect:
-    """Pool complete windows with corrective control weights under parallel trends and no anticipation.
-
-    See 10.3386/w32054.
+def stacked(
+    panel: Panel, *, pre: int = 3, post: int = 3, level: float = 0.95, seed: int = 0
+) -> Effect:
+    """Pool complete windows assuming parallel trends and no anticipation (10.3386/w32054).
 
     Examples
     --------

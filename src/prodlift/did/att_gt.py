@@ -2,15 +2,16 @@
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.stats import t as student
 
+from ..core._panel import PanelArrays
 from ..core.contracts import Panel
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
 from ._cells import cells
-from .aggregate import intervals, summarize
+from .aggregate import Summary, calibration, intervals, summarize
 
 _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
 
@@ -31,7 +32,10 @@ _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
         "did_castle.cohort_first_post_year.cs_never_dr",
         "did_castle.cohort_one_year_earlier.cs_never_dr",
     ),
-    coverage=("test_did_cells_coverage.py::test_att_gt",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_did_cells_coverage.py::test_att_gt",
+    ),
 )
 def att_gt(
     panel: Panel,
@@ -56,6 +60,10 @@ def att_gt(
     post-treatment dates or horizons equally. Influence columns follow
     the selected table (group_time for simple). Event covariance uses
     the same row order. Uniform bands use Gaussian cluster multipliers.
+    SE and covariance retain the R did influence normalization. Pointwise
+    inference uses t(G-K) and scales variance by G/(G-K). For independent
+    units K counts cohort means including never-treated units. With larger
+    clusters use the cluster mean correction K=1.
     balance_horizon=H retains cohorts observed from the first full
     period (1 for includes_launch, otherwise 0) through H and keeps
     common leads. Changing cohorts can mimic dynamics (arXiv:2612.31780).
@@ -73,27 +81,47 @@ def att_gt(
     clusters, labels = pd.factorize(a.clusters)
     if len(labels) < 2:
         raise NotIdentified(tr("did.support"))
+    assert a.cohort is not None
+    fitted = len(np.unique(a.cohort)) if len(labels) == len(clusters) else 1
+    if fitted >= len(labels):
+        raise NotIdentified(tr("did.support"))
     rng = np.random.default_rng(seed) if bands == "uniform" else None
-    intervals(table, phi, clusters, level, rng if aggregate == "simple" else None)
+    intervals(table, phi, clusters, level, rng if aggregate == "simple" else None, fitted=fitted)
     first_post = int(panel.cohort_meaning == "includes_launch")
-    summary = summarize(a, table, phi, clusters, aggregate, balance_horizon, first_post, level, rng)
+    summary = summarize(
+        a, table, phi, clusters, aggregate, balance_horizon, first_post, level, rng, fitted=fitted
+    )
+    return _result(panel, a, len(labels), summary, level, base, anticipation, fitted)
+
+
+def _result(
+    panel: Panel,
+    a: PanelArrays,
+    count: int,
+    summary: Summary,
+    level: float,
+    base: str,
+    anticipation: int,
+    fitted: int,
+) -> Effect:
     value, se = summary.value, summary.se
     checks = (*panel.issues(), *summary.checks)
-    q = norm.ppf((1 + level) / 2)
+    df, scale = calibration(count, fitted)
+    q = student.ppf((1 + level) / 2, df) * scale
     return Effect(
         "did.att_gt",
         panel.outcome,
         "ATT",
         Interval(value, value - q * se, value + q * se),
         se=se,
-        p_value=float(2 * norm.sf(abs(value / se))) if se else None,
+        p_value=float(2 * student.sf(abs(value / (se * scale)), df)) if se else None,
         level=level,
         inference="cluster",
         n={
             "units": len(a.Y),
             "treated": int((a.D == 1).any(axis=1).sum()),
             "periods": len(a.periods),
-            "clusters": len(labels),
+            "clusters": count,
             "rows": len(panel.data),
         },
         observed=value + summary.base,

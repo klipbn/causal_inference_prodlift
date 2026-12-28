@@ -72,6 +72,6 @@ def test_joint_cluster_inference() -> None:
     cov = slopes.T @ slopes
     np.testing.assert_allclose(e.tables["event_cov"], cov[2:, 2:], atol=1e-8)
     assert e.counterfactual is not None
-    expected = relative(e.absolute.value, e.counterfactual, cov[:2, :2], level=0.95)
+    expected = relative(e.absolute.value, e.counterfactual, cov[:2, :2] * 6 / 5, level=0.95, df=5)
     assert expected is not None and e.relative is not None
     np.testing.assert_allclose(e.relative, expected, rtol=1e-8)

@@ -22,9 +22,14 @@ from .att_gt import _ASSUMPTIONS
         "did_castle.cohort_first_post_year.sun_abraham",
         "did_castle.cohort_one_year_earlier.sun_abraham",
     ),
-    coverage=("test_regression_coverage.py::test_regression_coverage",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_regression_coverage.py::test_regression_coverage",
+    ),
 )
-def interaction_weighted(panel: Panel, *, control: str = "never", level: float = 0.95) -> Effect:
+def interaction_weighted(
+    panel: Panel, *, control: str = "never", level: float = 0.95, seed: int = 0
+) -> Effect:
     """Average cohort-by-event slopes by treated mass under parallel trends with never-treated controls.
 
     See arXiv:1804.05785.

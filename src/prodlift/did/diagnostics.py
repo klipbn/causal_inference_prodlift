@@ -85,12 +85,11 @@ def bacon(panel: Panel) -> pd.DataFrame:
     references=("doi:10.1257/aeri.20210236",),
     coverage=("test_did_diagnostics_coverage.py::test_pretrend_power",),
 )
-def pretrend_power(effect: Effect, power: float = 0.5) -> Check:
+def pretrend_power(effect: Effect, *, power: float = 0.5) -> Check:
     """Find a detectable linear violation for a joint Wald test (Roth, 2022).
 
-    Assume Gaussian event estimates relative to a common baseline. For
-    lead distances d and covariance V the noncentrality is slope squared
-    times d' inv(V) d. Bias averages drift over reported post horizons.
+    For Gaussian leads from a common baseline at distances d, covariance V,
+    noncentrality is slope² d' inv(V) d. Bias averages drift over post horizons.
     Check power uses half the absolute effect regardless of target power.
 
     Examples

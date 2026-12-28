@@ -34,6 +34,7 @@ class HonestResult:
 )
 def honest(
     effect: Effect,
+    *,
     kind: str = "relative",
     m: tuple[float, ...] = (0.5, 1, 1.5, 2),
     horizon: int = 0,

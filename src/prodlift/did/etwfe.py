@@ -22,9 +22,12 @@ from .att_gt import _ASSUMPTIONS
     assumptions=_ASSUMPTIONS,
     references=("doi:10.1007/s00181-025-02807-z",),
     golden=("did_mpdta.etwfe_wooldridge",),
-    coverage=("test_regression_coverage.py::test_regression_coverage",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_regression_coverage.py::test_regression_coverage",
+    ),
 )
-def etwfe(panel: Panel, *, family: str = "gaussian", level: float = 0.95) -> Effect:
+def etwfe(panel: Panel, *, family: str = "gaussian", level: float = 0.95, seed: int = 0) -> Effect:
     """Average post-cell contrasts assuming additive untreated trends on the link scale and no anticipation.
 
     See 10.1007/s00181-025-02807-z.

@@ -33,7 +33,7 @@ def test_dose_means() -> None:
             "x": [0] * 4 + [0, 1] * 2 + [0, 3] * 2,
         }
     )
-    e = lift.did.continuous(lift.Panel(df, "i", "t", "y", treated="d"), "x")
+    e = lift.did.continuous(lift.Panel(df, "i", "t", "y", treated="d"), dose="x")
     assert e.absolute.value == 4
     assert e.se == pytest.approx(np.sqrt(5 / 4 + 1 / 2))
     np.testing.assert_allclose(e.tables["dose"].att, [2, 6])

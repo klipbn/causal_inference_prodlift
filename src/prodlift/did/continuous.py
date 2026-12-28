@@ -23,9 +23,12 @@ _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
     designs=("staged",),
     assumptions=_ASSUMPTIONS,
     references=("arXiv:2107.02637",),
-    coverage=("test_did_switchers.py::test_switchers_and_dose",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_did_switchers.py::test_switchers_and_dose",
+    ),
 )
-def continuous(panel: Panel, dose: str) -> Effect:
+def continuous(panel: Panel, *, dose: str, level: float = 0.95, seed: int = 0) -> Effect:
     """Estimate ATT at positive doses relative to zero (arXiv:2107.02637).
 
     Use the last pre and first post periods at a common launch. The dose
@@ -39,9 +42,11 @@ def continuous(panel: Panel, dose: str) -> Effect:
     --------
     >>> df = pd.DataFrame(dict(i=[1,1,2,2], t=[1,2]*2, y=[0,3,0,1],
     ...                        d=[0,1,0,0], x=[0,4,0,0]))
-    >>> continuous(Panel(df,"i","t","y",treated="d"),"x").absolute.value
+    >>> continuous(Panel(df,"i","t","y",treated="d"),dose="x").absolute.value
     2.0
     """
+    if not 0 < level < 1:
+        raise DataProblem(tr("did.level"))
     a = panel.arrays()
     if np.isnan(a.D).any():
         raise DataProblem(tr("did.complete"))
@@ -78,4 +83,5 @@ def continuous(panel: Panel, dose: str) -> Effect:
         parts,
         overall,
         [Check("did.strong", "warn", params={"summary": True})],
+        level,
     )

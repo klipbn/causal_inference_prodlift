@@ -41,7 +41,7 @@ def test_dose_deciles() -> None:
     x = np.maximum(i - 19, 0)
     df = pd.DataFrame({"i": i, "t": t, "x": x, "d": t * (x > 0), "y": t * (2 * x + 4)})
     panel = lift.Panel(df.sample(frac=1, random_state=7), "i", "t", "y", treated="d")
-    e = lift.did.continuous(panel, "x")
+    e = lift.did.continuous(panel, dose="x")
     table = e.tables["dose"]
     assert len(table) == 10
     np.testing.assert_allclose(table.att, 2 * table.dose)

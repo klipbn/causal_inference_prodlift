@@ -18,7 +18,7 @@ def test_linear_drift() -> None:
         meta={"base": "universal"},
         influence=np.eye(3) * 0.3,
     )
-    r = lift.did.honest(e, "smoothness", m=(0,), horizon=1)
+    r = lift.did.honest(e, kind="smoothness", m=(0,), horizon=1)
     assert (r.table.low + r.table.high).item() == pytest.approx(4)
     assert r.breakdown is None
     e.meta["base"] = "varying"
@@ -37,7 +37,7 @@ def test_explicit_reference_requires_zero_effect_and_covariance() -> None:
         tables={"event": path, "event_cov": cov},
         meta={"base": "universal"},
     )
-    r = lift.did.honest(e, "smoothness", m=(0,))
+    r = lift.did.honest(e, kind="smoothness", m=(0,))
     assert (r.table.low + r.table.high).item() == pytest.approx(4)
     path.loc[1, "att"] = 1
     with pytest.raises(DataProblem):

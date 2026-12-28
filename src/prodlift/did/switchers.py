@@ -5,7 +5,7 @@ import warnings
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
-from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core._panel import PanelArrays
 from ..core.checks import Check
@@ -16,7 +16,7 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.delta import relative
 from ._cells import cluster_sums
-from .aggregate import Part, _overall, intervals
+from .aggregate import Part, _overall, cluster_df, intervals
 
 _ASSUMPTIONS = ("did.status_quo", "no_anticipation", "overlap")
 Mask = NDArray[np.bool_]
@@ -41,6 +41,16 @@ def _contrast(
     return Part(np.array([att, base]), len(w) * np.column_stack((f, b)), mass, w * treated)
 
 
+def _table(key: str, parts: dict[int | float, Part]) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            key: list(parts),
+            "att": [p.value[0] for p in parts.values()],
+            "units": [np.count_nonzero(p.members) for p in parts.values()],
+        }
+    )
+
+
 def _result(
     panel: Panel,
     a: PanelArrays,
@@ -50,27 +60,24 @@ def _result(
     parts: dict[int | float, Part],
     overall: Part,
     checks: list[Check],
+    level: float,
 ) -> Effect:
     codes, labels = pd.factorize(a.clusters)
     if len(labels) < 2:
         raise NotIdentified(tr("did.support"))
-    phi = np.column_stack([p.influence[:, 0] for p in parts.values()])
-    table = pd.DataFrame(
-        {
-            key: list(parts),
-            "att": [p.value[0] for p in parts.values()],
-            "units": [np.count_nonzero(p.members) for p in parts.values()],
-        }
-    )
-    intervals(table, phi, codes, 0.95, None)
-    joint = cluster_sums(overall.influence, codes)
+    scale = np.sqrt(len(labels) / (len(labels) - 1)) if name == "did.switchers" else 1.0
+    phi = scale * np.column_stack([p.influence[:, 0] for p in parts.values()])
+    table = _table(key, parts)
+    intervals(table, phi, codes, level, None)
+    joint = scale * cluster_sums(overall.influence, codes)
     cov = joint.T @ joint
     att, base = map(float, overall.value)
     se = float(np.sqrt(cov[0, 0]))
-    q = norm.ppf(0.975)
+    df = cluster_df(len(labels))
+    q = student.ppf((1 + level) / 2, df)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
-        ratio = relative(att, base, cov, level=0.95)
+        ratio = relative(att, base, cov, level=level, df=df)
     if ratio is None:
         checks.append(Check("stats.unbounded", "warn"))
     issues = (*panel.issues(), *checks)
@@ -79,8 +86,9 @@ def _result(
         panel.outcome,
         "ATT",
         Interval(att, att - q * se, att + q * se),
+        level=level,
         se=se,
-        p_value=float(2 * norm.sf(abs(att / se))) if se else None,
+        p_value=float(2 * student.sf(abs(att / se), df)) if se else None,
         inference="cluster",
         n={
             "units": len(a.Y),
@@ -127,9 +135,14 @@ def _event(a: PanelArrays, first: NDArray[np.intp], h: int) -> Part | None:
     assumptions=_ASSUMPTIONS,
     references=("arXiv:2007.04267",),
     golden=("did_mpdta.r_did_attgt",),
-    coverage=("test_did_switchers.py::test_switchers_and_dose",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_did_switchers.py::test_switchers_and_dose",
+    ),
 )
-def switchers(panel: Panel, horizon: int = 0, placebo: int = 1) -> Effect:
+def switchers(
+    panel: Panel, *, horizon: int = 0, placebo: int = 1, level: float = 0.95, seed: int = 0
+) -> Effect:
     """Estimate signed first-switch effects (arXiv:2007.04267).
 
     Assume parallel status-quo trends by initial treatment and no anticipation.
@@ -137,6 +150,7 @@ def switchers(panel: Panel, horizon: int = 0, placebo: int = 1) -> Effect:
     initial path. Reverse the sign for exits and weight by switcher mass.
     The headline is the requested horizon, including later path changes.
     Negative events are mirrored pre-switch contrasts where supported.
+    Cluster variances include the G/(G-1) correction.
 
     Examples
     --------
@@ -146,6 +160,8 @@ def switchers(panel: Panel, horizon: int = 0, placebo: int = 1) -> Effect:
     """
     if any(type(x) is not int or x < 0 for x in (horizon, placebo)):
         raise DataProblem(tr("did.horizons"))
+    if not 0 < level < 1:
+        raise DataProblem(tr("did.level"))
     a = panel.arrays()
     if np.isnan(a.D).any():
         raise DataProblem(tr("did.complete"))
@@ -164,4 +180,6 @@ def switchers(panel: Panel, horizon: int = 0, placebo: int = 1) -> Effect:
     checks = []
     if len(parts) < placebo + horizon + 1:
         checks.append(Check("did.no_placebo", "skip"))
-    return _result(panel, a, "did.switchers", _ASSUMPTIONS, "event", parts, parts[horizon], checks)
+    return _result(
+        panel, a, "did.switchers", _ASSUMPTIONS, "event", parts, parts[horizon], checks, level
+    )

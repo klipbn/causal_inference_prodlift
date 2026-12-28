@@ -22,7 +22,7 @@ def test_switchers_and_dose() -> None:
         e = lift.did.switchers(panel, horizon=1)
         df["d"] = switch.astype(int)
         df["y"] = noise
-        c = lift.did.continuous(lift.Panel(df, "i", "t", "y", treated="d"), "x")
+        c = lift.did.continuous(lift.Panel(df, "i", "t", "y", treated="d"), dose="x")
         assert e.se and c.se
         event = e.tables["event"]
         errors.append(

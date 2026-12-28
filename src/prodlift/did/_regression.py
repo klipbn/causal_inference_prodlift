@@ -4,7 +4,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core.checks import Check
 from ..core.contracts import Panel
@@ -14,7 +14,7 @@ from ..core.i18n import tr
 from ..stats.delta import relative
 from ..stats.linear import ols
 from ._cells import Float, cluster_sums
-from .aggregate import Codes
+from .aggregate import Codes, cluster_df
 from .att_gt import _ASSUMPTIONS
 
 
@@ -63,7 +63,7 @@ def _ratio(
         f = np.column_stack((score, cluster_sums(base[1], codes)))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)
-            r = relative(value, base[0], f.T @ f, level=level)
+            r = relative(value, base[0], f.T @ f, level=level, df=cluster_df(len(score)))
         if r is None:
             checks.append(Check("stats.unbounded", "warn"))
         else:
@@ -94,7 +94,8 @@ def result(
     if overall is not None:
         value = float(overall[0])
         se = float(np.linalg.norm(cluster_sums(overall[1], codes)))
-    q = norm.ppf((1 + level) / 2)
+    df = cluster_df(len(labels))
+    q = student.ppf((1 + level) / 2, df)
     s = np.linalg.norm(joint, axis=0)
     path = pd.DataFrame(
         {"event": events, "att": att, "se": s, "low": att - q * s, "high": att + q * s}
@@ -110,7 +111,7 @@ def result(
         "ATT",
         Interval(value, value - q * se, value + q * se),
         se=se,
-        p_value=float(2 * norm.sf(abs(value / se))) if se else None,
+        p_value=float(2 * student.sf(abs(value / se), df)) if se else None,
         level=level,
         inference="cluster",
         n={

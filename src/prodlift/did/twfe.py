@@ -22,9 +22,12 @@ from .att_gt import _ASSUMPTIONS
         "did_castle.cohort_first_post_year.twfe",
         "did_castle.cohort_one_year_earlier.twfe",
     ),
-    coverage=("test_regression_coverage.py::test_regression_coverage",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_regression_coverage.py::test_regression_coverage",
+    ),
 )
-def twfe(panel: Panel, *, event: bool = False, level: float = 0.95) -> Effect:
+def twfe(panel: Panel, *, event: bool = False, level: float = 0.95, seed: int = 0) -> Effect:
     """Project exposure or event indicators on unit and date effects. ATT requires homogeneous effects and parallel trends.
 
     See 10.1257/aer.20181169.

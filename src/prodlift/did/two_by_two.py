@@ -4,7 +4,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core._panel import PanelArrays
 from ..core.checks import Check
@@ -15,6 +15,7 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.delta import relative
 from ._cells import Float, Mask, cluster_sums, pair
+from .aggregate import Codes, cluster_df
 
 _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
 
@@ -36,6 +37,7 @@ def _result(
     level: float,
     name: str,
     assumptions: tuple[str, ...],
+    cells: Codes | None = None,
 ) -> Effect:
     codes, labels = pd.factorize(a.clusters)
     if len(labels) < 2:
@@ -46,14 +48,19 @@ def _result(
     base = observed - value
     n = len(w)
     # Shared units and clusters induce covariance with the untreated prediction.
-    joint = cluster_sums(n * np.column_stack((f, w * (a.Y[:, 1] - observed) - f)), codes)
+    scores = n * np.column_stack((f, w * (a.Y[:, 1] - observed) - f))
+    if cells is not None and len(labels) == n and panel.weight is None and not panel.covariates:
+        sizes = np.bincount(cells)[cells]
+        if np.all(sizes > 1):
+            scores *= np.sqrt(sizes / (sizes - 1))[:, None]
+    joint = cluster_sums(scores, codes)
     cov = joint.T @ joint
     se = float(np.sqrt(cov[0, 0]))
-    q = norm.ppf((1 + level) / 2)
+    q = student.ppf((1 + level) / 2, df := cluster_df(len(labels)))
     checks = (*panel.issues(), Check("did.single_pre", "skip"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
-        ratio = relative(value, base, cov, level=level)
+        ratio = relative(value, base, cov, level=level, df=df)
     if ratio is None:
         checks += (Check("stats.unbounded", "warn"),)
     return Effect(
@@ -62,7 +69,7 @@ def _result(
         "ATT",
         Interval(value, value - q * se, value + q * se),
         se=se,
-        p_value=float(2 * norm.sf(abs(value / se))) if se else None,
+        p_value=float(2 * student.sf(abs(value / se), df)) if se else None,
         level=level,
         inference="cluster",
         n={
@@ -78,7 +85,7 @@ def _result(
         checks=checks,
         claim=decide_claim(name, "staged", checks),
         assumptions=assumptions,
-        influence=n * f[:, None],
+        influence=scores[:, :1],
         meta={"fingerprint": panel.fingerprint()},
     )
 
@@ -92,9 +99,12 @@ def _result(
     assumptions=_ASSUMPTIONS,
     references=("arXiv:1812.01723",),
     golden=("did_mpdta.r_did_attgt",),
-    coverage=("test_did_simple_coverage.py::test_pair_coverage",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_did_simple_coverage.py::test_pair_coverage",
+    ),
 )
-def two_by_two(panel: Panel, *, method: str = "dr", level: float = 0.95) -> Effect:
+def two_by_two(panel: Panel, *, method: str = "dr", level: float = 0.95, seed: int = 0) -> Effect:
     """Compare treated and control changes under conditional parallel trends.
 
     Requires one untreated baseline, one post period, no anticipation and

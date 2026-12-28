@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
-from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core._panel import PanelArrays
 from ..core.checks import Check
@@ -83,12 +83,31 @@ def _balance(rows: pd.DataFrame, first: int, horizon: int) -> pd.DataFrame:
     return rows[rows.groupby("event").start.transform("size") == len(keep)]
 
 
+def cluster_df(count: int) -> float:
+    """Use a Student reference for pointwise inference with fewer than 30 clusters."""
+    return count - 1 if count < 30 else np.inf
+
+
+def calibration(count: int, fitted: int) -> tuple[float, float]:
+    """Return reference df and the scale for uncorrected cluster means."""
+    if fitted:
+        return count - fitted, float(np.sqrt(count / (count - fitted)))
+    return cluster_df(count), 1.0
+
+
 def intervals(
-    table: pd.DataFrame, phi: Float, codes: Codes, level: float, rng: np.random.Generator | None
+    table: pd.DataFrame,
+    phi: Float,
+    codes: Codes,
+    level: float,
+    rng: np.random.Generator | None,
+    *,
+    fitted: int = 0,
 ) -> Float:
     sums = cluster_sums(phi, codes)
     table["se"] = np.linalg.norm(sums, axis=0)
-    q = norm.ppf((1 + level) / 2)
+    df, scale = calibration(len(sums), fitted)
+    q = student.ppf((1 + level) / 2, df) * scale
     table["low"] = table.att - q * table.se
     table["high"] = table.att + q * table.se
     if rng is not None:
@@ -118,6 +137,7 @@ def summarize(
     level: float,
     rng: np.random.Generator | None,
     fixed: bool = False,
+    fitted: int = 0,
 ) -> Summary:
     assert a.cohort is not None
     onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
@@ -134,7 +154,7 @@ def summarize(
     else:
         path, parts, changed = _path(a, onset, rows if kind == "event" else post, phi, kind, fixed)
         phi = np.column_stack([p.influence[:, 0] for p in parts])
-        sums = intervals(path, phi, codes, level, rng)
+        sums = intervals(path, phi, codes, level, rng, fitted=fitted)
         tables[kind] = path
         if kind == "event":
             tables["event_cov"] = pd.DataFrame(sums.T @ sums)
@@ -147,7 +167,8 @@ def summarize(
     att, base = overall.value
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
-        ratio = relative(att, base, cov, level=level)
+        df, scale = calibration(len(joint), fitted)
+        ratio = relative(att, base, cov * scale**2, level=level, df=df)
     if ratio is None:
         checks.append(Check("stats.unbounded", "warn"))
     return Summary(

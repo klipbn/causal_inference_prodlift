@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core._panel import PanelArrays
 from ..core.contracts import Panel
@@ -13,7 +13,7 @@ from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
 from ._cells import _COLUMNS, Float
-from .aggregate import Codes, Summary, intervals, summarize
+from .aggregate import Codes, Summary, cluster_df, intervals, summarize
 from .att_gt import _ASSUMPTIONS, _validate
 
 
@@ -128,7 +128,10 @@ def _cells(
         )
         for ref in ("imputation_bjs", "two_stage_gardner")
     ),
-    coverage=("test_imputation_coverage.py::test_imputation",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_imputation_coverage.py::test_imputation",
+    ),
 )
 def imputation(
     panel: Panel,
@@ -183,14 +186,15 @@ def _result(
 ) -> Effect:
     value, se = summary.value, summary.se
     checks = (*panel.issues(), *summary.checks)
-    q = norm.ppf((1 + level) / 2)
+    df = cluster_df(count)
+    q = student.ppf((1 + level) / 2, df)
     return Effect(
         "did.imputation",
         panel.outcome,
         "ATT",
         Interval(value, value - q * se, value + q * se),
         se=se,
-        p_value=float(2 * norm.sf(abs(value / se))) if se else None,
+        p_value=float(2 * student.sf(abs(value / se), df)) if se else None,
         level=level,
         inference="cluster",
         n={

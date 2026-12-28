@@ -21,9 +21,12 @@ _ASSUMPTIONS = ("did.parallel_gap", "no_anticipation", "overlap")
     designs=("staged",),
     assumptions=_ASSUMPTIONS,
     references=("arXiv:2505.09942",),
-    coverage=("test_did_simple_coverage.py::test_pair_coverage",),
+    coverage=(
+        "test_did.py::test_did",
+        "test_did_simple_coverage.py::test_pair_coverage",
+    ),
 )
-def triple(panel: Panel, eligible: str, *, level: float = 0.95) -> Effect:
+def triple(panel: Panel, *, eligible: str, level: float = 0.95, seed: int = 0) -> Effect:
     """Estimate the ATT for eligible units in the adopting group.
 
     Panel exposure marks group adoption even for ineligible units.
@@ -31,13 +34,15 @@ def triple(panel: Panel, eligible: str, *, level: float = 0.95) -> Effect:
     overlap and equal conditional untreated trend gaps across eligibility
     strata, use DR(11,10) + DR(11,01) - DR(11,00) (arXiv:2505.09942).
     Each comparison uses baseline covariates of the same target population.
+    For independent, unweighted observations without covariates, use the
+    four sample variances (HC2) when each cell has replication.
 
     Examples
     --------
     >>> import pandas as pd
     >>> d = pd.DataFrame(dict(i=np.arange(8).repeat(2), t=[1,2]*8,
     ...     g=[2]*8+[0]*8, a=[1]*4+[0]*4+[1]*4+[0]*4, y=[0,2]*2+[0]*12))
-    >>> triple(Panel(d,"i","t","y",cohort="g"),"a").absolute.value
+    >>> triple(Panel(d,"i","t","y",cohort="g"),eligible="a").absolute.value
     2.0
     """
     a = panel.arrays()
@@ -59,4 +64,5 @@ def triple(panel: Panel, eligible: str, *, level: float = 0.95) -> Effect:
         att, part = pair(a, 1, 0, use, target, "dr")
         value += sign * att
         f[use] += sign * part
-    return _result(panel, a, target, value, f, level, "did.triple", _ASSUMPTIONS)
+    cells = 2 * g + ok
+    return _result(panel, a, target, value, f, level, "did.triple", _ASSUMPTIONS, cells)
