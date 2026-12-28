@@ -39,6 +39,15 @@ def _solve(x: _Vector, groups: list[_Group], weights: _Vector | None, tol: float
     _center(x, first, weights)
     if not rest:
         return
+    # Scale each column separately so CG energies stay in range even for
+    # tiny inputs. Use within-group variation to ignore additive offsets.
+    scale = float(np.max(np.abs(x)))
+    if scale == 0:
+        return
+    x /= scale
+    threshold = tol * float(np.mean(np.abs(x)))
+    # Restore orthogonality if scaling amplified first-pass rounding errors.
+    _center(x, first, weights)
     # Eliminate the largest dummy block exactly. For the remaining dummies D
     # solve D' W M_first D b = D' W M_first x by preconditioned CG.
     # Dividing by each group's mass turns gradients into group means.
@@ -46,7 +55,8 @@ def _solve(x: _Vector, groups: list[_Group], weights: _Vector | None, tol: float
     directions: list[_Vector] = []
     for _ in range(10000):
         means = [_mean(x, g, weights) for g in rest]
-        if all(np.max(np.abs(m)) <= tol for m in means):
+        if all(np.max(np.abs(m)) <= threshold for m in means):
+            x *= scale
             return
         energy = sum(float(np.sum(m * m * g[1])) for m, g in zip(means, rest))
         if previous:
@@ -90,7 +100,8 @@ def absorb(
     weights : array_like, optional
         Positive observation weights W, uniform by default.
     tol : float
-        Absolute stopping tolerance for weighted group means.
+        Tolerance for weighted group means relative to the column's mean
+        absolute residual after removing the largest factor.
 
     Returns
     -------
