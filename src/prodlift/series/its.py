@@ -27,6 +27,8 @@ def its(series: Series, hac_lags: int | str = "auto") -> Effect:
     Controls are diagnostic only. Bartlett HAC follows segmented OLS.
     For control checks, assume stationary errors and bound the variance
     of the post mean from below by its pre-period Bartlett estimate.
+    Also retain the pooled iid Student interval as a minimum width for
+    the full contrast when detrending leaves few residuals.
 
     Examples
     --------
@@ -40,11 +42,22 @@ def its(series: Series, hac_lags: int | str = "auto") -> Effect:
         lag = int(4 * (len(y) / 100) ** (2 / 9)) if hac_lags == "auto" else hac_lags
         if min(n, h) < 2 or len(y) <= 4 or not isinstance(lag, int) or not 0 <= lag < len(y):
             raise invalid_data("start, hac_lags")
+        control = bool(series.controls) and not x.shape[1]
+        if control:
+            # Translation leaves the contrast invariant and constant controls exactly zero.
+            y = y - y[0]
         t = np.arange(len(y))
         fit = ols(y, np.c_[np.ones(len(y)), t, t >= n, np.maximum(t - n, 0)], vcov=f"HAC:{lag}")
         a = np.array([0, 0, 1, (h - 1) / 2])
         se = float(np.sqrt(max(0, a @ fit.cov @ a)))
-        if not x.shape[1] and series.controls and n > 2:
+        df = np.inf
+        if control:
+            # Post mean minus the pre line evaluated at the post midpoint.
+            # The two midpoints are (n+h)/2 apart and pre Sxx = n(n²-1)/12.
+            df = len(y) - 4
+            leverage = 1 / h + 1 / n + 3 * (n + h) ** 2 / (n * (n**2 - 1))
+            se = max(se, float(np.sqrt(leverage * (fit.resid @ fit.resid) / df)))
+        if control and n > 2:
             # Fitting both post coefficients can exhaust a short segment.
             # Estimate the noise of an h-period mean from pre residuals too.
             r = fit.resid[:n]
@@ -59,6 +72,8 @@ def its(series: Series, hac_lags: int | str = "auto") -> Effect:
             {"term": ["const", "t", "level_change", "slope_change"], "coef": fit.coef, "se": fit.se}
         )
         pred = fit.coef[0] + fit.coef[1] * t[n:]
-        return result(series, "its", y, pred, se, f"HAC:{lag}", tables={"coefficients": table})
+        return result(
+            series, "its", y, pred, se, f"HAC:{lag}", df=df, tables={"coefficients": table}
+        )
 
     return estimate(series, run)

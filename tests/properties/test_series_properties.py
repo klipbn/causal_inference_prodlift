@@ -43,3 +43,13 @@ def test_fixed_mean_and_joint_variance():
     assert e.counterfactual == pytest.approx(y[:8].mean())
     assert e.se**2 == pytest.approx(y[:8].var(ddof=1) * (1 / 8 + 1 / 4))
     assert series.its(s).absolute.value == pytest.approx(0, abs=1e-10)
+
+
+@pytest.mark.parametrize(("shift", "status"), [(0, "pass"), (10, "warn")])
+def test_constant_its_control(shift: int, status: str) -> None:
+    t = np.arange(230)
+    frame = pd.DataFrame({"t": t, "x": 100 + shift * (t >= 220), "y": np.sin(t)})
+    effect = series.its(Series(frame, "t", "y", 220, ("x",)))
+    (check,) = [c for c in effect.checks if c.params.get("control") == "x"]
+    assert check.status == status
+    assert check.statistic == pytest.approx(shift)

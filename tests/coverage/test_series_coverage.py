@@ -65,3 +65,17 @@ def test_mixed_controls(name: str) -> None:
     print(name, runs, detections, false_alarms)
     assert detections == runs
     assert false_alarms <= 0.1 * runs
+
+
+def test_short_its_control() -> None:
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(42)
+    warnings = 0
+    for _ in range(runs):
+        x, y = rng.normal(100, 0.3, (2, 31))
+        frame = pd.DataFrame({"t": range(31), "x": x, "y": y})
+        effect = series.its(Series(frame, "t", "y", 19, ("x",)))
+        (check,) = [c for c in effect.checks if c.params.get("control") == "x"]
+        warnings += check.status == "warn"
+    print("short ITS", runs, warnings)
+    assert warnings <= 0.1 * runs
