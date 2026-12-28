@@ -5,19 +5,30 @@ import pytest
 import prodlift as lift
 
 
-def test_composition() -> None:
+@pytest.mark.parametrize("launch", [False, True])
+def test_composition(launch: bool) -> None:
     i, t = np.indices((90, 8)).reshape(2, -1)
     g = np.choose(i % 3, [0, 3, 5])
     d = pd.DataFrame({"i": i, "t": t, "g": g, "y": 10 + g * (t >= g)})
-    panel = lift.Panel(d, "i", "t", "y", cohort="g")
+    panel = lift.Panel(
+        d,
+        "i",
+        "t",
+        "y",
+        cohort="g",
+        cohort_meaning="includes_launch" if launch else "first_full_period",
+    )
     raw = lift.did.att_gt(panel, aggregate="event")
     balanced = lift.did.att_gt(panel, aggregate="event", balance_horizon=2)
     path = raw.tables["event"].query("event>=0")
-    np.testing.assert_allclose(path.att, [4, 4, 4, 3, 3])
-    assert list(path.units) == [60, 60, 60, 30, 30]
-    assert list(path.cohorts) == [2, 2, 2, 1, 1]
+    np.testing.assert_allclose(path.att, [4, 4, 4, 3, 3][int(launch) :])
+    assert list(path.units) == [60, 60, 60, 30, 30][int(launch) :]
+    assert list(path.cohorts) == [2, 2, 2, 1, 1][int(launch) :]
     fixed = balanced.tables["event"]
-    np.testing.assert_allclose(fixed.att[fixed.event >= 0], [4] * 3)
+    post = fixed[fixed.event >= 0]
+    assert list(post.event) == list(range(int(launch), 3))
+    assert post.units.eq(60).all()
+    np.testing.assert_allclose(post.att, [4] * len(post))
     assert fixed.cohorts.eq(2).all()
     assert balanced.relative and balanced.relative.value == pytest.approx(0.4)
     assert any(c.id == "did.composition" and c.status == "warn" for c in raw.checks)

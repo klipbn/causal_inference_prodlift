@@ -56,7 +56,8 @@ def att_gt(
     post-treatment dates or horizons equally. Influence columns follow
     the selected table (group_time for simple). Event covariance uses
     the same row order. Uniform bands use Gaussian cluster multipliers.
-    balance_horizon=H retains cohorts observed throughout 0..H and
+    balance_horizon=H retains cohorts observed from the first full
+    period (1 for includes_launch, otherwise 0) through H and keeps
     common leads. Changing cohorts can mimic dynamics (arXiv:2612.31780).
 
     Examples
@@ -74,7 +75,8 @@ def att_gt(
         raise NotIdentified(tr("did.support"))
     rng = np.random.default_rng(seed) if bands == "uniform" else None
     intervals(table, phi, clusters, level, rng if aggregate == "simple" else None)
-    summary = summarize(a, table, phi, clusters, aggregate, balance_horizon, level, rng)
+    first_post = int(panel.cohort_meaning == "includes_launch")
+    summary = summarize(a, table, phi, clusters, aggregate, balance_horizon, first_post, level, rng)
     value, se = summary.value, summary.se
     checks = (*panel.issues(), *summary.checks)
     q = norm.ppf((1 + level) / 2)

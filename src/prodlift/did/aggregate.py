@@ -66,10 +66,10 @@ def _overall(parts: list[Part], group: bool) -> Part:
     )
 
 
-def _balance(rows: pd.DataFrame, horizon: int) -> pd.DataFrame:
-    post = rows[(rows.event >= 0) & (rows.event <= horizon)]
+def _balance(rows: pd.DataFrame, first: int, horizon: int) -> pd.DataFrame:
+    post = rows[rows.event.between(first, horizon)]
     counts = post.groupby("start").size()
-    keep = counts[counts == horizon + 1].index
+    keep = counts[counts == horizon - first + 1].index
     if not len(keep):
         raise NotIdentified(tr("did.support"))
     rows = rows[rows.start.isin(keep) & (rows.event <= horizon)]
@@ -107,6 +107,7 @@ def summarize(
     codes: Codes,
     kind: str,
     horizon: int | None,
+    first_post: int,
     level: float,
     rng: np.random.Generator | None,
 ) -> Summary:
@@ -114,7 +115,7 @@ def summarize(
     onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
     rows = table[~table.launch]
     if horizon is not None:
-        rows = _balance(rows, horizon)
+        rows = _balance(rows, first_post, horizon)
     post = rows[rows.event >= 0]
     if post.empty:
         raise NotIdentified(tr("did.support"))
