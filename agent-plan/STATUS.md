@@ -30,3 +30,13 @@
 ✅ T2.8 — Фильтр Калмана. uv run --locked --group reference pytest -q tests/coverage/test_kalman_forecast.py tests/golden/test_kalman_reference.py tests/properties/test_kalman_walk.py — 9 passed, make check.
 ⚠ T2.1 — Все контрольные OLS, 2SLS, HC0–3, HAC и CR1 в допуске. Экстремальная разница масштабов при нескольких FE может менять ранг или коэффициент. Воспроизведение в DECISIONS.md.
 ✅ T2.5 — Перевыборка. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_wild.py tests/golden/test_resample_reference.py tests/properties/test_resample.py — 11 passed, make check.
+
+Сверка фазы 2, максимальные абсолютные расхождения с эталонами
+
+| Функция | Эталон | Расхождение |
+|---|---|---|
+| ols | TWFE CR1 / Card / HAC | 2,15e−16 / 5,69e−16 / 2,84e−14 |
+| tsls | Card | 6,19e−11 |
+| logit.fit | NHEFS / SIPP | 1,42e−14 / 0 |
+| simplex.solve / confidence_sequence | prop99 / формула статьи | 4,17e−7 / 5,55e−17 |
+| kalman.fit | loglike / ATT / SE на prop99 | 9,41e−10 / 6,20e−5 / 1,95e−5 |
