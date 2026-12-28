@@ -1,0 +1,31 @@
+import numpy as np
+import pytest
+
+from prodlift.stats.delta import ratio, relative
+
+
+def test_delta_covariance() -> None:
+    assert ratio(6, 2, np.array([[4, 1], [1, 1]])) == pytest.approx((3, np.sqrt(7) / 2))
+
+
+@pytest.mark.parametrize("base", [0.0, 1e-8, -0.5])
+def test_unbounded(base: float) -> None:
+    with pytest.warns(UserWarning):
+        assert relative(1, base, np.eye(2), level=0.95) is None
+
+
+def test_small_df_changes_boundedness() -> None:
+    assert relative(1, 2.2, np.eye(2), level=0.95) is not None
+    with pytest.warns(UserWarning):
+        assert relative(1, 2.2, np.eye(2), level=0.95, df=3) is None
+
+
+def test_invalid_inputs() -> None:
+    from prodlift.core.errors import DataProblem
+
+    with pytest.raises(DataProblem):
+        ratio(1, 0, np.eye(2))
+    with pytest.raises(DataProblem):
+        ratio(1, 2, [[1, 2], [2, 1]])
+    with pytest.raises(DataProblem):
+        relative(1, 2, np.eye(2), level=1)
