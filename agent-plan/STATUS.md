@@ -51,4 +51,4 @@
 
 ## Фаза 3. Разность разностей
 
-▶ T3.1 — Ячейки «когорта × период». Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T3.1 — Ячейки «когорта × период». uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_did_cells_coverage.py tests/golden/test_did_cells.py tests/properties/test_did.py — 18 passed, make check.
