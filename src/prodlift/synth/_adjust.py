@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
+from ..core.checks import Check
 from ..core.contracts import Panel
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import NotIdentified, invalid_field
@@ -51,7 +52,8 @@ def estimate(
         inference="none",
         assumptions=assumptions,
         tables={"path": path, "weights": pd.concat(weights, ignore_index=True)},
-        meta=meta,
+        meta={**meta, "min_p_value": None},
+        checks=(Check("lr.none", "warn", params={"summary": True}),),
         n={"treated": len(fits), "donors": len(fits[0].donors)},
     )
 

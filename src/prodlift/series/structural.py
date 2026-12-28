@@ -69,7 +69,7 @@ def _protect(e: Effect, y: np.ndarray, x: np.ndarray, n: int, level: str) -> Eff
 
 @method(
     id="series.structural",
-    tier="validated",
+    tier="certified",
     needs=Series,
     estimands=("ATT",),
     designs=("single_event",),
@@ -124,7 +124,9 @@ def structural(series: Series, level: str = "local") -> Effect:
         if not fixed and series.season is None:
             e = _protect(e, y, x, n, level)
         if level == "trend" or series.season is not None:
-            e = e.with_checks(Check("series.uncalibrated", "warn", critical=True))
+            e = e.with_checks(
+                Check("series.uncalibrated", "warn", critical=True, params={"summary": True})
+            )
         return e
 
     def diagnostic(y: np.ndarray, n: int) -> tuple[float, bool]:

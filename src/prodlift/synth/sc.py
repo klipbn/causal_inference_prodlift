@@ -51,6 +51,8 @@ def _effect(
         )
         if result.minimum >= 0.05:
             checks += (Check("sc.coarse", "warn", params={"summary": True}),)
+    else:
+        checks += (Check("lr.none", "warn", params={"summary": True}),)
     return Effect(
         "synth.sc",
         panel.outcome,

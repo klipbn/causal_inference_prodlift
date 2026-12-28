@@ -30,7 +30,8 @@ def estimate(
         return run(s.data[name].to_numpy(float), s.data[cols].to_numpy(float), n)
 
     e = one(s.outcome)
-    checks = []
+    mode, _, lag = e.inference.partition(":")
+    checks = [Check("series." + mode, "pass", statistic=0.0, params={"summary": True, "lag": lag})]
     for c in s.controls:
         if diagnostic:
             statistic, warn = diagnostic(s.data[c].to_numpy(float), n)
@@ -97,5 +98,5 @@ def result(
         inference=inference,
         n={"pre": len(y) - h, "post": h},
         tables={"forecast": forecast, **(tables or {})},
-        meta={"p_min": 0.0, **meta},
+        meta={"min_p_value": 0.0, "p_min": 0.0, **meta},
     )

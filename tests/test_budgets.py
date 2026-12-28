@@ -21,3 +21,19 @@ def test_att_gt_budget() -> None:
     print(elapsed, e.absolute)
     assert e.absolute.value == pytest.approx(1, abs=0.02)
     assert elapsed <= 5
+
+
+@pytest.mark.slow
+def test_sc_budget() -> None:
+    df = lift.data.load("prop99")
+    df["g"] = np.where(df.State == "California", 1989, 0)
+    panel = lift.Panel(df, "State", "Year", "PacksPerCapita", cohort="g")
+    assert panel.arrays().Y.shape == (39, 31)
+    sc = lift.synth.sc
+    start = perf_counter()
+    e = sc(panel, inference="placebo")
+    elapsed = perf_counter() - start
+    print("SC seconds", elapsed)
+    assert e.tables["placebo"].unit.nunique() == 39
+    assert e.p_value == 3 / 39
+    assert elapsed <= 1

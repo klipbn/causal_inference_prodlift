@@ -144,7 +144,8 @@ def _inference(
         minimum = 1 / (len(values) + 1)
         scores = np.sort(np.abs(values))
         p = (1 + int(np.count_nonzero(scores >= abs(att)))) / (len(values) + 1)
-        k = int(np.ceil(level * (len(values) + 1)))
+        # Invert the strict test p < alpha. A rank exactly at alpha stays inside.
+        k = int(level * (len(values) + 1)) + 1
         radius = scores[k - 1] if k <= len(values) else np.inf
     else:
         minimum = 0.0
@@ -164,7 +165,10 @@ def _inference(
     assumptions=_ASSUMPTIONS,
     references=("arXiv:1812.09970",),
     tier="certified",
-    coverage=("test_sdid_null.py::test_sdid_null",),
+    coverage=(
+        "test_sdid_null.py::test_sdid_null",
+        "test_synth.py::test_seasonal_placebo",
+    ),
     golden=("synth.sdid", "synth.did_2x2"),
 )
 def sdid(
@@ -183,8 +187,9 @@ def sdid(
     cells and never-treated donors. Exclude partial launch periods.
     Subtract the weighted historical gap from the mean post gap.
     Disable both weight fits for ordinary DiD. Spatial placebo ranks
-    assume exchangeable errors and invert a constant shift. Enumerate
-    singleton placebos, otherwise sample draws joint assignments.
+    assume exchangeable errors. The interval retains constant shifts
+    with p >= 1 - level. Enumerate singleton placebos, otherwise sample
+    draws joint assignments.
     Normal intervals use fixed-weight jackknife or a refitted unit
     bootstrap stratified by cohort, conditioning on cohort sizes.
 
