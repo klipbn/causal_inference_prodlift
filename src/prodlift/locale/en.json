@@ -15,5 +15,9 @@
   "claim.accounting": "Contribution to the change",
   "check.weak": "Low power. The test may miss a meaningful violation.",
   "plot.missing": "Install the plotting extra with pip install 'prodlift[plot]'.",
-  "adjust.unknown": "Choose holm, bh or by for multiple testing."
+  "adjust.unknown": "Choose holm, bh or by for multiple testing.",
+  "data.unknown_dataset": "Unknown dataset {name}. Choose a name from data.available().",
+  "data.digest": "SHA-256 mismatch for {name}. Retry the download and verify the source.",
+  "data.network": "Cannot download {name}. Check your connection and retry.",
+  "data.https": "Expected HTTPS for {name}. Check the dataset source."
 }

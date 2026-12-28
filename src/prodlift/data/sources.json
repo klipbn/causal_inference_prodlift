@@ -1,0 +1,98 @@
+{
+  "mpdta": {
+    "url": "https://raw.githubusercontent.com/d2cml-ai/csdid/3e4e274ffd7ba3103a36dbedc7840ccd0dde9311/data/mpdta.csv",
+    "sha256": "2283bea1221a152420f98dfa20f633c5d054ea51d881115c8cd702a97bcd3167",
+    "rows": 2500,
+    "columns": 6,
+    "source": "csdid",
+    "license": "MIT"
+  },
+  "prop99": {
+    "url": "https://raw.githubusercontent.com/synth-inference/synthdid/70c1ce3eac58e28c30b67435ca377bb48baa9b8a/data/california_prop99.csv",
+    "sha256": "550d24c2f743507d097692d181bdbbf36c6168a39a0b6fc831cc89d98082f7de",
+    "rows": 1209,
+    "columns": 4,
+    "source": "synthdid",
+    "license": "BSD-3"
+  },
+  "basque": {
+    "url": "https://raw.githubusercontent.com/sdfordham/pysyncon/f5ce42d14227597aee1715c666eb2be09b4140dd/data/basque.csv",
+    "sha256": "7f7f90d7a01984a33a2ea3efc311ce826c05b61234a52c27445adacc6f52bf70",
+    "rows": 774,
+    "columns": 17,
+    "source": "pysyncon",
+    "license": "MIT"
+  },
+  "senate": {
+    "url": "https://raw.githubusercontent.com/rdpackages/rdrobust/4b26950cd32857235d2468c788557d3a35c10ee5/Python/rdrobust_senate.csv",
+    "sha256": "def1fc6b8ae5af273f2140aa449c81b3ecfe1d0f325aa80ceccb0d9638a2ad44",
+    "rows": 1390,
+    "columns": 8,
+    "source": "rdrobust",
+    "license": "GPL"
+  },
+  "ehec": {
+    "url": "https://raw.githubusercontent.com/Mixtape-Sessions/Advanced-DID/45dbaa34141ee426d271fec1c8b4fccf06489244/Exercises/Data/ehec_data.dta",
+    "sha256": "449ba2e38df82c935c7ce78883c9a8768a90fb2e016990841fd96cd5e1523419",
+    "rows": 552,
+    "columns": 5,
+    "source": "Advanced-DID",
+    "license": "unspecified"
+  },
+  "castle": {
+    "url": "https://raw.githubusercontent.com/NickCH-K/causaldata/94e0c05b394597b65fd7b3722b3fbd62f7a6c113/Python/causaldata/castle/castle.dta",
+    "sha256": "d7c14baa64a7015a5d2d969cc55563922ffd9dccb784084be473230ba0f6a006",
+    "rows": 550,
+    "columns": 139,
+    "source": "causaldata",
+    "license": "MIT (PyPI only)"
+  },
+  "close_college": {
+    "url": "https://raw.githubusercontent.com/NickCH-K/causaldata/94e0c05b394597b65fd7b3722b3fbd62f7a6c113/Python/causaldata/close_college/close_college.dta",
+    "sha256": "4fdcb18eaa95700e7eb75e769dbabc7f08d1255953597ac5c8fc55df60b2c20a",
+    "rows": 3010,
+    "columns": 8,
+    "source": "causaldata",
+    "license": "MIT (PyPI only)"
+  },
+  "nsw_mixtape": {
+    "url": "https://raw.githubusercontent.com/NickCH-K/causaldata/94e0c05b394597b65fd7b3722b3fbd62f7a6c113/Python/causaldata/nsw_mixtape/nsw_mixtape.dta",
+    "sha256": "e4a64e4436c2c178f47d6c82a371d20f1596b82b44862ce24bf13c71ac797339",
+    "rows": 445,
+    "columns": 11,
+    "source": "causaldata",
+    "license": "MIT (PyPI only)"
+  },
+  "cps_mixtape": {
+    "url": "https://raw.githubusercontent.com/NickCH-K/causaldata/94e0c05b394597b65fd7b3722b3fbd62f7a6c113/Python/causaldata/cps_mixtape/cps_mixtape.dta",
+    "sha256": "1345a61d4f4f6ab84abd475906a86671b969b278a8ef0e96d8e8ba8e3c3556e1",
+    "rows": 15992,
+    "columns": 11,
+    "source": "causaldata",
+    "license": "MIT (PyPI only)"
+  },
+  "nhefs_complete": {
+    "url": "https://raw.githubusercontent.com/NickCH-K/causaldata/94e0c05b394597b65fd7b3722b3fbd62f7a6c113/Python/causaldata/nhefs_complete/nhefs_complete.dta",
+    "sha256": "cbc225377a719372272dd35251ec3a685ed95daa37f09ab7e96e588a8f6dfcb6",
+    "rows": 1566,
+    "columns": 67,
+    "source": "causaldata",
+    "license": "MIT (PyPI only)"
+  },
+  "sipp1991": {
+    "url": "https://raw.githubusercontent.com/VC2015/DMLonGitHub/b91cbf96c01eccd73367fbd6601ecdd7aa78403b/sipp1991.dta",
+    "sha256": "1123d5f0abf6adae1d8e200f756d2a22b0ce0ce30cb228e69342a0098e57b4b2",
+    "rows": 9915,
+    "columns": 14,
+    "source": "DMLonGitHub",
+    "license": "custom"
+  },
+  "darfur": {
+    "url": "https://raw.githubusercontent.com/nlapier2/PySensemakr/8f88d017ca2c1d40e9062294e1655f28f83d8e65/data/darfur.csv",
+    "sha256": "e72476e5dfae734444507ab639f172ead18ceab9c815c956a1f68e3e3b23cac2",
+    "rows": 1276,
+    "columns": 14,
+    "source": "PySensemakr",
+    "license": "MIT"
+  }
+}
