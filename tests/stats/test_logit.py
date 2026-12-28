@@ -79,7 +79,8 @@ def test_narrow_separation(monkeypatch):
 
 @pytest.mark.parametrize("classifier", [False, True])
 @pytest.mark.parametrize("d", [1e-10, 0.0])
-def test_oblique_separation(classifier, d, monkeypatch):
+@pytest.mark.parametrize("endpoint", [1, 3])
+def test_oblique_separation(classifier, d, endpoint, monkeypatch):
     monkeypatch.setenv("PRODLIFT_LANG", "en")
     x = np.array(
         [
@@ -91,7 +92,7 @@ def test_oblique_separation(classifier, d, monkeypatch):
             [-1, 1 + d],
             [0, 2],
             [2, 0],
-            [3, 3],
+            [endpoint, endpoint],
         ]
     )
     y = [0] * 4 + [1] * 5

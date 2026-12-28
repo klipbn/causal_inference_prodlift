@@ -77,7 +77,8 @@ def fit(y: ArrayLike, X: ArrayLike, *, weights: ArrayLike | None = None, l2: flo
 
     Include a constant in X for an intercept. Minimize summed weighted
     negative log likelihood plus l2/2 times squared standardized slopes.
-    Separation raises a warning. If the solver fails, add a small
+    Separation raises a warning. Gaps near floating-point precision or
+    solver tolerances may go undetected. If the solver fails, add a small
     ridge penalty including the intercept.
 
     Examples
@@ -99,7 +100,7 @@ def _threshold_separates(x: _Array, y: _Array) -> bool:
     )
 
 
-def _separated(x: _Array, y: _Array, beta: _Array, l2: float) -> bool:
+def _separated(x: _Array, y: _Array, beta: _Array, l2: float, constants: NDArray[np.intp]) -> bool:
     signed = x * (2 * y - 1)[:, None]
     if np.all(signed @ beta > 0):
         return True
@@ -116,8 +117,18 @@ def _separated(x: _Array, y: _Array, beta: _Array, l2: float) -> bool:
         A_ub=np.column_stack((-signed, np.ones(len(y)))),
         b_ub=np.zeros(len(y)),
         bounds=(-1, 1),
+        options={"primal_feasibility_tolerance": 1e-10, "dual_feasibility_tolerance": 1e-10},
     )
-    return bool(result.success and np.all(signed @ result.x[:-1] > 0))
+    if not result.success:
+        return False
+    direction = result.x[:-1].copy()
+    if not constants.size:
+        return bool(np.all(signed @ direction > 0))
+    # The LP intercept can miss a narrow gap. Any threshold strictly
+    # between the two projected classes gives a valid intercept.
+    direction[constants] = 0
+    projection = x @ direction
+    return bool(projection[y == 0].max() < projection[y == 1].min())
 
 
 def _solve(a: _Array, b: _Array, w: _Array, l2: float, *, report: bool) -> GlmFit:
@@ -137,7 +148,7 @@ def _solve(a: _Array, b: _Array, w: _Array, l2: float, *, report: bool) -> GlmFi
     if report and (
         beta is None
         or (constants.size and _threshold_separates(a, b))
-        or _separated(z, b, beta, l2)
+        or _separated(z, b, beta, l2, constants)
     ):
         warnings.warn(diagnostic("logit.separation"), RuntimeWarning, stacklevel=3)
     if beta is None:
@@ -162,7 +173,8 @@ class Logit:
     """Select positive ridge strength by deterministic stratified log loss.
 
     Assumes independent binary observations with linear log odds.
-    An intercept is added automatically.
+    An intercept is added automatically. As in fit, separation detection
+    is limited by floating-point precision and solver tolerances.
 
     Examples
     --------
