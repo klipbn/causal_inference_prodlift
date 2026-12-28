@@ -2,6 +2,7 @@
 
 import math
 import warnings
+from fractions import Fraction
 from typing import NamedTuple
 
 import numpy as np
@@ -34,6 +35,24 @@ def _covariance(x: float, y: float, cov: ArrayLike) -> NDArray[np.float64]:
     return v
 
 
+def _exact_se(num: float, den: float, v: NDArray[np.float64]) -> float:
+    """Evaluate the quadratic form before rounding can erase its residual."""
+    x, y = Fraction.from_float(float(num)), Fraction.from_float(float(den))
+    a, b, c = (Fraction.from_float(float(z)) for z in (v[0, 0], v[0, 1], v[1, 1]))
+    variance = (a * y * y - 2 * b * x * y + c * x * x) / y**4
+    if variance <= 0:
+        return 0.0
+    # Convert only the normalized variance to float, since SE can fit even
+    # when its square would overflow or underflow.
+    n, d = variance.as_integer_ratio()
+    exponent = (n.bit_length() - d.bit_length()) // 2
+    mantissa = (n << max(0, -2 * exponent)) / (d << max(0, 2 * exponent))
+    try:
+        return math.ldexp(math.sqrt(mantissa), exponent)
+    except OverflowError:
+        return math.inf
+
+
 def ratio(num: float, den: float, cov: ArrayLike) -> tuple[float, float]:
     """Use the delta method for a smooth ratio (arXiv:1803.06336).
 
@@ -53,7 +72,8 @@ def ratio(num: float, den: float, cov: ArrayLike) -> tuple[float, float]:
     # their norm avoids squaring a finite SE outside the variance range.
     sx, sy = math.sqrt(v[0, 0]), math.sqrt(v[1, 1])
     rho = float(v[0, 1]) / (sx * sy) if sx and sy else 0.0
-    rho = max(-1.0, min(1.0, rho))
+    if 1 - abs(rho) <= math.sqrt(math.ulp(1.0)):
+        return value, _exact_se(num, den, v)
     # Keep both gradient terms on a common binary scale until after the
     # norm. Even num / den can underflow while its SE is representable.
     n, en = math.frexp(num)

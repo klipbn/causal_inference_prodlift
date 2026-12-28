@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pytest
 
@@ -40,3 +42,11 @@ def test_fieller_fixed_numerator(effect: float) -> None:
     ci = relative(effect, 1, [[0, 0], [0, 0.01]], level=0.95)
     assert ci is not None
     assert ci[1:] == pytest.approx(bounds, rel=1e-14, abs=0)
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("den", [10.0, 1e200, 1e-200])
+def test_ratio_nearly_singular_covariance(sign: int, den: float) -> None:
+    c = math.nextafter(3.0, 0.0)
+    _, se = ratio(sign * den, den, [[3, sign * c], [sign * c, 3]])
+    assert se == pytest.approx(math.sqrt(2 * (3 - c)) / den, rel=1e-14, abs=0)
