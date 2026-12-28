@@ -132,5 +132,9 @@
   "lr.missing": "Donor cells are missing completely at random.",
   "lr.design": "Supply complete treated histories, permanent treatment, pre and full post periods and informative untreated donors in every period.",
   "lr.none": "Point estimate only. No interval or p-value is available.",
-  "lr.bootstrap": "Conditional parametric bootstrap. Minimum p-value {statistic:.5g}"
+  "lr.bootstrap": "Conditional parametric bootstrap. Minimum p-value {statistic:.5g}",
+  "method.synth.forward": "Forward donor selection",
+  "forward.parallel": "Untreated outcomes move in parallel with the selected unaffected donors.",
+  "forward.exchangeable": "Treatment assignment is exchangeable across units.",
+  "forward.periods": "Supply at least two pre-launch periods and one full post-launch period."
 }
