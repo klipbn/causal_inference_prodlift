@@ -29,3 +29,10 @@ def diagnostic(key: str, **params: str) -> str:
     from .i18n import tr
 
     return tr(key, **params)
+
+
+def invalid_field(field: str) -> DataProblem:
+    """Build a localized input error for numerical routines."""
+    from .i18n import tr
+
+    return DataProblem(tr("data.invalid", field=field))
