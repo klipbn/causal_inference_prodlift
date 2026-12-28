@@ -76,5 +76,5 @@
 ✅ T4.2 — Вывод для семейства. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_synth_inference.py tests/golden/test_synth_inference.py tests/properties/test_synth_inference.py — 12 passed, make check.
 ✅ T4.3 — Synthetic DiD. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sdid_null.py tests/golden/test_sdid.py tests/properties/test_sdid.py — 7 passed, make check.
 ✅ T4.4 — Поправки к синтетическому контролю. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_synth_factors.py tests/golden/test_synth_adjustments.py tests/properties/test_synth.py — 5 passed, make check.
-▶ T4.5 — Низкий ранг. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T4.5 — Низкий ранг. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_low_rank.py tests/golden/test_low_rank.py tests/properties/test_low_rank.py — 13 passed, make check.
 ▶ T4.6 — Прямой отбор доноров. Тесты приёмки → реализация → независимая проверка → make check после rebase.
