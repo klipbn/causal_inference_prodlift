@@ -123,7 +123,7 @@ def result(
         checks=tuple(checks),
         claim=decide_claim(method, "staged", tuple(checks)),
         assumptions=_ASSUMPTIONS,
-        tables={"event": path},
+        tables={"event": path, "event_cov": pd.DataFrame(joint.T @ joint)},
         influence=phi,
         relative=ratio,
         observed=None if base is None else value + base[0],

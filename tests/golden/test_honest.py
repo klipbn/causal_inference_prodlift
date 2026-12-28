@@ -1,0 +1,27 @@
+from collections.abc import Callable
+from typing import Any
+
+import numpy as np
+
+import prodlift as lift
+
+
+def test_honest(golden: Callable[[str], Any]) -> None:
+    d = lift.data.load("ehec").astype({"year": int})
+    d = d[(d.year < 2016) & (d.yexp2 != 2015)].astype({"year": int, "stfips": str, "dins": float})
+    d["g"] = np.where(d.yexp2 == 2014, 2014, 0)
+    e = lift.did.twfe(lift.Panel(d, "stfips", "year", "dins", cohort="g"), event=True)
+    path = e.tables["event"]
+    ref = golden("honest")
+    for key, col in [("betahat", "att"), ("se", "se")]:
+        np.testing.assert_allclose(path[col], ref[key], atol=1e-6, rtol=0)
+    for key, values in ref["published_R_HonestDiD_2014"].items():
+        result = lift.did.honest(e, kind=key.split("_")[0], m=tuple(map(float, values)))
+        bounds = result.table[["low", "high"]].to_numpy()
+        gap = np.max(abs(bounds - np.array(list(values.values()))))
+        print(key, gap)
+        assert gap <= 0.001
+        assert result.breakdown == min(result.table.loc[result.table.low <= 0, "m"])
+        if key.startswith("smooth"):
+            row = path[path.event == 0].iloc[0]
+            assert bounds[0, 1] - bounds[0, 0] <= row.high - row.low

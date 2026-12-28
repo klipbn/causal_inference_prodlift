@@ -1,4 +1,8 @@
 {
+  "method.did.honest": "Honest DiD sensitivity",
+  "did.honest.input": "Recompute an event study with base=\"universal\", consecutive leads and lags and joint covariance.",
+  "did.honest.options": "Choose relative or smoothness, nonnegative finite M and an observed post horizon.",
+  "did.honest.fit": "Cannot determine the interval. Check event covariance and trend bounds.",
   "did.bacon.warning": "Heterogeneous effects can reverse the TWFE sign. Inspect did.bacon(panel).",
   "method.did.etwfe": "Extended two-way fixed effects",
   "method.did.interaction_weighted": "Interaction-weighted event study",
