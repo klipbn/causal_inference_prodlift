@@ -1,4 +1,13 @@
 {
+  "method.synth.sc": "Synthetic control",
+  "sc.balance": "Supply a balanced panel with finite outcomes for every unit and period.",
+  "sc.design": "Supply one permanently treated unit, untreated donors and pre and full post periods.",
+  "sc.support": "The treated unit lies in the donor convex hull.",
+  "sc.stability": "Donors remain unaffected and the pre-treatment relationship persists.",
+  "sc.hull": "Inside donor convex hull (1 yes, 0 no) {inside}",
+  "sc.pre_rmspe": "Pre-treatment RMSPE {statistic:.4g}",
+  "sc.effective_donors": "Effective donors {statistic:.4g}",
+  "sc.max_weight": "Largest donor weight {statistic:.2%}",
   "method.did.honest": "Honest DiD sensitivity",
   "did.honest.input": "Recompute an event study with base=\"universal\", consecutive leads and lags and joint covariance.",
   "did.honest.options": "Choose relative or smoothness, nonnegative finite M and an observed post horizon.",
