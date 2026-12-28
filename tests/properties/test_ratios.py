@@ -25,3 +25,15 @@ def test_fieller_extreme_rescaling(scale: float) -> None:
     with np.errstate(over="raise", invalid="raise"):
         actual = relative(scale, 3 * scale, np.eye(2) * scale**2, level=0.95)
     assert actual == pytest.approx(expected, rel=1e-13)
+
+
+@pytest.mark.parametrize("value", [1e160, -1e160, 1e-180])
+def test_ratio_denominator_uncertainty(value: float) -> None:
+    with np.errstate(over="raise", invalid="raise"):
+        _, se = ratio(value, 1, [[1 if abs(value) > 1 else 0, 0], [0, 0.01]])
+    assert se == pytest.approx(abs(value) * 0.1, rel=1e-14, abs=0)
+
+
+def test_ratio_scales_before_overflowing_product() -> None:
+    value, se = ratio(1e308, 1e100, [[0, 0], [0, 1e300]])
+    assert (value, se) == pytest.approx((1e208, 1e258), rel=1e-14)
