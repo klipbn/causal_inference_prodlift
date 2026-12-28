@@ -20,7 +20,28 @@ def encode(value: Any) -> Any:
     if value is pd.NaT:
         return {"$nat": True}
     if isinstance(value, pd.Timestamp):
-        return {"$timestamp": value.isoformat()}
+        stamp = {"$timestamp": value.isoformat(), "unit": value.unit}
+        zone = getattr(value.tz, "key", None) or getattr(value.tz, "zone", None)
+        if zone:
+            stamp["zone"] = zone
+        return stamp
+    if isinstance(value, pd.CategoricalDtype):
+        return {"$category": encode(value.categories), "ordered": value.ordered}
+    if isinstance(value, pd.Categorical):
+        return {"$codes": encode(value.codes), "dtype": encode(value.dtype)}
+    if isinstance(value, pd.RangeIndex):
+        return {"$range": [value.start, value.stop, value.step], "name": encode(value.name)}
+    if isinstance(value, pd.Index):
+        axis = {
+            "$index": encode(value.tolist()),
+            "name": encode(value.name),
+            "dtype": encode(value.dtype)
+            if isinstance(value, pd.CategoricalIndex)
+            else str(value.dtype),
+        }
+        if isinstance(value, pd.DatetimeIndex):
+            axis["freq"] = value.freqstr
+        return axis
     if isinstance(value, (datetime, date)):
         return {"$" + type(value).__name__: value.isoformat()}
     if isinstance(value, np.ndarray):
@@ -30,7 +51,17 @@ def encode(value: Any) -> Any:
             "shape": list(value.shape),
         }
     if isinstance(value, pd.DataFrame):
-        return {"$frame": encode(value.to_dict("tight")), "types": [str(t) for t in value.dtypes]}
+        frame = {
+            "$frame": encode(value.to_dict("tight")),
+            "types": [
+                encode(t) if isinstance(t, pd.CategoricalDtype) else str(t) for t in value.dtypes
+            ],
+        }
+        for key in ("index", "columns"):
+            axis = getattr(value, key)
+            if isinstance(axis, (pd.CategoricalIndex, pd.DatetimeIndex, pd.RangeIndex)):
+                frame[key] = encode(axis)
+        return frame
     if isinstance(value, tuple):
         return {"$tuple": [encode(x) for x in value]}
     if isinstance(value, list):
@@ -44,10 +75,30 @@ def encode(value: Any) -> Any:
 
 def decode(item: dict[str, Any]) -> Any:
     """Decode a single object after its children have been decoded."""
+    if "$timestamp" in item and "unit" in item:
+        stamp = pd.Timestamp(item["$timestamp"])
+        if "zone" in item:
+            stamp = stamp.tz_convert(item["zone"])
+        return stamp.as_unit(item["unit"])
+    if "$category" in item:
+        return pd.CategoricalDtype(item["$category"], ordered=item["ordered"])
+    if "$codes" in item:
+        return pd.Categorical.from_codes(item["$codes"], dtype=item["dtype"])
+    if "$range" in item:
+        return pd.RangeIndex(*item["$range"], name=item["name"])
+    if "$index" in item:
+        if "freq" in item:
+            return pd.DatetimeIndex(
+                item["$index"], dtype=item["dtype"], name=item["name"], freq=item["freq"]
+            )
+        return pd.Index(item["$index"], dtype=item["dtype"], name=item["name"], tupleize_cols=False)
     if "$array" in item:
         return np.asarray(item["$array"], dtype=item["dtype"]).reshape(item["shape"])
     if "$frame" in item:
         df = pd.DataFrame.from_dict(item["$frame"], orient="tight")
+        for key in ("index", "columns"):
+            if key in item:
+                setattr(df, key, item[key])
         for i, dtype in enumerate(item["types"]):
             # Inference can turn None into NaN or round large integers.
             values = [row[i] for row in item["$frame"]["data"]]

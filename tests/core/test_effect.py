@@ -162,3 +162,23 @@ def test_holm_family_coverage() -> None:
         covered += int(all(e.p_value > 0.05 for e in table.adjust()))
     assert 0.91 <= covered / 300 <= 0.985
     assert (300 - covered) / 300 <= 0.085
+
+
+@pytest.mark.parametrize("kind", ["column", "axes", "timestamp", "meta"])
+def test_json_pandas_types(kind: str) -> None:
+    groups = pd.Categorical(["B"], categories=["B", "A"], ordered=True)
+    stamp = pd.Timestamp("2026-01-02 12:34:56.123456789", tz="Europe/Berlin")
+    axis = pd.CategoricalIndex(groups, name="group")
+    frames = {
+        "column": pd.DataFrame({"group": groups}),
+        "axes": pd.DataFrame([[1]], index=axis, columns=axis),
+        "timestamp": pd.DataFrame({"time": [stamp]}, index=pd.date_range(stamp, periods=1)),
+    }
+    if kind == "meta":
+        result = Effect.from_json(example(meta={"groups": groups, "time": stamp}).to_json())
+        pd.testing.assert_extension_array_equal(result.meta["groups"], groups)
+        assert str(result.meta["time"].tz) == str(stamp.tz)
+        assert result.meta["time"].value == stamp.value
+    else:
+        result = Effect.from_json(example(tables={"data": frames[kind]}).to_json())
+        pd.testing.assert_frame_equal(result.tables["data"], frames[kind], check_index_type=True)
