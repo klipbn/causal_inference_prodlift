@@ -1,4 +1,10 @@
 {
+  "did.bacon.warning": "Heterogeneous effects can reverse the TWFE sign. Inspect did.bacon(panel).",
+  "method.did.etwfe": "Extended two-way fixed effects",
+  "method.did.interaction_weighted": "Interaction-weighted event study",
+  "method.did.lp": "Local projections",
+  "method.did.stacked": "Weighted stacked comparisons",
+  "method.did.twfe": "Two-way fixed effects",
   "method.did.two_by_two": "Two-period difference in differences",
   "method.did.triple": "Triple difference for eligible units",
   "did.periods": "Use a complete panel with one untreated baseline and one full post period and a confidence level between zero and one.",
