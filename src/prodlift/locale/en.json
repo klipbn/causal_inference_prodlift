@@ -1,4 +1,10 @@
 {
+  "data.invalid": "Check column or argument {field} for missing or invalid values.",
+  "data.bad": "Invalid metrics or denominators in {count} rows of {field}. Correct or drop these rows.",
+  "data.drop": "Dropped {count} rows with invalid metrics or denominators.",
+  "data.duplicate": "Found {count} duplicate keys, including {sample}. Aggregate by key first.",
+  "data.before": "Include observations before the intervention.",
+  "data.holes": "Panel lacks {count} unit-period observations. Check balance.",
   "claim.causal": "The launch changed the outcome by",
   "claim.causal_if": "Under the assumptions, the launch changed the outcome by",
   "claim.association": "Causality is unproven. Group difference",

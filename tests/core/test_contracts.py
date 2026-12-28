@@ -1,0 +1,143 @@
+from decimal import Decimal
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import prodlift as lift
+
+
+def frame():
+    return pd.DataFrame(
+        {
+            "i": [1, 1, 2, 2],
+            "t": [1, 2] * 2,
+            "y": [2, 6, 4, 7],
+            "n": [1, 3, 2, 1],
+            "g": [2, 2, 0, None],
+            "d": [0, 1, 0, 0],
+        }
+    )
+
+
+def panel(df, **kw):
+    return lift.Panel(df, "i", "t", "y", cohort="g", **kw)
+
+
+def test_arrays():
+    p = panel(
+        frame().assign(x=[None, 3, 4, 5]),
+        denominator="n",
+        covariates=("x",),
+        cohort_meaning="includes_launch",
+    )
+    a = p.arrays()
+    assert isinstance(a, lift.PanelArrays)
+    np.testing.assert_equal(a.Y, [[2, 2], [2, 7]])
+    np.testing.assert_equal(a.weights, [[1, 3], [2, 1]])
+    np.testing.assert_equal(a.D, [[0, 1], [0, 0]])
+    np.testing.assert_equal(a.launch, [[False, True], [False, False]])
+    np.testing.assert_equal(a.cohort, [2, np.inf])
+    assert a.covariates.shape == (2, 2, 1) and np.isnan(a.covariates[0, 0, 0])
+    assert p.history().data.t.tolist() == [1, 1]
+    assert p.window(2, 2).data.t.tolist() == [2, 2]
+
+
+def test_validation():
+    df = frame()
+    with pytest.raises(lift.DataProblem, match="1.*1.*2"):
+        panel(pd.concat([df, df.iloc[[1]]]))
+    for extra in ({}, {"cohort": "g", "treated": "d"}, {"treated": "y"}):
+        with pytest.raises(lift.DataProblem):
+            lift.Panel(df, "i", "t", "y", **extra)
+    with pytest.raises(lift.NotIdentified):
+        panel(df.assign(g=1))
+    with pytest.raises(lift.NotIdentified):
+        lift.Series(df.iloc[:2], "t", "y", 1)
+    assert panel(df.iloc[:3]).issues()[0].status == "warn"
+
+
+def test_bad():
+    df = frame().assign(y=[1, None, 2, 3], n=[1, 1, 0, -1])
+    for ctor in (
+        lambda **kw: panel(df, denominator="n", **kw),
+        lambda **kw: lift.Series(df.assign(t=range(4)), "t", "y", 2, denominator="n", **kw),
+        lambda **kw: lift.Trial(df, "d", 0, (lift.Ratio("r", "y", "n"),), **kw),
+    ):
+        with pytest.raises(lift.DataProblem):
+            ctor()
+        p = ctor(on_bad_rows="drop")
+        c = p.issues()[0]
+        assert c.statistic == 3 and c.text("en") != c.text("ru") and len(p.data) == 1
+    with pytest.raises(lift.DataProblem):
+        lift.CrossSection(df, "y")
+    assert len(lift.CrossSection(df, "y", on_bad_rows="drop").data) == 3
+
+
+def test_switch():
+    df = frame().assign(d=[1, 0, 0, 0])
+    a = lift.Panel(df, "i", "t", "y", treated="d").arrays()
+    assert a.cohort is None
+    np.testing.assert_equal(a.D, [[1, 0], [0, 0]])
+
+
+@pytest.mark.parametrize("column", ["v", "c", "s"])
+def test_trial(column):
+    df = frame().assign(v=[0, 0, 1, 1], c=1, s="a", x=np.nan)
+
+    def trial(data):
+        return lift.Trial(
+            data,
+            "v",
+            0,
+            (lift.Mean("m", "y", ("x",)), lift.Ratio("r", "y", "n"), lift.Quantile("q", "y", 0.9)),
+            unit="i",
+            cluster="c",
+            strata="s",
+        )
+
+    assert trial(df).data[["y", "n"]].values.tolist() == [[8, 4], [11, 3]]
+    with pytest.raises(lift.DataProblem):
+        trial(df.assign(**{column: [0, 1, 1, 1]}))
+
+
+def test_types():
+    df = frame().assign(
+        y=[Decimal("1.2")] * 4,
+        x=pd.array([1, None, 3, 4], dtype="Int64"),
+        z=np.ones(4, np.float32),
+        i=[2**60, 2**60, 2**60 + 1, 2**60 + 1],
+    )
+    p = panel(df, covariates=("x", "z"))
+    assert (p.data[["x", "y", "z"]].dtypes == "float64").all()
+    assert list(p.arrays().units) == [2**60, 2**60 + 1]
+
+
+def test_all_started_then_stopped():
+    with pytest.raises(lift.NotIdentified):
+        lift.Panel(frame().assign(d=[1, 0, 1, 0]), "i", "t", "y", treated="d")
+
+
+def test_dates():
+    t = pd.date_range("2025-01-01", periods=2)
+    p = panel(frame().assign(t=list(t) * 2, g=[t[1], t[1], pd.NaT, pd.NaT]))
+    np.testing.assert_equal(p.arrays().D, [[0, 1], [0, 0]])
+    assert len(p.history().data) == 2
+
+
+def test_assignment_before_drop():
+    with pytest.raises(lift.DataProblem):
+        lift.Trial(
+            frame().assign(y=[1, None, 2, 3]),
+            "d",
+            0,
+            (lift.Mean("m", "y"),),
+            unit="i",
+            on_bad_rows="drop",
+        )
+
+
+def test_drop_cannot_hide_duplicate():
+    df = pd.concat([frame(), frame().iloc[[0]].assign(y=np.nan)])
+    with pytest.raises(lift.DataProblem):
+        panel(df, on_bad_rows="drop")

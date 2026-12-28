@@ -1,0 +1,97 @@
+"""Dense views of observed panel cells."""
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import pandas as pd
+from numpy.typing import NDArray
+
+from ._tables import invalid
+
+if TYPE_CHECKING:
+    from .contracts import Panel
+
+Float = NDArray[np.float64]
+
+
+@dataclass(frozen=True)
+class PanelArrays:
+    """Unit-major matrices. Missing observations are NaN."""
+
+    Y: Float
+    D: Float
+    weights: Float
+    covariates: Float
+    units: NDArray[Any]
+    periods: NDArray[Any]
+    clusters: NDArray[Any]
+    cohort: Float | None
+    launch: NDArray[np.bool_]
+
+
+def scale(values: pd.Series) -> Float:
+    if pd.api.types.is_datetime64_any_dtype(values):
+        return np.asarray(values.dt.as_unit("ns").astype("int64"), dtype=float)
+    if isinstance(values.dtype, pd.PeriodDtype):
+        return np.asarray(values.astype("int64"), dtype=float)
+    try:
+        return np.asarray(values, dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise invalid(values.name) from exc
+
+
+def exposure(p: "Panel", df: pd.DataFrame) -> tuple[Float, Float | None]:
+    time = scale(df[p.time])
+    if not np.isfinite(time).all():
+        raise invalid(p.time)
+    if p.cohort is not None:
+        if p.cohort not in df:
+            raise invalid(p.cohort)
+        col = df[p.cohort].replace("", np.nan)
+        g = scale(col)
+        g = np.where(col.isna() | (g == 0), np.inf, g)
+        if np.any(np.isnan(g) | (g == -np.inf)):
+            raise invalid(p.cohort)
+        if np.any((df[p.unit].values[1:] == df[p.unit].values[:-1]) & (g[1:] != g[:-1])):
+            raise invalid(p.cohort)
+        return (time >= g).astype(float), g
+    assert p.treated is not None
+    d = df[p.treated].to_numpy(dtype=float)
+    if not ((d == 0) | (d == 1)).all():
+        raise invalid(p.treated)
+    if np.any((df[p.unit].values[1:] == df[p.unit].values[:-1]) & (d[1:] < d[:-1])):
+        return d, None
+    return d, np.asarray(np.where(d == 1, time, np.inf))
+
+
+def dense(p: "Panel") -> PanelArrays:
+    df = p.data
+    i, u = pd.factorize(df[p.unit], sort=True)
+    j, t = pd.factorize(df[p.time], sort=True)
+    shape = (len(u), len(t))
+
+    def matrix(values: Any) -> Float:
+        a = np.full(shape, np.nan)
+        a[i, j] = values
+        return a
+
+    d, g = exposure(p, df)
+    cohort = None
+    launch = np.zeros(shape, dtype=bool)
+    if g is not None:
+        cohort = np.full(len(u), np.inf)
+        np.minimum.at(cohort, i, g)
+        if p.cohort_meaning == "includes_launch":
+            launch[i, j] = scale(df[p.time]) == cohort[i]
+    y = matrix(df[p.outcome])
+    w = matrix(df[p.weight] if p.weight else 1.0)
+    if p.denominator:
+        n = matrix(df[p.denominator])
+        y /= n
+        w *= n
+    x = np.full((*shape, len(p.covariates)), np.nan)
+    if p.covariates:
+        x[i, j] = df[list(p.covariates)].values
+    clusters = df.drop_duplicates(p.unit)[p.cluster or p.unit].to_numpy()
+    return PanelArrays(y, matrix(d), w, x, np.asarray(u), np.asarray(t), clusters, cohort, launch)

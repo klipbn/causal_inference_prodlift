@@ -7,6 +7,14 @@ from typing import Any
 __version__ = "0.1.0.dev0"
 
 _EXPORTS: dict[str, str] = {
+    "Panel": "core.contracts",
+    "PanelArrays": "core.contracts",
+    "Series": "core.contracts",
+    "CrossSection": "core.contracts",
+    "Trial": "core.contracts",
+    "Mean": "core.contracts",
+    "Ratio": "core.contracts",
+    "Quantile": "core.contracts",
     "options": "core.i18n",
     "decide_claim": "core.effect",
     "power_check": "core.checks",

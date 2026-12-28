@@ -1,0 +1,123 @@
+"""Shared normalization for immutable contract descriptions."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from hashlib import sha256
+from typing import Any, Literal
+
+import numpy as np
+import pandas as pd
+
+from .checks import Check
+from .errors import DataProblem
+from .i18n import tr
+
+
+def invalid(field: object) -> DataProblem:
+    return DataProblem(tr("data.invalid", field=field))
+
+
+def pandas_frame(source: Any) -> pd.DataFrame:
+    if isinstance(source, pd.DataFrame):
+        return source.copy()
+    if hasattr(source, "to_pandas"):
+        try:
+            return source.to_pandas()
+        except ModuleNotFoundError:
+            if hasattr(source, "to_dict"):
+                return pd.DataFrame(source.to_dict(as_series=False))
+            raise
+    if hasattr(source, "df"):
+        return source.df()
+    raise invalid("data")
+
+
+@dataclass(frozen=True)
+class Table:
+    data: pd.DataFrame
+    on_bad_rows: Literal["raise", "drop"] = field(default="raise", kw_only=True)
+    _issues: tuple[Check, ...] = field(default=(), init=False, repr=False)
+
+    def issues(self) -> tuple[Check, ...]:
+        """Return validation diagnostics."""
+        return self._issues
+
+    def _warn(self, key: str, count: int) -> None:
+        object.__setattr__(
+            self,
+            "_issues",
+            (*self._issues, Check(key, "warn", statistic=count, params={"count": count})),
+        )
+
+    def fingerprint(self) -> str:
+        """Hash canonical rows independently of input order and index."""
+        df = self.data.sort_index(axis=1)
+        digest = sha256(repr(tuple(df.columns)).encode())
+        rows = pd.util.hash_pandas_object(df, index=False).to_numpy()
+        digest.update(np.sort(rows).tobytes())
+        return digest.hexdigest()
+
+    def _prepare(
+        self,
+        keys: Iterable[str | None],
+        metrics: Iterable[str],
+        denoms: Iterable[str | None] = (),
+        numeric: Iterable[str | None] = (),
+        weight: str | None = None,
+        assignment: str | None = None,
+        fixed: Iterable[str] = (),
+        unique: list[str] | None = None,
+    ) -> pd.DataFrame:
+        df = pandas_frame(self.data)
+        if not df.columns.is_unique or df.empty or self.on_bad_rows not in ("raise", "drop"):
+            raise invalid("data")
+        for key in keys:
+            if key is not None and (key not in df or df[key].isna().any()):
+                raise invalid(key)
+        if unique:
+            check_unique(df, unique)
+        if assignment:
+            groups = df.groupby(assignment, observed=True)
+            for key in fixed:
+                if groups[key].nunique().max() > 1:
+                    raise invalid(key)
+        positive = {v for v in denoms if v is not None}
+        required = set(metrics) | positive
+        bad = np.zeros(len(df), dtype=bool)
+        for col in required.union(numeric, [weight]) - {None}:
+            if col not in df:
+                raise invalid(col)
+            try:
+                df[col] = df[col].astype("float64")
+            except (ValueError, TypeError, OverflowError) as exc:
+                raise invalid(col) from exc
+            x = df[col].to_numpy()
+            if col in required:
+                bad |= ~np.isfinite(x)
+            if col in positive:
+                bad |= x <= 0
+            if col == weight and (np.any(x <= 0) or not np.isfinite(x).all()):
+                raise invalid(col)
+        if bad.any():
+            if self.on_bad_rows != "drop" or bad.all():
+                raise DataProblem(tr("data.bad", count=int(bad.sum()), field=sorted(required)))
+            self._warn("data.drop", int(bad.sum()))
+            df = df.loc[~bad].copy()
+        return df
+
+    def _store(self, df: pd.DataFrame, keys: list[str]) -> None:
+        if keys:
+            df = df.sort_values(keys)
+        object.__setattr__(self, "data", df.reset_index(drop=True))
+
+
+def check_unique(df: pd.DataFrame, keys: list[str]) -> None:
+    dup = df.duplicated(keys)
+    if dup.any():
+        raise DataProblem(
+            tr(
+                "data.duplicate",
+                count=int(dup.sum()),
+                sample=df.loc[dup, keys].head(3).to_dict("records"),
+            )
+        )
