@@ -114,5 +114,13 @@
   "series.shift": "Control {control} shifted at launch. Check its exposure.",
   "series.stable": "No shift detected in {control}.",
   "untreated_controls": "No control shift detected. Verify exposure independently.",
-  "series.uncalibrated": "Trend or seasonal interval coverage is unverified. Interpret this as a forecast only."
+  "series.uncalibrated": "Trend or seasonal interval coverage is unverified. Interpret this as a forecast only.",
+  "method.synth.augmented": "Ridge-augmented synthetic control",
+  "method.synth.penalized": "Penalized synthetic control",
+  "method.synth.staggered": "Partially pooled synthetic control",
+  "method.synth.multi_outcome": "Shared synthetic control",
+  "sc.linear": "The linear outcome correction is valid.",
+  "sc.shared": "Outcomes share latent factors.",
+  "sc.cohorts": "Supply balanced cohorts with pre and post periods and permanent untreated donors.",
+  "sc.optimization": "Optimization failed. Check donor scales and overlap."
 }
