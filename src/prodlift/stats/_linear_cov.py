@@ -19,7 +19,8 @@ def unidentified() -> NotIdentified:
 
 
 def encode(labels: ArrayLike, n: int) -> Codes:
-    a = np.asarray(labels)
+    # Python integers spanning int64 and uint64 would otherwise promote to float64.
+    a = labels if isinstance(labels, np.ndarray) else np.asarray(labels, dtype=object)
     if a.shape != (n,):
         raise invalid_field("groups")
     c = np.asarray(pd.factorize(a)[0], dtype=np.intp)

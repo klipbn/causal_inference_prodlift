@@ -101,3 +101,21 @@ def test_redundant_iv_columns() -> None:
     assert fit.names == ("x0", "x2")
     assert "x1" in fit.checks[0].text() and "z1" in fit.checks[0].text()
     np.testing.assert_allclose(fit.cov, ref.cov)
+
+
+def test_signed_and_unsigned_group_ids() -> None:
+    x, y = np.random.default_rng(1).normal(size=(2, 30))
+    labels = [-1, 2**63, 2**63 + 1] * 10
+    codes = np.arange(30) % 3
+    other = np.arange(30) // 3
+    fit = ols(y, x, absorb=(labels,))
+    ref = WLS(y, np.c_[x, np.eye(3)[codes]]).fit()
+    assert fit.k == 4
+    np.testing.assert_allclose(fit.coef, ref.params[:1], atol=1e-12, rtol=0)
+    for kind, groups, expected in (
+        ("cluster", labels, codes),
+        ("twoway", (labels, other), (codes, other)),
+    ):
+        actual = ols(y, x, cluster=groups, vcov=kind)
+        baseline = ols(y, x, cluster=expected, vcov=kind)
+        np.testing.assert_allclose(actual.cov, baseline.cov, atol=1e-12, rtol=0)
