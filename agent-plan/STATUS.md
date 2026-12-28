@@ -9,3 +9,4 @@
 ✅ T1.5 — Реестр. uv run --locked --group reference pytest -q tests/test_layers.py tests/test_registry.py — 10 passed, make check.
 ✅ T1.7 — PRODLIFT_REQUIRE_DATA=1 uv run pytest tests/data tests/golden — 23 passed. Проверены 12 наборов и подмена данных в кеше.
 ✅ T1.6 — Симуляторы и лаборатория покрытия. uv run --locked --group reference pytest -q tests/coverage/test_sim.py tests/golden/test_sim_market.py tests/properties/test_sim_truth.py — 29 passed, make check.
+▶ T1.8 — Навигация и журналы. Тесты приёмки → реализация → независимая проверка → make check после rebase.
