@@ -54,14 +54,23 @@ def ratio(num: float, den: float, cov: ArrayLike) -> tuple[float, float]:
     sx, sy = math.sqrt(v[0, 0]), math.sqrt(v[1, 1])
     rho = float(v[0, 1]) / (sx * sy) if sx and sy else 0.0
     rho = max(-1.0, min(1.0, rho))
-    magnitude = abs(float(den))
-    weighted = value * sy
-    if not math.isfinite(weighted):
-        sx /= magnitude
-        weighted = value * (sy / magnitude)
-        magnitude = 1.0
+    # Keep both gradient terms on a common binary scale until after the
+    # norm. Even num / den can underflow while its SE is representable.
+    n, en = math.frexp(num)
+    d, ed = math.frexp(den)
+    y, ey = math.frexp(sy)
+    weight, ew = math.frexp(n / d * y)
+    ew += en + ey - ed
+    ex = math.frexp(sx)[1]
+    scale = max(ex, ew) if sx and weight else (ex if sx else ew)
+    shared = math.ldexp(sx, -scale)
+    weighted = math.ldexp(weight, ew - scale)
     residual = math.sqrt((1 - rho) * (1 + rho))
-    return value, math.hypot(sx - rho * weighted, residual * weighted) / magnitude
+    norm = math.hypot(shared - rho * weighted, residual * weighted)
+    try:
+        return value, math.ldexp(norm / abs(d), scale - ed)
+    except OverflowError:
+        return value, math.inf
 
 
 def relative(

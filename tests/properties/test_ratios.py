@@ -37,3 +37,15 @@ def test_ratio_denominator_uncertainty(value: float) -> None:
 def test_ratio_scales_before_overflowing_product() -> None:
     value, se = ratio(1e308, 1e100, [[0, 0], [0, 1e300]])
     assert (value, se) == pytest.approx((1e208, 1e258), rel=1e-14)
+
+
+def test_ratio_preserves_denominator_uncertainty_before_division() -> None:
+    expected = pytest.approx((1e-200, 1e-250), rel=1e-14, abs=0)
+    assert ratio(1e-200, 1, [[0, 0], [0, 1e-100]]) == expected
+    assert ratio(1e-300, 1e-100, [[0, 0], [0, 1e-300]]) == expected
+
+
+def test_ratio_se_survives_underflow_of_point_estimate() -> None:
+    value, se = ratio(1e-300, 1e50, [[0, 0], [0, 1e300]])
+    assert value == 0
+    assert se == pytest.approx(1e-250, rel=1e-14, abs=0)
