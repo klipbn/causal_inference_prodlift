@@ -53,5 +53,14 @@
   "stats.level": "Choose a confidence level between zero and one and positive degrees of freedom.",
   "stats.adjust": "Supply a vector of p-values in [0, 1] and choose holm, bh or by.",
   "stats.influence": "Supply finite estimates, matching nonzero influence columns and a positive draw count.",
-  "method.did.imputation": "Imputation with unit and time effects fitted on untreated observations"
+  "method.did.imputation": "Imputation with unit and time effects fitted on untreated observations",
+  "method.did.switchers": "First-switch effects for reversible treatments",
+  "method.did.continuous": "Dose-specific differences in differences",
+  "did.strong": "Comparing doses requires a stronger assumption of parallel trends at each dose.",
+  "did.status_quo": "For the same initial exposure, trends would be parallel without switching.",
+  "did.complete": "Treatment history has gaps. Supply a complete panel.",
+  "did.horizons": "Use nonnegative integers for horizon and placebo.",
+  "did.no_placebo": "Some placebos lack support. Add earlier periods or stable controls.",
+  "did.common": "Use a common launch without reversals for dose comparisons.",
+  "did.dose": "At launch supply finite positive doses for treated units and zero for controls."
 }

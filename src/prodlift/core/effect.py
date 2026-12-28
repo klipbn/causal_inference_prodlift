@@ -130,7 +130,9 @@ class Effect:
         estimate = _number(self.absolute.value, digits, locale)
         if self.se is not None:
             estimate += " ± " + _number(self.se, digits, locale)
-        return f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
+        line = f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
+        notes = [c.text(locale) for c in self.checks if c.params.get("summary")]
+        return "\n".join([line, *notes])
 
     def to_frame(self) -> pd.DataFrame:
         """Return a single row suitable for comparison across outcomes."""
