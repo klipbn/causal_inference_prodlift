@@ -60,3 +60,33 @@ def test_impossible():
             [0, 0, 1, 1],
             subset=[True, True, False, False],
         )
+
+
+def test_locked_model():
+    from threading import Lock
+
+    class LockedMean:
+        def __init__(self):
+            self.lock = Lock()
+
+        def fit(self, X, y, sample_weight=None):
+            with self.lock:
+                self.mean = np.average(y, weights=sample_weight)
+
+        def predict(self, X):
+            with self.lock:
+                return np.full(len(X), self.mean)
+
+    out = predict(LockedMean(), np.ones((4, 1)), [1, 3, 5, 9], [0, 0, 1, 1])
+    np.testing.assert_array_equal(out, [7, 7, 2, 2])
+
+
+def test_named_columns():
+    import pandas as pd
+    from sklearn.compose import ColumnTransformer
+    from sklearn.pipeline import make_pipeline
+
+    X = pd.DataFrame({"x": [1, 2, 3, 4]}, index=[7, 3, 8, 2])
+    model = make_pipeline(ColumnTransformer([("x", "passthrough", ["x"])]), LinearRegression())
+    out = predict(model, X, [3, 5, 7, 9], [0, 0, 1, 1])
+    np.testing.assert_allclose(out, [3, 5, 7, 9])

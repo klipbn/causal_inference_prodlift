@@ -1,6 +1,7 @@
 """Cross-fitting for nuisance functions (arXiv:1608.00060)."""
 
-from copy import deepcopy
+from copy import Error, deepcopy
+from pickle import PicklingError
 from typing import Any
 
 import numpy as np
@@ -70,7 +71,7 @@ def folds(
     return assignment[groups]
 
 
-def _forecast(estimator: Any, X: NDArray[Any]) -> NDArray[np.float64]:
+def _forecast(estimator: Any, X: NDArray[Any] | pd.DataFrame) -> NDArray[np.float64]:
     if hasattr(estimator, "predict_proba"):
         p = np.asarray(estimator.predict_proba(X), dtype=float)
         if p.ndim == 2:
@@ -95,11 +96,15 @@ def predict(
     weights: ArrayLike | None = None,
     subset: ArrayLike | None = None,
 ) -> NDArray[np.float64]:
-    """Fit a fresh copy per fold and predict every held-out row.
+    """Predict every held-out row using only training rows from other folds.
 
     Supply an unfitted estimator and independent fold assignments. A boolean
     subset restricts training only. Binary predict_proba takes precedence
     over hard labels and returns the second class probability.
+
+    Each fold gets a deep copy when possible. If copying is unsupported,
+    the original estimator is refitted in place and fit must reset all
+    learned state on every call.
 
     Examples
     --------
@@ -111,7 +116,8 @@ def predict(
     >>> predict(Average(), [[1], [2]], [4, 5], [0, 1]).tolist()
     [5.0, 4.0]
     """
-    x, target = np.asarray(X), np.asarray(y)
+    x = X if isinstance(X, pd.DataFrame) else np.asarray(X)
+    target = np.asarray(y)
     if x.ndim != 2 or target.shape != (len(x),) or len(x) < 2:
         raise invalid_data("X, y")
     n = len(x)
@@ -128,7 +134,10 @@ def predict(
         train = use & ~test
         if not train.any() or (w is not None and not w[train].any()):
             raise invalid_data("folds, subset, weights")
-        estimator = deepcopy(model)
+        try:
+            estimator = deepcopy(model)
+        except (Error, TypeError, PicklingError):
+            estimator = model
         kwargs = {} if w is None else {"sample_weight": w[train]}
         estimator.fit(x[train], target[train], **kwargs)
         out[test] = _forecast(estimator, x[test])
