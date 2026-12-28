@@ -1,7 +1,7 @@
 """Validated data for causal analyses."""
 
 from collections.abc import Hashable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -36,6 +36,7 @@ class Panel(Table):
     related: tuple[str, ...] = ()
     cohort_meaning: Literal["first_full_period", "includes_launch"] = "first_full_period"
     maturity: Any = None
+    _onsets: pd.Series | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if (self.cohort is None) == (self.treated is None) or self.cohort_meaning not in (
@@ -55,7 +56,10 @@ class Panel(Table):
         df = self.data
         if self.cluster and df.groupby(self.unit, observed=True)[self.cluster].nunique().max() > 1:
             raise invalid(self.cluster)
-        d, _ = exposure(self, df)
+        d, g = exposure(self, df)
+        if self.treated is not None and g is not None:
+            onsets = pd.Series(g).groupby(df[self.unit], observed=True).min()
+            object.__setattr__(self, "_onsets", onsets)
         if d.all() or (d[df[self.time] == df[self.time].min()].sum() == df[self.unit].nunique()):
             raise NotIdentified(tr("data.before"))
         missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
@@ -68,7 +72,12 @@ class Panel(Table):
 
     def window(self, start: Hashable, end: Hashable) -> "Panel":
         """Select an inclusive time interval."""
-        return replace(self, data=self.data.loc[self.data[self.time].between(start, end)])
+        df = self.data
+        result = replace(self, data=df.loc[df[self.time].between(start, end)])
+        if self.treated is not None:
+            # A left-truncated treatment path cannot identify its original onset.
+            object.__setattr__(result, "_onsets", self._onsets)
+        return result
 
     def history(self) -> "Panel":
         """Keep only periods strictly before the first launch."""

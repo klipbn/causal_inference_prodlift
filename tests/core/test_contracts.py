@@ -76,7 +76,9 @@ def test_bad():
 
 def test_switch():
     df = frame().assign(d=[1, 0, 0, 0])
-    a = lift.Panel(df, "i", "t", "y", treated="d").arrays()
+    p = lift.Panel(df, "i", "t", "y", treated="d")
+    a = p.arrays()
+    assert p.window(1, 1).arrays().cohort is None
     assert a.cohort is None
     np.testing.assert_equal(a.D, [[1, 0], [0, 0]])
 
@@ -141,3 +143,29 @@ def test_drop_cannot_hide_duplicate():
     df = pd.concat([frame(), frame().iloc[[0]].assign(y=np.nan)])
     with pytest.raises(lift.DataProblem):
         panel(df, on_bad_rows="drop")
+
+
+def test_window_preserves_launch():
+    df = pd.DataFrame({"i": [1] * 3 + [2] * 3, "t": [1, 2, 3] * 2, "y": 1, "d": [0, 1, 1, 0, 0, 0]})
+    p = lift.Panel(df, "i", "t", "y", treated="d", cohort_meaning="includes_launch")
+    for source in (p, p.window(2, 3)):
+        a = source.window(3, 3).arrays()
+        np.testing.assert_equal(a.cohort, [2, np.inf])
+        np.testing.assert_equal(a.D, [[1], [0]])
+        assert not a.launch.any()
+        np.testing.assert_equal(source.window(2, 2).arrays().launch, [[True], [False]])
+
+
+@pytest.mark.parametrize("period", [False, True])
+def test_epoch_launch(period):
+    dates = pd.date_range("1969-12-31", periods=3)
+    t = dates.to_period("D") if period else dates
+    df = pd.DataFrame({"i": [1] * 3 + [2] * 3, "t": t.append(t), "y": 1})
+    df["g"] = df.t.where(df.i == 1, pd.NaT)
+    df.loc[df.i == 1, "g"] = t[1]
+    p = panel(df, cohort_meaning="includes_launch")
+    a = p.arrays()
+    np.testing.assert_equal(a.cohort, [0, np.inf])
+    np.testing.assert_equal(a.D, [[0, 1, 1], [0, 0, 0]])
+    np.testing.assert_equal(a.launch, [[False, True, False], [False] * 3])
+    assert p.history().data.t.tolist() == [t[0], t[0]]

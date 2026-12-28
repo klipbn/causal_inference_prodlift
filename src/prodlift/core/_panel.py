@@ -50,7 +50,11 @@ def exposure(p: "Panel", df: pd.DataFrame) -> tuple[Float, Float | None]:
             raise invalid(p.cohort)
         col = df[p.cohort].replace("", np.nan)
         g = scale(col)
-        g = np.where(col.isna() | (g == 0), np.inf, g)
+        never = col.isna().to_numpy()
+        # Datetime and Period encode the Unix epoch as a valid zero.
+        if not (pd.api.types.is_datetime64_any_dtype(col) or isinstance(col.dtype, pd.PeriodDtype)):
+            never = never | (g == 0)
+        g = np.where(never, np.inf, g)
         if np.any(np.isnan(g) | (g == -np.inf)):
             raise invalid(p.cohort)
         if np.any((df[p.unit].values[1:] == df[p.unit].values[:-1]) & (g[1:] != g[:-1])):
@@ -79,9 +83,12 @@ def dense(p: "Panel") -> PanelArrays:
     d, g = exposure(p, df)
     cohort = None
     launch = np.zeros(shape, dtype=bool)
-    if g is not None:
-        cohort = np.full(len(u), np.inf)
-        np.minimum.at(cohort, i, g)
+    if g is not None and (p.cohort is not None or p._onsets is not None):
+        if p._onsets is None:
+            cohort = np.full(len(u), np.inf)
+            np.minimum.at(cohort, i, g)
+        else:
+            cohort = np.asarray(p._onsets.reindex(u), dtype=float)
         if p.cohort_meaning == "includes_launch":
             launch[i, j] = scale(df[p.time]) == cohort[i]
     y = matrix(df[p.outcome])
