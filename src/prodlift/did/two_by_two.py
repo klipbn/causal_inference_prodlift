@@ -1,0 +1,118 @@
+"""Two-period panel comparisons."""
+
+import warnings
+
+import numpy as np
+import pandas as pd
+from scipy.stats import norm
+
+from ..core._panel import PanelArrays
+from ..core.checks import Check
+from ..core.contracts import Panel
+from ..core.effect import Effect, Interval, decide_claim
+from ..core.errors import DataProblem, NotIdentified
+from ..core.i18n import tr
+from ..core.registry import method
+from ..stats.delta import relative
+from ._cells import Float, Mask, cluster_sums, pair
+
+_ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
+
+
+def _groups(a: PanelArrays, level: float) -> Mask:
+    if not 0 < level < 1 or len(a.periods) != 2:
+        raise DataProblem(tr("did.periods"))
+    if not np.isfinite(a.Y).all() or a.D[:, 0].any() or a.launch.any():
+        raise NotIdentified(tr("did.periods"))
+    return np.asarray(a.D[:, 1] == 1, dtype=bool)
+
+
+def _result(
+    panel: Panel,
+    a: PanelArrays,
+    target: Mask,
+    value: float,
+    f: Float,
+    level: float,
+    name: str,
+    assumptions: tuple[str, ...],
+) -> Effect:
+    codes, labels = pd.factorize(a.clusters)
+    if len(labels) < 2:
+        raise NotIdentified(tr("did.support"))
+    w = a.weights[:, 1] * target
+    w /= w.sum()
+    observed = float(w @ a.Y[:, 1])
+    base = observed - value
+    n = len(w)
+    # Shared units and clusters induce covariance with the untreated prediction.
+    joint = cluster_sums(n * np.column_stack((f, w * (a.Y[:, 1] - observed) - f)), codes)
+    cov = joint.T @ joint
+    se = float(np.sqrt(cov[0, 0]))
+    q = norm.ppf((1 + level) / 2)
+    checks = (*panel.issues(), Check("did.single_pre", "skip"))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        ratio = relative(value, base, cov, level=level)
+    if ratio is None:
+        checks += (Check("stats.unbounded", "warn"),)
+    return Effect(
+        name,
+        panel.outcome,
+        "ATT",
+        Interval(value, value - q * se, value + q * se),
+        se=se,
+        p_value=float(2 * norm.sf(abs(value / se))) if se else None,
+        level=level,
+        inference="cluster",
+        n={
+            "units": n,
+            "treated": int(target.sum()),
+            "clusters": len(labels),
+            "periods": 2,
+            "rows": len(panel.data),
+        },
+        observed=observed,
+        counterfactual=base,
+        relative=None if ratio is None else Interval(*ratio),
+        checks=checks,
+        claim=decide_claim(name, "staged", checks),
+        assumptions=assumptions,
+        influence=n * f[:, None],
+        meta={"fingerprint": panel.fingerprint()},
+    )
+
+
+@method(
+    id="did.two_by_two",
+    needs=Panel,
+    tier="certified",
+    estimands=("ATT",),
+    designs=("staged",),
+    assumptions=_ASSUMPTIONS,
+    references=("arXiv:1812.01723",),
+    golden=("did_mpdta.r_did_attgt",),
+    coverage=("test_did_simple_coverage.py::test_pair_coverage",),
+)
+def two_by_two(panel: Panel, *, method: str = "dr", level: float = 0.95) -> Effect:
+    """Compare treated and control changes under conditional parallel trends.
+
+    Requires one untreated baseline, one post period, no anticipation and
+    overlap. Use baseline regression (reg), odds weighting (ipw) or both
+    (dr, arXiv:1812.01723). The latter needs one correct nuisance model.
+
+    Examples
+    --------
+    >>> d = pd.DataFrame(dict(i=[1,1,2,2,3,3,4,4], t=[1,2]*4,
+    ...                       y=[0,3,0,4,0,1,0,2], g=[2]*4+[0]*4))
+    >>> two_by_two(Panel(d,"i","t","y",cohort="g")).absolute.value
+    2.0
+    """
+    if method not in ("reg", "dr", "ipw"):
+        raise DataProblem(tr("did.options"))
+    a = panel.arrays()
+    z = _groups(a, level)
+    if not z.any() or z.all():
+        raise NotIdentified(tr("did.support"))
+    value, f = pair(a, 1, 0, np.ones_like(z), z, method)
+    return _result(panel, a, z, value, f, level, "did.two_by_two", _ASSUMPTIONS)

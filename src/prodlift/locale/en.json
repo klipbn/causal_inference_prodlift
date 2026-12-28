@@ -1,4 +1,10 @@
 {
+  "method.did.two_by_two": "Two-period difference in differences",
+  "method.did.triple": "Triple difference for eligible units",
+  "did.periods": "Use a complete panel with one untreated baseline and one full post period and a confidence level between zero and one.",
+  "did.eligible": "Specify a binary eligibility column constant within each unit.",
+  "did.single_pre": "One baseline period cannot establish pre-trends.",
+  "did.parallel_gap": "Without treatment, conditional group trend gaps would be equal across eligibility strata.",
   "method.did.att_gt": "Group-time average treatment effects for staggered adoption",
   "parallel_trends": "Without treatment, conditional mean trends would be parallel.",
   "no_anticipation": "Responses start no earlier than the anticipation window.",
