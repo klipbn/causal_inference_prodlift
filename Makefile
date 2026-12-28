@@ -1,0 +1,24 @@
+.PHONY: check golden coverage-quick coverage build public
+
+check:
+	uv run --locked ruff check .
+	uv run --locked ruff format --check .
+	uv run --locked mypy
+	uv run --locked --group reference pytest -q --ignore=tests/golden --ignore=tests/coverage -m "not slow and not sql"
+
+golden:
+	uv run --locked --group reference pytest -q tests/golden
+
+coverage-quick:
+	PRODLIFT_RUNS=300 uv run --locked pytest -q tests/sim/test_coverage.py $(wildcard tests/coverage)
+
+coverage:
+	PRODLIFT_RUNS=2000 uv run --locked pytest -q tests/sim/test_coverage.py $(wildcard tests/coverage)
+
+build:
+	uv build --clear
+	uvx twine check --strict dist/*
+	uv run --locked python tests/test_package.py dist
+
+public:
+	uv run --locked python tools/check_public.py
