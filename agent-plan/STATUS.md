@@ -8,3 +8,4 @@
 ✅ T1.3 — Контракты данных. uv run --locked --group reference --with pyarrow pytest -q tests/core/test_contracts.py tests/coverage/test_contract_ratio.py tests/properties/test_contracts.py — 30 passed, make check.
 ✅ T1.5 — Реестр. uv run --locked --group reference pytest -q tests/test_layers.py tests/test_registry.py — 10 passed, make check.
 ✅ T1.7 — PRODLIFT_REQUIRE_DATA=1 uv run pytest tests/data tests/golden — 23 passed. Проверены 12 наборов и подмена данных в кеше.
+▶ T1.6 — Симуляторы и лаборатория покрытия. Тесты приёмки → реализация → независимая проверка → make check после rebase.
