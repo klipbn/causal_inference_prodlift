@@ -62,3 +62,20 @@ def test_held_out_history_does_not_select_weights() -> None:
     pd.testing.assert_frame_equal(a.tables["weights"], b.tables["weights"])
     assert b.absolute.value == pytest.approx(a.absolute.value - 10)
     assert b.se == pytest.approx(a.se)
+
+
+@pytest.mark.parametrize("shift", [0.0, 3.12345])
+@pytest.mark.parametrize("end", [0.0, 2.0])
+def test_narrow_conformal_acceptance(shift: float, end: float) -> None:
+    i, t = np.indices((3, 25))
+    y = np.array([[0.01] * 20 + [0, 9, 9, 9, end], [0.0] * 25, [-0.01] * 25])
+    y[0, 20:] += shift
+    df = pd.DataFrame(
+        {"i": i.ravel(), "t": t.ravel(), "y": y.ravel(), "g": np.where(i.ravel() == 0, 20, 0)}
+    )
+    r = lift.synth.sc(lift.Panel(df, "i", "t", "y", cohort="g"), inference="conformal")
+    # Only the two neighboring windows can beat the post block, replacing
+    # one endpoint by a pre residual of 0.01. The optimal donor is zero here.
+    assert r.absolute.low == pytest.approx(shift - 0.01, abs=1e-6)
+    assert r.absolute.high == pytest.approx(shift + end + 0.01, abs=1e-6)
+    assert r.p_value == ((3 if end == 0 else 2) / 25 if shift == 0 else 1 / 25)

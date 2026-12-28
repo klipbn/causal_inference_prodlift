@@ -57,6 +57,32 @@ def _time(f: Fit) -> Result:
     return _rank(f, pd.DataFrame({"start": f.arrays.periods[starts], "absolute_gap": scores}))
 
 
+def _windows(u: np.ndarray, m: int) -> np.ndarray:
+    windows = np.lib.stride_tricks.sliding_window_view(np.r_[u, u[: m - 1]], m)
+    return np.sqrt(np.mean(windows**2, axis=1))
+
+
+def _possible(u: np.ndarray, v: np.ndarray, dy: np.ndarray, m: int, alpha: float) -> bool:
+    """Bound the cyclic rank throughout a shift interval, including refits."""
+    # The residual of Euclidean projection is firmly nonexpansive. Weight
+    # its inequalities against both endpoints by 1-t and t. The squared
+    # distance from the residual chord is at most t(1-t) du' (dy-du).
+    du = v - u
+    error = np.sqrt(max(0.0, du @ (dy - du)) / m) / 2
+
+    # Bound squared score differences in the quadratic Bernstein basis.
+    # Shared periods cancel before bounding, even for nearly tied windows.
+    def difference(product: np.ndarray) -> np.ndarray:
+        windows = np.lib.stride_tricks.sliding_window_view(np.r_[product, product[: m - 1]], m)
+        values = windows.mean(axis=1)
+        return np.asarray(values - values[-m])
+
+    upper = np.maximum(np.maximum(difference(u * u), difference(u * v)), difference(v * v))
+    post_max = max(np.linalg.norm(u[-m:]), np.linalg.norm(v[-m:])) / np.sqrt(m)
+    slack = 2 * post_max * (2 * error + 1e-10)
+    return bool(np.mean(upper >= -slack) > alpha)
+
+
 def _conformal(f: Fit, level: float) -> Result:
     """Invert cyclic RMSPE ranks for constant shifts (arXiv:1712.09089)."""
     keep = f.pre | f.post
@@ -67,39 +93,43 @@ def _conformal(f: Fit, level: float) -> Result:
     att = f.mean(f.gap, f.post)
     minimum = 1 / len(y)
 
-    def test(theta: float) -> float:
+    alpha = 1 - level + 1e-14
+    samples: dict[float, float] = {}
+
+    def residual(theta: float) -> np.ndarray:
         adjusted = y - post * theta
         u = adjusted - x @ solve(x, adjusted).weights
-        windows = np.lib.stride_tricks.sliding_window_view(np.r_[u, u[: m - 1]], m)
-        scores = np.sqrt(np.mean(windows**2, axis=1))
-        return float(np.mean(scores >= scores[-m] - 1e-10))
+        scores = _windows(u, m)
+        samples[theta] = float(np.mean(scores >= scores[-m] - 1e-10))
+        return u
 
-    p = test(0)
-    if minimum > 1 - level + 1e-14:
+    zero = residual(0.0)
+    p = samples[0.0]
+    if minimum > alpha:
         return Result(f, Interval(att, -np.inf, np.inf), p, minimum, {})
-    # Outside this bracket every post residual dominates every pre residual
-    # for every convex combination, hence only the original shift wins.
     delta = y[:, None] - x
     margin = np.max(np.abs(delta[~post])) + 1
     left, right = np.min(delta[post]) - margin, np.max(delta[post]) + margin
-    grid = np.unique(np.r_[np.linspace(left, right, 201), att, np.median(f.gap[f.post])])
-    ps = np.array([test(z) for z in grid])
-    accepted = np.flatnonzero(ps > 1 - level + 1e-14)
-    if not len(accepted):
+
+    def edge(a: float, b: float, u: np.ndarray, v: np.ndarray) -> float | None:
+        if samples[a] > alpha:
+            return a
+        if not _possible(u, v, (a - b) * post, m, alpha):
+            return None
+        mid = 0.0 if min(a, b) < 0 < max(a, b) else (a + b) / 2
+        if mid == a or mid == b or abs(a - b) < 1e-10:
+            return b if samples[b] > alpha else None
+        w = zero if mid == 0 else residual(mid)
+        first = edge(a, mid, u, w)
+        return first if first is not None else edge(mid, b, w, v)
+
+    lo, hi = residual(left), residual(right)
+    low = edge(left, right, lo, hi)
+    high = edge(right, left, hi, lo)
+    if low is None or high is None:
         raise NotIdentified(tr("sc.empty"))
-
-    def edge(i: int, d: int) -> float:
-        inside, outside = grid[i], grid[i + d]
-        for _ in range(35):
-            mid = (inside + outside) / 2
-            if test(mid) > 1 - level + 1e-14:
-                inside = mid
-            else:
-                outside = mid
-        return float(inside)
-
-    ci = Interval(att, edge(accepted[0], -1), edge(accepted[-1], 1))
-    return Result(f, ci, p, minimum, {"inversion": pd.DataFrame({"theta": grid, "p": ps})})
+    table = pd.DataFrame(sorted(samples.items()), columns=["theta", "p"])
+    return Result(f, Interval(att, low, high), p, minimum, {"inversion": table})
 
 
 def _ttest(f: Fit, level: float) -> Result:
