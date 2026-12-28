@@ -71,5 +71,5 @@
 
 ## Фаза 4. Синтетический контроль и ряды
 
-▶ T4.1 — Синтетический контроль. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T4.1 — Синтетический контроль. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sc_placebo.py tests/golden/test_sc.py tests/properties/test_sc_fit.py — 6 passed, make check.
 ▶ T4.7 — Один ряд. Тесты приёмки → реализация → независимая проверка → make check после rebase.
