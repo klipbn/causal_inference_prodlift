@@ -62,12 +62,14 @@ def test_impossible():
         )
 
 
-def test_locked_model():
-    from threading import Lock
+@pytest.mark.parametrize("process", [False, True])
+def test_locked_model(process):
+    import multiprocessing
+    import threading
 
     class LockedMean:
         def __init__(self):
-            self.lock = Lock()
+            self.lock = multiprocessing.Lock() if process else threading.Lock()
 
         def fit(self, X, y, sample_weight=None):
             with self.lock:

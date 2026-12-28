@@ -136,7 +136,7 @@ def predict(
             raise invalid_data("folds, subset, weights")
         try:
             estimator = deepcopy(model)
-        except (Error, TypeError, PicklingError):
+        except (Error, TypeError, PicklingError, RuntimeError):
             estimator = model
         kwargs = {} if w is None else {"sample_weight": w[train]}
         estimator.fit(x[train], target[train], **kwargs)

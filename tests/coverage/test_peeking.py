@@ -21,3 +21,21 @@ def test_peeking():
         hits += any(lo > 0 or hi < 0 for lo, hi in bounds)
     print(hits, runs)
     assert hits / runs <= 0.05
+
+
+def test_rare_bernoulli():
+    runs = int(os.environ.get("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(1)
+    hits = 0
+    for _ in range(runs):
+        counts = rng.binomial(1, 0.01, 10000).cumsum()[99::100]
+        missed = False
+        for n, count in enumerate(counts, 1):
+            size = n * 100
+            m = count / size
+            sd = np.sqrt(m * (1 - m) * size / (size - 1))
+            lo, hi = confidence_sequence(m, sd, size, alpha=0.05, planned_n=5000)
+            missed |= lo > 0.01 or hi < 0.01
+        hits += missed
+    print(hits, runs)
+    assert hits / runs <= 0.05
