@@ -23,7 +23,7 @@
 ## Фаза 2. Движок
 
 ✅ T2.2 — Фиксированные эффекты. uv run --locked --group reference pytest -q tests/coverage/test_twfe_known_variance.py tests/golden/test_mpdta_absorb.py tests/properties/test_absorb_invariance.py — 19 passed, make check.
-▶ T2.3 — Логит. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T2.3 — Логит. uv run --locked --group reference pytest -q tests/coverage/test_logit_wald.py tests/golden/test_logit_reference.py tests/properties/test_logit_weights.py — 21 passed, make check.
 ▶ T2.4 — Веса на симплексе. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T2.6 — Отношения и множественность. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T2.7 — Кросс-фиттинг и последовательный вывод. Тесты приёмки → реализация → независимая проверка → make check после rebase.
