@@ -160,7 +160,7 @@ def summarize(
             tables["event_cov"] = pd.DataFrame(sums.T @ sums)
             parts = [p for t, p in zip(path.event, parts, strict=True) if t >= 0]
             if changed:
-                checks.append(Check("did.composition", "warn"))
+                checks.append(Check("did.composition", "warn", params={"summary": True}))
         overall = _overall(parts, kind == "group", fixed)
     joint = cluster_sums(overall.influence, codes)
     cov = joint.T @ joint

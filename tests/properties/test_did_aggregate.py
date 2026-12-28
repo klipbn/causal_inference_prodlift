@@ -33,6 +33,9 @@ def test_composition(launch: bool) -> None:
     assert balanced.relative and balanced.relative.value == pytest.approx(0.4)
     assert any(c.id == "did.composition" and c.status == "warn" for c in raw.checks)
     assert not any(c.id == "did.composition" for c in balanced.checks)
+    for lang in ("ru", "en"):
+        assert "balance_horizon" in raw.summary(lang)
+        assert "balance_horizon" not in balanced.summary(lang)
     with pytest.raises(lift.NotIdentified):
         lift.did.att_gt(panel, aggregate="event", balance_horizon=5)
 
