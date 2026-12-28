@@ -1,4 +1,11 @@
 {
+  "method.did.att_gt": "Group-time average treatment effects for staggered adoption",
+  "parallel_trends": "Without treatment, conditional mean trends would be parallel.",
+  "no_anticipation": "Responses start no earlier than the anticipation window.",
+  "overlap": "Comparable untreated units exist at each baseline.",
+  "did.reversal": "Treatment switches off. Use did.switchers for reversible exposure.",
+  "did.support": "No supported post-treatment comparison. Check untreated controls, overlap, clusters and baseline periods.",
+  "did.options": "Check control, method, base, anticipation and level. Only simple pointwise inference without balancing is available.",
   "linear.drop": "Dropped collinear columns {columns}. Check the design and fixed effects. If variation was lost to rounding, center the original data before converting to double precision.",
   "linear.precision": "After removing fixed effects, variation may be below floating-point precision. Center the original data before conversion and verify the rank.",
   "linear.rank": "Regression is unidentified. Check independent regressors, instruments and residual degrees of freedom. If variation was lost to rounding, center the original data before converting to double precision.",
