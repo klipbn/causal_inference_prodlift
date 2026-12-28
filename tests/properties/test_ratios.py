@@ -16,3 +16,12 @@ def test_negative_base_and_rescaling() -> None:
             assert abs(2 + 5 * r) == pytest.approx(
                 norm.ppf(0.95) * np.sqrt(contrast @ cov @ contrast)
             )
+
+
+@pytest.mark.parametrize("scale", [1e-100, 1e100])
+def test_fieller_extreme_rescaling(scale: float) -> None:
+    expected = relative(1, 3, np.eye(2), level=0.95)
+    assert expected is not None
+    with np.errstate(over="raise", invalid="raise"):
+        actual = relative(scale, 3 * scale, np.eye(2) * scale**2, level=0.95)
+    assert actual == pytest.approx(expected, rel=1e-13)

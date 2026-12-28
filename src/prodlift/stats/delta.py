@@ -73,6 +73,12 @@ def relative(
     tail = (1 - level) / 2
     q = float(ndtri(tail) if math.isinf(df) else stdtrit(df, tail))
     x, y = float(effect), float(base)
+    # The discriminant scales as the fourth power of the measurement unit.
+    # Binary rescaling keeps products in range without rounding the inputs.
+    scale = max(abs(x), abs(y), math.sqrt(max(v[0, 0], v[1, 1])))
+    shift = -math.frexp(scale)[1]
+    x, y = math.ldexp(x, shift), math.ldexp(y, shift)
+    v = np.ldexp(v, 2 * shift)
     # Solve A*r² - 2*B*r + C <= 0 using the larger root in magnitude.
     a = y * y - q * q * v[1, 1]
     if a <= 0:
