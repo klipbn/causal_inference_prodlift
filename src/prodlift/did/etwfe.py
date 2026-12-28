@@ -77,6 +77,8 @@ def _nonlinear(panel: Panel, level: float, family: str) -> Effect:
     if np.any(y < 0) or (family == "logit" and np.any(y > 1)):
         raise DataProblem(tr("did.options"))
     pairs, index = np.unique(np.column_stack((g, t)), axis=0, return_inverse=True)
+    # NumPy 2.0.0 preserves a singleton axis in the inverse indices.
+    index = index.reshape(-1)
     starts, dates = pairs.T
     mass = np.bincount(index, w)
     means = np.bincount(index, w * y) / mass
