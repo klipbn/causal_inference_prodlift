@@ -75,3 +75,36 @@ def test_narrow_separation(monkeypatch):
     with pytest.warns(RuntimeWarning, match="separation"):
         model = Logit().fit(x, y)
     assert np.isfinite(model.predict(x)).all()
+
+
+@pytest.mark.parametrize("classifier", [False, True])
+@pytest.mark.parametrize("d", [1e-10, 0.0])
+def test_oblique_separation(classifier, d, monkeypatch):
+    monkeypatch.setenv("PRODLIFT_LANG", "en")
+    x = np.array(
+        [
+            [-2, 0],
+            [0, -2],
+            [1, -1 - d],
+            [-1, 1 - d],
+            [1, -1 + d],
+            [-1, 1 + d],
+            [0, 2],
+            [2, 0],
+            [3, 3],
+        ]
+    )
+    y = [0] * 4 + [1] * 5
+    # x1 + x2 separates the classes strictly only for positive d.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        if classifier:
+            p = Logit().fit(x, y).predict(x)
+        else:
+            design = np.column_stack((np.ones(len(y)), x))
+            p = fit(y, design, l2=100).predict(design)
+    assert np.isfinite(p).all()
+    assert len(caught) == int(d > 0)
+    if d:
+        assert caught[0].category is RuntimeWarning
+        assert "separation" in str(caught[0].message)

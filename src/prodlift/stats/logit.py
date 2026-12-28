@@ -105,10 +105,19 @@ def _separated(x: _Array, y: _Array, beta: _Array, l2: float) -> bool:
         return True
     if not l2:
         return False
-    # Ridge can hide separation. Any strict separator can be rescaled
-    # to give every observation a signed margin of at least one.
-    result = linprog(np.zeros(x.shape[1]), A_ub=-signed, b_ub=-np.ones(len(y)), bounds=(None, None))
-    return bool(result.success and np.all(signed @ result.x > 0))
+    # Ridge can hide separation. Maximize the minimum signed margin with
+    # bounded slopes and intercept. A fixed unit margin would require
+    # enormous coefficients for narrow gaps. Verify strictness directly
+    # because the LP feasibility tolerance can exceed the optimal margin.
+    objective = np.zeros(x.shape[1] + 1)
+    objective[-1] = -1
+    result = linprog(
+        objective,
+        A_ub=np.column_stack((-signed, np.ones(len(y)))),
+        b_ub=np.zeros(len(y)),
+        bounds=(-1, 1),
+    )
+    return bool(result.success and np.all(signed @ result.x[:-1] > 0))
 
 
 def _solve(a: _Array, b: _Array, w: _Array, l2: float, *, report: bool) -> GlmFit:
