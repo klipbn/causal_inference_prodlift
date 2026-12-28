@@ -30,3 +30,70 @@ def test_twoway_cluster_relabeling() -> None:
         ref = ols(y, x, cluster=(a, b), vcov="twoway")
         actual = ols(y, x, cluster=groups, vcov="twoway")
         np.testing.assert_array_equal(actual.cov, ref.cov)
+
+
+def test_absorbed_offset_keeps_rank() -> None:
+    g = np.repeat(np.arange(4), 4)
+    x = np.arange(16) % 4
+    y = 2 * x + np.tile([1, -1, -1, 1], 4)
+    fit = ols(y, np.c_[x + 10**11, x**2], absorb=(g,), cluster=g, vcov="cluster")
+    assert fit.k == 2
+    np.testing.assert_allclose(fit.coef, [-1, 1], atol=1e-12, rtol=0)
+
+
+def test_weighted_within_rank_uses_each_projected_column() -> None:
+    rng = np.random.default_rng(73)
+    rows = rng.permutation(120)[:97]
+    g = rows // 6
+    t = rows % 6
+    w = rng.uniform(0.2, 2, len(g))
+    y, x, z = rng.integers(-10, 11, size=(3, len(g)))
+    offset = (g - 3 * t) * 10**11
+    ref = ols(y, np.c_[x, z], weights=w, absorb=(g, t), cluster=g, vcov="cluster")
+    scales = np.array([2.0**-40, 2.0**40])
+    design = np.c_[(x + offset) * scales[0], z * scales[1], offset, x + g]
+    fit = ols(y + offset, design, weights=w, absorb=(g, t), cluster=g, vcov="cluster")
+    assert fit.names == ("x0", "x1")
+    assert fit.k == ref.k == 8
+    np.testing.assert_allclose(fit.coef * scales, ref.coef, atol=1e-10, rtol=0)
+    np.testing.assert_allclose(fit.cov * np.outer(scales, scales), ref.cov, atol=1e-10, rtol=0)
+
+
+def test_three_absorbed_offsets() -> None:
+    rng = np.random.default_rng(14)
+    g, t, a = rng.integers(5, size=(3, 150))
+    x, y = rng.integers(-5, 6, size=(2, len(g)))
+    offset = (g + 2 * t - a) * 10**11
+    ref = ols(y, x, absorb=(g, t, a))
+    fit = ols(y, np.c_[x + offset, offset], absorb=(g, t, a))
+    assert fit.names == ("x0",)
+    assert fit.k == ref.k == 14
+    np.testing.assert_allclose(fit.coef, ref.coef, atol=1e-10, rtol=0)
+
+
+def test_absorbed_roundoff_does_not_increase_rank() -> None:
+    rng = np.random.default_rng(88)
+    g, t, a = rng.integers(5, size=(3, 150))
+    x, y = rng.normal(size=(2, len(g)))
+    for fe in [(g, t), (g, t, a)]:
+        z = np.sum([rng.normal(size=5)[k] for k in fe], axis=0)
+        fit = ols(y, np.c_[x, z], absorb=fe)
+        assert fit.names == ("x0",)
+
+
+def test_many_levels_match_explicit_dummies() -> None:
+    rng = np.random.default_rng(42)
+    groups = rng.integers(60, size=(3, 480))
+    x, y = rng.normal(size=(2, 480))
+    design = np.column_stack([x, *(np.eye(60)[g] for g in groups)])
+    expected, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
+    fit = ols(y, x, absorb=groups)
+    assert fit.k == rank
+    np.testing.assert_allclose(fit.coef, expected[:1], atol=1e-8, rtol=0)
+
+
+def test_exact_group_offsets_with_small_within_spread() -> None:
+    g = np.arange(1024) // 4
+    x = np.arange(len(g)) % 4
+    fit = ols(x, x + (g % 2) * 2**50, absorb=(g,))
+    np.testing.assert_allclose(fit.coef, [1], atol=1e-12, rtol=0)
