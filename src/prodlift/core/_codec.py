@@ -19,6 +19,12 @@ def encode(value: Any) -> Any:
         return {"$na": True}
     if value is pd.NaT:
         return {"$nat": True}
+    if isinstance(value, complex):
+        return {"$complex": encode([value.real, value.imag])}
+    if isinstance(value, pd.Timedelta):
+        return {"$timedelta": int(value.asm8.view("i8")), "unit": value.unit}
+    if isinstance(value, pd.Interval):
+        return {"$interval": encode([value.left, value.right, value.closed])}
     if isinstance(value, pd.Timestamp):
         stamp = {"$timestamp": value.isoformat(), "unit": value.unit}
         zone = getattr(value.tz, "key", None) or getattr(value.tz, "zone", None)
@@ -29,19 +35,8 @@ def encode(value: Any) -> Any:
         return {"$category": encode(value.categories), "ordered": value.ordered}
     if isinstance(value, pd.Categorical):
         return {"$codes": encode(value.codes), "dtype": encode(value.dtype)}
-    if isinstance(value, pd.RangeIndex):
-        return {"$range": [value.start, value.stop, value.step], "name": encode(value.name)}
     if isinstance(value, pd.Index):
-        axis = {
-            "$index": encode(value.tolist()),
-            "name": encode(value.name),
-            "dtype": encode(value.dtype)
-            if isinstance(value, pd.CategoricalIndex)
-            else str(value.dtype),
-        }
-        if isinstance(value, pd.DatetimeIndex):
-            axis["freq"] = value.freqstr
-        return axis
+        return _encode_index(value)
     if isinstance(value, (datetime, date)):
         return {"$" + type(value).__name__: value.isoformat()}
     if isinstance(value, np.ndarray):
@@ -51,17 +46,14 @@ def encode(value: Any) -> Any:
             "shape": list(value.shape),
         }
     if isinstance(value, pd.DataFrame):
-        frame = {
+        return {
             "$frame": encode(value.to_dict("tight")),
             "types": [
                 encode(t) if isinstance(t, pd.CategoricalDtype) else str(t) for t in value.dtypes
             ],
+            "index": encode(value.index),
+            "columns": encode(value.columns),
         }
-        for key in ("index", "columns"):
-            axis = getattr(value, key)
-            if isinstance(axis, (pd.CategoricalIndex, pd.DatetimeIndex, pd.RangeIndex)):
-                frame[key] = encode(axis)
-        return frame
     if isinstance(value, tuple):
         return {"$tuple": [encode(x) for x in value]}
     if isinstance(value, list):
@@ -73,8 +65,39 @@ def encode(value: Any) -> Any:
     return value
 
 
+def _encode_index(value: pd.Index) -> dict[str, Any]:
+    if isinstance(value, pd.RangeIndex):
+        return {"$range": [value.start, value.stop, value.step], "name": encode(value.name)}
+    if isinstance(value, pd.MultiIndex):
+        return {
+            "$multi": encode(list(value.levels)),
+            "codes": encode([c.tolist() for c in value.codes]),
+            "names": encode(list(value.names)),
+            "sortorder": value.sortorder,
+        }
+    axis = {
+        "$index": encode(value.tolist()),
+        "name": encode(value.name),
+        "dtype": encode(value.dtype)
+        if isinstance(value, pd.CategoricalIndex)
+        else str(value.dtype),
+    }
+    if isinstance(value, (pd.DatetimeIndex, pd.TimedeltaIndex)):
+        axis["freq"] = value.freqstr
+    return axis
+
+
 def decode(item: dict[str, Any]) -> Any:
     """Decode a single object after its children have been decoded."""
+    if "$timedelta" in item:
+        return pd.Timedelta(item["$timedelta"], unit=item["unit"]).as_unit(item["unit"])
+    if "$multi" in item:
+        return pd.MultiIndex(
+            levels=item["$multi"],
+            codes=item["codes"],
+            names=item["names"],
+            sortorder=item["sortorder"],
+        )
     if "$timestamp" in item and "unit" in item:
         stamp = pd.Timestamp(item["$timestamp"])
         if "zone" in item:
@@ -88,7 +111,10 @@ def decode(item: dict[str, Any]) -> Any:
         return pd.RangeIndex(*item["$range"], name=item["name"])
     if "$index" in item:
         if "freq" in item:
-            return pd.DatetimeIndex(
+            constructor = (
+                pd.TimedeltaIndex if item["dtype"].startswith("timedelta64") else pd.DatetimeIndex
+            )
+            return constructor(
                 item["$index"], dtype=item["dtype"], name=item["name"], freq=item["freq"]
             )
         return pd.Index(item["$index"], dtype=item["dtype"], name=item["name"], tupleize_cols=False)
@@ -104,6 +130,10 @@ def decode(item: dict[str, Any]) -> Any:
             values = [row[i] for row in item["$frame"]["data"]]
             df.isetitem(i, pd.Series(values, index=df.index, dtype=dtype))
         return df
+    return _decode_scalar(item)
+
+
+def _decode_scalar(item: dict[str, Any]) -> Any:
     if len(item) != 1:
         return item
     key, value = next(iter(item.items()))
@@ -111,6 +141,10 @@ def decode(item: dict[str, Any]) -> Any:
         return pd.NA
     if key == "$nat":
         return pd.NaT
+    if key == "$complex":
+        return complex(*value)
+    if key == "$interval":
+        return pd.Interval(*value)
     constructors = {
         "$float": float,
         "$tuple": tuple,

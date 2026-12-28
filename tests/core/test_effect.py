@@ -182,3 +182,39 @@ def test_json_pandas_types(kind: str) -> None:
     else:
         result = Effect.from_json(example(tables={"data": frames[kind]}).to_json())
         pd.testing.assert_frame_equal(result.tables["data"], frames[kind], check_index_type=True)
+
+
+@pytest.mark.parametrize("kind", ["cut", "multi", "narrow", "duration", "complex"])
+def test_json_table_roundtrip(kind: str) -> None:
+    groups = pd.CategoricalIndex(["b", "a"], categories=["b", "a", "unused"], ordered=True)
+    narrow = pd.Index([2, 1], dtype="int8")
+    multi = pd.MultiIndex.from_arrays([groups, narrow], names=["group", "id"])
+    durations = pd.timedelta_range("1ns", periods=2, freq="3ns")
+    frames = {
+        "cut": pd.DataFrame({"g": pd.cut([1, 2], 2)}),
+        "multi": pd.DataFrame(np.eye(2), columns=multi, index=multi),
+        "narrow": pd.DataFrame(np.eye(2), columns=narrow),
+        "duration": pd.DataFrame({"t": [durations[0], pd.NaT]}, index=durations),
+        "complex": pd.DataFrame({"z": np.array([1 + 2j, complex(inf, -3)], dtype="complex64")}),
+    }
+    expected = frames[kind]
+    actual = Effect.from_json(example(tables={"data": expected}).to_json()).tables["data"]
+    pd.testing.assert_frame_equal(actual, expected, check_index_type=True, check_column_type=True)
+
+
+def test_read_original_table_format() -> None:
+    payload = example().to_dict()
+    payload["tables"] = {
+        "data": {
+            "$frame": {
+                "index": [0],
+                "columns": ["x"],
+                "data": [[1]],
+                "index_names": [None],
+                "column_names": [None],
+            },
+            "types": ["int8"],
+        }
+    }
+    actual = Effect.from_json(json.dumps(payload)).tables["data"]
+    pd.testing.assert_frame_equal(actual, pd.DataFrame({"x": [1]}, dtype="int8"))
