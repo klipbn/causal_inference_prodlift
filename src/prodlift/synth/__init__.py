@@ -1,10 +1,25 @@
 """Synthetic control estimators."""
 
 from .augmented import augmented
+from .factor import factor
+from .matrix_completion import matrix_completion
 from .multi_outcome import multi_outcome
 from .penalized import penalized
+from .robust import robust
 from .sc import sc
 from .sdid import sdid
 from .staggered import staggered
+from .trop import trop
 
-__all__ = ["augmented", "multi_outcome", "penalized", "sc", "sdid", "staggered"]
+__all__ = [
+    "augmented",
+    "factor",
+    "matrix_completion",
+    "multi_outcome",
+    "penalized",
+    "robust",
+    "sc",
+    "sdid",
+    "staggered",
+    "trop",
+]

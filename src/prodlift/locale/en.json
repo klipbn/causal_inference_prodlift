@@ -122,5 +122,15 @@
   "sc.linear": "The linear outcome correction is valid.",
   "sc.shared": "Outcomes share latent factors.",
   "sc.cohorts": "Supply balanced cohorts with pre and post periods and permanent untreated donors.",
-  "sc.optimization": "Optimization failed. Check donor scales and overlap."
+  "sc.optimization": "Optimization failed. Check donor scales and overlap.",
+  "method.synth.factor": "Interactive fixed effects",
+  "method.synth.matrix_completion": "Matrix completion",
+  "method.synth.robust": "Robust synthetic control",
+  "method.synth.trop": "Triply robust panel",
+  "lr.stable": "Untreated outcomes follow stable low-rank dynamics. Donors are unaffected.",
+  "lr.gaussian": "Conditional target errors are independent Gaussian draws with stable variance.",
+  "lr.missing": "Donor cells are missing completely at random.",
+  "lr.design": "Supply complete treated histories, permanent treatment, pre and full post periods and informative untreated donors in every period.",
+  "lr.none": "Point estimate only. No interval or p-value is available.",
+  "lr.bootstrap": "Conditional parametric bootstrap. Minimum p-value {statistic:.5g}"
 }
