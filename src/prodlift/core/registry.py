@@ -1,0 +1,239 @@
+"""Discover decorated methods on demand and replay their recorded calls.
+
+Use @method in a package module. Evidence paths are relative to golden.json's
+values and tests/coverage (test_file.py::test_function), respectively.
+Translations use method.<id>. Only registered, non-experimental estimators
+are candidates for automatic selection.
+"""
+
+from __future__ import annotations
+
+import ast
+from collections.abc import Callable, Mapping
+from copy import deepcopy
+from dataclasses import dataclass, replace
+from functools import cache, wraps
+from importlib import import_module
+from inspect import Parameter, signature
+from pathlib import Path
+from typing import Any, Literal, TypeVar, cast
+
+import pandas as pd
+
+from .. import __version__
+from .effect import Effect
+from .errors import DataProblem
+from .i18n import tr
+
+Tier = Literal["certified", "validated", "experimental"]
+Kind = Literal["estimator", "diagnostic", "model"]
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+@dataclass(frozen=True)
+class MethodSpec:
+    """Describe an analysis and the evidence supporting its tier.
+
+    Examples
+    --------
+    >>> MethodSpec("demo.mean", list).tier
+    'experimental'
+    """
+
+    id: str
+    needs: type
+    estimands: tuple[str, ...] = ()
+    designs: tuple[str, ...] = ()
+    assumptions: tuple[str, ...] = ()
+    references: tuple[str, ...] = ()
+    tier: Tier = "experimental"
+    golden: tuple[str, ...] = ()
+    coverage: tuple[str, ...] = ()
+    kind: Kind = "estimator"
+
+
+_specs: dict[str, MethodSpec] = {}
+_functions: dict[str, Callable[..., Any]] = {}
+
+
+@cache
+def _discover(root: Path) -> None:
+    """Import only modules declaring methods, including namespace packages."""
+    for path in sorted(root.rglob("*.py")):
+        source = path.read_text(encoding="utf-8")
+        if "method" not in source:
+            continue
+        tree = ast.parse(source)
+        aliases = {"method"}
+        for node in tree.body:
+            if isinstance(node, ast.ImportFrom):
+                aliases.update(a.asname or a.name for a in node.names if a.name == "method")
+        for node in tree.body:
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            if any(
+                isinstance(d, ast.Call)
+                and (
+                    isinstance(d.func, ast.Name)
+                    and d.func.id in aliases
+                    or isinstance(d.func, ast.Attribute)
+                    and d.func.attr == "method"
+                )
+                for d in node.decorator_list
+            ):
+                parts = path.relative_to(root).with_suffix("").parts
+                if parts[-1] == "__init__":
+                    parts = parts[:-1]
+                import_module(".".join(("prodlift", *parts)))
+                break
+
+
+def _entries() -> dict[str, MethodSpec]:
+    _discover(Path(__file__).resolve().parents[1])
+    return _specs
+
+
+def candidates() -> tuple[MethodSpec, ...]:
+    """Return only registered estimators eligible for automatic selection.
+
+    Examples
+    --------
+    >>> all(s.tier != "experimental" for s in candidates())
+    True
+    """
+    return tuple(
+        s
+        for s in _entries().values()
+        if s.kind == "estimator" and s.tier in {"certified", "validated"}
+    )
+
+
+def _record(fn: F, spec: MethodSpec) -> F:
+    sig = signature(fn)
+    first = next(iter(sig.parameters), None)
+
+    @wraps(fn)
+    def call(*args: Any, **kwargs: Any) -> Any:
+        bound = sig.bind(*args, **kwargs)
+        bound.apply_defaults()
+        params = {}
+        for name, value in bound.arguments.items():
+            if name == first:
+                continue
+            if sig.parameters[name].kind == Parameter.VAR_KEYWORD:
+                params.update(value)
+            else:
+                params[name] = value
+        params = deepcopy(params)
+        result = fn(*args, **kwargs)
+        if not isinstance(result, Effect):
+            return result
+        meta = {**result.meta, "params": params, "tier": spec.tier, "version": __version__}
+        if "seed" in params:
+            meta["seed"] = params.pop("seed")
+        return replace(result, method=spec.id, meta=meta)
+
+    return cast(F, call)
+
+
+def method(
+    *,
+    id: str,
+    needs: type,
+    estimands: tuple[str, ...] = (),
+    designs: tuple[str, ...] = (),
+    assumptions: tuple[str, ...] = (),
+    references: tuple[str, ...] = (),
+    tier: Tier = "experimental",
+    golden: tuple[str, ...] = (),
+    coverage: tuple[str, ...] = (),
+    kind: Kind = "estimator",
+) -> Callable[[F], F]:
+    """Register a function without changing model or diagnostic signatures.
+
+    Examples
+    --------
+    >>> callable(method(id="demo.mean", needs=list))
+    True
+    """
+    spec = MethodSpec(
+        id, needs, estimands, designs, assumptions, references, tier, golden, coverage, kind
+    )
+
+    def register(fn: F) -> F:
+        if id in _specs:
+            raise DataProblem(tr("registry.duplicate", id=id))
+        public = _record(fn, spec) if kind == "estimator" else fn
+        _functions[id] = public
+        _specs[id] = spec
+        return public
+
+    return register
+
+
+def lookup(id: str) -> MethodSpec:
+    """Look up a registered method by its dotted public name.
+
+    Examples
+    --------
+    >>> all(lookup(key).id == key for key in methods().id)
+    True
+    """
+    if id not in _entries():
+        raise DataProblem(tr("registry.unknown", id=id))
+    return _specs[id]
+
+
+def methods(family: str | None = None, tier: Tier | None = None) -> pd.DataFrame:
+    """List registered methods, optionally filtering by family and tier.
+
+    Examples
+    --------
+    >>> methods("unknown").empty
+    True
+    """
+    rows = [
+        (s.id, s.kind, s.tier, s.needs.__name__, s.designs, s.references)
+        for s in sorted(_entries().values(), key=lambda item: item.id)
+        if (family is None or s.id.partition(".")[0] == family) and (tier is None or s.tier == tier)
+    ]
+    return pd.DataFrame(rows, columns=["id", "kind", "tier", "needs", "designs", "references"])
+
+
+def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
+    """Replay an estimate using fresh data and optional parameter overrides.
+
+    Examples
+    --------
+    >>> from prodlift import Interval
+    >>> try:
+    ...     rerun(Effect("unknown.id", "y", "mean", Interval(1, 0, 2)), [])
+    ... except DataProblem:
+    ...     print("Unknown method")
+    Unknown method
+    """
+    spec = lookup(effect.method)
+    fn = _functions[spec.id]
+    params = effect.meta.get("params", {})
+    sig = signature(fn)
+    first = next(iter(sig.parameters), None)
+    error = tr("registry.replay", id=spec.id)
+    if spec.kind != "estimator" or not isinstance(params, Mapping) or first is None:
+        raise DataProblem(error)
+    options = deepcopy(dict(params))
+    if "seed" in effect.meta and (
+        "seed" in sig.parameters
+        or any(p.kind == Parameter.VAR_KEYWORD for p in sig.parameters.values())
+    ):
+        options["seed"] = effect.meta["seed"]
+    options.update(overrides)
+    if first in options:
+        raise DataProblem(error)
+    try:
+        sig.bind(data, **options)
+    except TypeError as exc:
+        raise DataProblem(error) from exc
+    result = fn(data, **options)
+    if not isinstance(result, Effect):
+        raise DataProblem(error)
+    return result
