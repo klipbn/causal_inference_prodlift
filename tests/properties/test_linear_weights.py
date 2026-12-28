@@ -17,3 +17,16 @@ def test_weight_scaling() -> None:
     pred = Ridge().fit(a, y + 4 * x, w).predict(a)
     np.testing.assert_allclose(pred, Ridge().fit(a * 100, y + 4 * x, 5 * w).predict(a * 100))
     assert np.mean((pred - 4 * x) ** 2) < 0.4
+
+
+def test_twoway_cluster_relabeling() -> None:
+    i = np.arange(120)
+    a, b = i // 6, (i % 6).astype(float)
+    x, y = np.random.default_rng(42).normal(size=(2, len(i)))
+    large = a + 2**53
+    for groups in ((large, b), list(zip(large.tolist(), b.tolist(), strict=True))):
+        fit = ols(y, x, absorb=(np.maximum(a, 1),), cluster=groups, vcov="twoway")
+        assert fit.k == 20
+        ref = ols(y, x, cluster=(a, b), vcov="twoway")
+        actual = ols(y, x, cluster=groups, vcov="twoway")
+        np.testing.assert_array_equal(actual.cov, ref.cov)

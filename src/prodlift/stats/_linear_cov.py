@@ -30,7 +30,10 @@ def encode(labels: ArrayLike, n: int) -> Codes:
 
 def clusters(cluster: ArrayLike | None, kind: str, n: int) -> tuple[Codes, ...]:
     if kind == "twoway":
-        a = np.asarray(cluster)
+        # A shared float dtype would merge distinct integer IDs above 2**53.
+        if isinstance(cluster, (tuple, list)) and len(cluster) == 2 and n != 2:
+            return encode(cluster[0], n), encode(cluster[1], n)
+        a = np.asarray(cluster, dtype=object)
         if a.shape == (n, 2):
             a = a.T
         if a.shape != (2, n):
