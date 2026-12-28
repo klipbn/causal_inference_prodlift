@@ -115,7 +115,7 @@ def _event(a: PanelArrays, first: NDArray[np.intp], h: int) -> Part | None:
             controls = same & (first > last)
             if treated.any() and controls.any():
                 parts.append(_contrast(a, treated, controls, start, end, 1 - 2 * initial))
-    return _overall(parts, True) if parts else None
+    return _overall(parts, group=True, fixed=False) if parts else None
 
 
 @method(
