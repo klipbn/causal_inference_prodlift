@@ -55,5 +55,5 @@
 ✅ T3.2 — Сводки. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_did_cells_coverage.py tests/golden/test_did_aggregate.py tests/properties/test_did_aggregate.py — 6 passed, make check.
 ✅ T3.3 — Два периода и тройная разность. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_did_simple_coverage.py tests/golden/test_did_simple_reference.py tests/properties/test_did_simple.py — 6 passed, make check.
 ✅ T3.4 — BJS и GMM. Точные сверки на mpdta и castle и проверки вкладов — tests/golden/test_did_imputation.py, tests/properties/test_imputation.py и tests/coverage/test_imputation_coverage.py.
-▶ T3.6 — Включение, выключение и доза. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T3.6 — uv run pytest tests/coverage/test_did_switchers.py tests/golden/test_did_launch.py tests/properties/test_reversals.py — шесть проверок запусков, отключений и дозы.
 ▶ T3.7 — Диагностика. Тесты приёмки → реализация → независимая проверка → make check после rebase.
