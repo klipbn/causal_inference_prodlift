@@ -29,4 +29,4 @@
 ✅ T2.7 — Кросс-фиттинг и последовательный вывод. uv run --locked --group reference pytest -q tests/coverage/test_peeking.py tests/golden/test_cs_width.py tests/properties/test_memory_model.py — 34 passed, make check.
 ✅ T2.8 — Фильтр Калмана. uv run --locked --group reference pytest -q tests/coverage/test_kalman_forecast.py tests/golden/test_kalman_reference.py tests/properties/test_kalman_walk.py — 9 passed, make check.
 ⚠ T2.1 — Все контрольные OLS, 2SLS, HC0–3, HAC и CR1 в допуске. Экстремальная разница масштабов при нескольких FE может менять ранг или коэффициент. Воспроизведение в DECISIONS.md.
-▶ T2.5 — Перевыборка. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T2.5 — Перевыборка. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_wild.py tests/golden/test_resample_reference.py tests/properties/test_resample.py — 11 passed, make check.
