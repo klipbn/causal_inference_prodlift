@@ -29,3 +29,14 @@ def test_invalid_inputs() -> None:
         ratio(1, 2, [[1, 2], [2, 1]])
     with pytest.raises(DataProblem):
         relative(1, 2, np.eye(2), level=1)
+
+
+@pytest.mark.parametrize("effect", [1e170, -1e170, 1e-200])
+def test_fieller_fixed_numerator(effect: float) -> None:
+    from scipy.stats import norm
+
+    radius = norm.ppf(0.975) * 0.1
+    bounds = sorted([effect / (1 - radius), effect / (1 + radius)])
+    ci = relative(effect, 1, [[0, 0], [0, 0.01]], level=0.95)
+    assert ci is not None
+    assert ci[1:] == pytest.approx(bounds, rel=1e-14, abs=0)

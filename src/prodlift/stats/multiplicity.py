@@ -65,10 +65,14 @@ def romano_wolf(
         or draws < 1
     ):
         raise DataProblem(stats_message("influence"))
-    se = np.linalg.norm(u, axis=0)
-    if (se == 0).any():
+    # Change units per hypothesis before squaring the contributions.
+    scale = np.max(np.abs(u), axis=0, initial=0.0)
+    if (scale == 0).any():
         raise DataProblem(stats_message("influence"))
-    t = np.abs(x) / se
+    u = u / scale
+    se = np.linalg.norm(u, axis=0)
+    with np.errstate(over="ignore"):
+        t = np.abs(x) / scale / se
     order = (-t).argsort()
     standardized = (u / se)[:, order]
     counts = np.zeros(x.size, dtype=np.int64)

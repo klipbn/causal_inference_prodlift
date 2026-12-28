@@ -35,3 +35,9 @@ def test_invalid_inputs() -> None:
         adjust([0.1], "unknown")
     with pytest.raises(DataProblem):
         romano_wolf([1], np.zeros((10, 1)), draws=20, rng=np.random.default_rng(0))
+
+
+@pytest.mark.parametrize("scale", [1e155, 1e-200])
+def test_stepdown_extreme_units(scale: float) -> None:
+    p = romano_wolf([8 * scale], [[scale], [-scale]], draws=999, rng=np.random.default_rng(1))
+    assert p[0] == 0.001

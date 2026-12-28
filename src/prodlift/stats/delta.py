@@ -84,12 +84,12 @@ def relative(
     tail = (1 - level) / 2
     q = float(ndtri(tail) if math.isinf(df) else stdtrit(df, tail))
     x, y = float(effect), float(base)
-    # The discriminant scales as the fourth power of the measurement unit.
-    # Binary rescaling keeps products in range without rounding the inputs.
-    scale = max(abs(x), abs(y), math.sqrt(max(v[0, 0], v[1, 1])))
-    shift = -math.frexp(scale)[1]
-    x, y = math.ldexp(x, shift), math.ldexp(y, shift)
-    v = np.ldexp(v, 2 * shift)
+    # Scale each coordinate independently so a large effect cannot erase
+    # the baseline variance. Covariances carry both coordinate scales.
+    ex = math.frexp(max(abs(x), math.sqrt(v[0, 0])))[1]
+    ey = math.frexp(max(abs(y), math.sqrt(v[1, 1])))[1]
+    x, y = math.ldexp(x, -ex), math.ldexp(y, -ey)
+    v = np.ldexp(v, [[-2 * ex, -ex - ey], [-ex - ey, -2 * ey]])
     # Solve A*r² - 2*B*r + C <= 0 using the larger root in magnitude.
     a = y * y - q * q * v[1, 1]
     if a <= 0:
@@ -101,4 +101,6 @@ def relative(
     disc = q * q * (g @ v @ g - q * q * (v[0, 0] * v[1, 1] - v[0, 1] ** 2))
     root = b + math.copysign(math.sqrt(max(0.0, disc)), b)
     r, s = float(root / a), float(c / root) if root else 0.0
-    return Interval(x / y, min(r, s), max(r, s))
+    with np.errstate(over="ignore"):
+        low, high = np.ldexp(sorted((r, s)), ex - ey)
+    return Interval(float(effect) / float(base), float(low), float(high))
