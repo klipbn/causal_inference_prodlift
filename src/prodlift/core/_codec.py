@@ -11,6 +11,10 @@ import pandas as pd
 
 def encode(value: Any) -> Any:
     """Tag values that JSON cannot represent natively."""
+    if isinstance(value, np.datetime64):
+        # item() loses resolution and maps NaT to None.
+        unit, step = np.datetime_data(value.dtype)
+        return {"$npdatetime": [int(value.view("i8")), unit if step == 1 else f"{step}{unit}"]}
     if isinstance(value, np.timedelta64):
         return {"$npdelta": [int(value.view("i8")), np.datetime_data(value.dtype)[0]]}
     if isinstance(value, pd.Period):
@@ -150,6 +154,8 @@ def _decode_scalar(item: dict[str, Any]) -> Any:
         return pd.Period(ordinal=value[0], freq=value[1])
     if key == "$duration":
         return timedelta(*value)
+    if key == "$npdatetime":
+        return np.datetime64("NaT") if value[1] == "generic" else np.datetime64(*value)
     if key == "$npdelta":
         return np.timedelta64(*value)
     if key == "$na":

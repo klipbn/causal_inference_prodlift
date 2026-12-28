@@ -233,3 +233,23 @@ def test_json_period_and_duration() -> None:
     assert result.tables["path"].iloc[1, 0] is None
     for key, original in meta.items():
         assert type(result.meta[key]) is type(original) and result.meta[key] == original
+
+
+@pytest.mark.parametrize("unit", ["ns", "us", "D", "3h"])
+@pytest.mark.parametrize("value", ["2026-01-01", "NaT"])
+def test_datetime64_meta(value: str, unit: str) -> None:
+    stamp = np.datetime64(value, unit)
+    result = Effect.from_json(example(meta={"stamp": stamp}).to_json())
+    restored = result.meta["stamp"]
+    assert isinstance(restored, np.datetime64)
+    assert restored.dtype == stamp.dtype
+    assert restored.view("i8") == stamp.view("i8")
+
+
+@pytest.mark.filterwarnings("error::FutureWarning")
+def test_table_mixed_missing_values() -> None:
+    table = EffectTable([example(), example(p_value=0.1, relative=Interval(0.2, 0.1, 0.3))])
+    frame = table.to_frame()
+    np.testing.assert_allclose(frame.p_value, [np.nan, 0.1])
+    np.testing.assert_allclose(frame.relative, [np.nan, 0.2])
+    assert frame.total.isna().all()

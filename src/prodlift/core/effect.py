@@ -134,6 +134,9 @@ class Effect:
 
     def to_frame(self) -> pd.DataFrame:
         """Return a single row suitable for comparison across outcomes."""
+        return pd.DataFrame([self._frame_row()])
+
+    def _frame_row(self) -> dict[str, Any]:
         row = {
             name: getattr(self, name)
             for name in (
@@ -155,7 +158,7 @@ class Effect:
                 row[name if k == "value" else f"{name}_{k}"] = (
                     None if interval is None else getattr(interval, k)
                 )
-        return pd.DataFrame([row])
+        return row
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-safe object including tables and unit contributions."""
@@ -228,7 +231,7 @@ class EffectTable(Sequence[Effect]):
         """Stack estimates without flattening intermediate result tables."""
         if not self:
             return pd.DataFrame()
-        frame = pd.concat([e.to_frame() for e in self], ignore_index=True)
+        frame = pd.DataFrame([e._frame_row() for e in self])
         frame["p_value"] = frame["p_value"].astype(float)
         return frame
 
