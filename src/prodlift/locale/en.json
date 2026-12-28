@@ -1,4 +1,13 @@
 {
+  "method.synth.sdid": "Synthetic difference in differences",
+  "sdid.parallel": "Untreated trends are parallel after weighting.",
+  "sdid.weights": "SDID counts cells equally. Supply uniform weights.",
+  "sdid.design": "Supply two pre-periods, a full post-period, permanent treatment and at least two never-treated donors.",
+  "sdid.pool": "For placebos supply more donors than treated units.",
+  "sdid.jackknife_error": "Jackknife requires two treated units per cohort and two positive donor weights. Use placebo instead.",
+  "sdid.placebo": "Spatial placebo. Minimum p-value {statistic:.5g}",
+  "sdid.bootstrap": "Unit bootstrap. Minimum p-value {statistic:.5g}",
+  "sdid.jackknife": "Fixed-weight jackknife. Minimum p-value {statistic:.5g}",
   "method.synth.sc": "Synthetic control",
   "sc.placebo": "Spatial placebo. Minimum p-value {statistic:.5g}",
   "sc.placebo_time": "Time placebo. Minimum p-value {statistic:.5g}",

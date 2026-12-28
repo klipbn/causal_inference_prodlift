@@ -1,0 +1,265 @@
+"""Synthetic difference in differences for absorbing treatments."""
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+from numpy.typing import NDArray
+from scipy.stats import norm
+
+from ..core._panel import PanelArrays
+from ..core.checks import Check
+from ..core.contracts import Panel
+from ..core.effect import Effect, Interval, decide_claim
+from ..core.errors import DataProblem, NotIdentified, invalid_field
+from ..core.i18n import tr
+from ..core.registry import method
+from ..stats.simplex import solve
+
+Float = NDArray[np.float64]
+Index = NDArray[np.intp]
+_ASSUMPTIONS = ("sdid.parallel",)
+
+
+@dataclass
+class _Group:
+    units: Index
+    pre: int
+    post: int
+
+    @property
+    def cells(self) -> int:
+        return len(self.units) * self.post
+
+
+@dataclass
+class _Fit:
+    att: float
+    omega: Float
+    lam: Float
+
+
+def _fit(co: Float, tr: Float, g: _Group, unit: bool, time: bool) -> _Fit:
+    x = co[:, : g.pre]
+    target = tr.mean(0)
+    noise = np.diff(x, axis=1).std(ddof=1) if x.size - len(x) > 1 else 0.0
+    omega = (
+        solve(
+            x.T, target[: g.pre], ridge=np.sqrt(g.cells) * noise**2 * g.pre, intercept=True
+        ).weights
+        if unit
+        else np.full(len(co), 1 / len(co))
+    )
+    lam = (
+        solve(
+            x, co[:, -g.post :].mean(1), ridge=(1e-6 * noise) ** 2 * len(co), intercept=True
+        ).weights
+        if time
+        else np.full(g.pre, 1 / g.pre)
+    )
+    gap = target - omega @ co
+    return _Fit(float(gap[-g.post :].mean() - lam @ gap[: g.pre]), omega, lam)
+
+
+def _groups(a: PanelArrays) -> tuple[Index, list[_Group]]:
+    if not np.isfinite(a.Y).all() or not np.isfinite(a.D).all():
+        raise DataProblem(tr("sc.balance"))
+    if not np.all(a.weights == a.weights.flat[0]):
+        raise DataProblem(tr("sdid.weights"))
+    start = np.where(a.D.any(1), a.D.argmax(1), -1)
+    donors = np.flatnonzero(start < 0)
+    if len(donors) < 2 or len(donors) == len(start) or (np.diff(a.D, axis=1) < 0).any():
+        raise NotIdentified(tr("sdid.design"))
+    groups = []
+    for pre in np.unique(start[start >= 0]):
+        ids = np.flatnonzero(start == pre)
+        post = int((~a.launch[ids[0], pre:]).sum())
+        if pre < 2 or not post:
+            raise NotIdentified(tr("sdid.design"))
+        groups.append(_Group(ids, int(pre), post))
+    return donors, groups
+
+
+def _jackknife(y: Float, d: Index, groups: list[_Group], fits: list[_Fit]) -> Float:
+    # Delete one shared donor across all cohorts, keeping fitted weights fixed.
+    cells = sum(g.cells for g in groups)
+    att = sum(g.cells * f.att for g, f in zip(groups, fits, strict=True)) / cells
+    out = np.full(len(y), att)
+    for g, f in zip(groups, fits, strict=True):
+        if len(g.units) < 2 or np.max(f.omega) >= 1 - 1e-12:
+            raise NotIdentified(tr("sdid.jackknife_error"))
+        change = y[:, -g.post :].mean(1) - y[:, : g.pre] @ f.lam
+        treated = change[g.units]
+        co = change[d]
+        out[d] += g.cells / cells * f.omega / (1 - f.omega) * (co - f.omega @ co)
+        out[g.units] += g.cells / cells * (treated.mean() - treated) / (len(treated) - 1)
+    return out
+
+
+def _resample(
+    y: Float,
+    d: Index,
+    groups: list[_Group],
+    mode: str,
+    draws: int,
+    seed: int,
+    unit: bool,
+    time: bool,
+) -> Float:
+    rng = np.random.default_rng(seed)
+    sizes = [len(g.units) for g in groups]
+    n = sum(sizes)
+    placebo = mode == "placebo"
+    if placebo and len(d) <= n:
+        raise NotIdentified(tr("sdid.pool"))
+    exact = placebo and n == 1
+    out = np.empty(len(d) if exact else draws)
+    cells = sum(g.cells for g in groups)
+    for j in range(len(out)):
+        if exact:
+            targets = [d[j : j + 1]]
+            co = y[np.delete(d, j)]
+        elif placebo:
+            order = rng.permutation(d)
+            targets = np.split(order[:n], np.cumsum(sizes)[:-1])
+            co = y[order[n:]]
+        else:
+            targets = [rng.choice(g.units, len(g.units)) for g in groups]
+            co = y[rng.choice(d, len(d))]
+        out[j] = (
+            sum(
+                g.cells * _fit(co, y[t], g, unit, time).att
+                for g, t in zip(groups, targets, strict=True)
+            )
+            / cells
+        )
+    return out
+
+
+def _inference(
+    att: float, values: Float, mode: str, level: float
+) -> tuple[Interval, float, float, float]:
+    if mode == "placebo":
+        se = float(values.std())
+        minimum = 1 / (len(values) + 1)
+        scores = np.sort(np.abs(values))
+        p = (1 + int(np.count_nonzero(scores >= abs(att)))) / (len(values) + 1)
+        k = int(np.ceil(level * (len(values) + 1)))
+        radius = scores[k - 1] if k <= len(values) else np.inf
+    else:
+        minimum = 0.0
+        se = float(
+            values.std() * np.sqrt(len(values) - 1) if mode == "jackknife" else values.std(ddof=1)
+        )
+        p = float(2 * norm.sf(abs(att) / se)) if se else float(att == 0)
+        radius = norm.ppf((1 + level) / 2) * se
+    return Interval(att, float(att - radius), float(att + radius)), se, p, minimum
+
+
+@method(
+    id="synth.sdid",
+    needs=Panel,
+    estimands=("ATT",),
+    designs=("single_event", "staged"),
+    assumptions=_ASSUMPTIONS,
+    references=("arXiv:1812.09970",),
+    tier="certified",
+    coverage=("test_sdid_null.py::test_sdid_null",),
+    golden=("synth.sdid", "synth.did_2x2"),
+)
+def sdid(
+    panel: Panel,
+    *,
+    inference: str = "placebo",
+    unit_weights: bool = True,
+    time_weights: bool = True,
+    draws: int = 200,
+    level: float = 0.95,
+    seed: int = 0,
+) -> Effect:
+    """Estimate cell-weighted cohort ATT (Arkhangelsky et al., 2021).
+
+    Requires parallel trends after weighting, balanced equally weighted
+    cells and never-treated donors. Exclude partial launch periods.
+    Subtract the weighted historical gap from the mean post gap.
+    Disable both weight fits for ordinary DiD. Spatial placebo ranks
+    assume exchangeable errors and invert a constant shift. Enumerate
+    singleton placebos, otherwise sample draws joint assignments.
+    Normal intervals use fixed-weight jackknife or a refitted unit
+    bootstrap stratified by cohort, conditioning on cohort sizes.
+
+    Examples
+    --------
+    >>> df = pd.DataFrame(dict(i=np.repeat([1,2,3],3), t=[1,2,3]*3,
+    ...     y=[0,0,2]+[0]*6, g=[3]*3+[0]*6))
+    >>> sdid(Panel(df,"i","t","y",cohort="g")).absolute.value
+    2.0
+    """
+    if (
+        inference not in ("bootstrap", "jackknife", "placebo")
+        or not 0 < level < 1
+        or not isinstance(draws, int)
+        or draws < 2
+    ):
+        raise invalid_field("level / inference / draws")
+    a = panel.arrays()
+    d, groups = _groups(a)
+    y = a.Y
+    fits = [_fit(y[d], y[g.units], g, unit_weights, time_weights) for g in groups]
+    cells = sum(g.cells for g in groups)
+    att = sum(g.cells * f.att for g, f in zip(groups, fits, strict=True)) / cells
+    observed = float(sum(y[g.units, -g.post :].sum() for g in groups) / cells)
+    values = (
+        _jackknife(y, d, groups, fits)
+        if inference == "jackknife"
+        else _resample(y, d, groups, inference, draws, seed, unit_weights, time_weights)
+    )
+    interval, se, p, minimum = _inference(att, values, inference, level)
+    checks: tuple[Check, ...] = (
+        Check("sdid." + inference, "pass", statistic=minimum, params={"summary": True}),
+    )
+    if minimum >= 0.05:
+        checks += (Check("sc.coarse", "warn", params={"summary": True}),)
+    tables = _tables(panel, a, d, groups, fits)
+    tables[inference] = pd.DataFrame({"att": values})
+    if inference == "placebo" and len(y) - len(d) == 1:
+        tables[inference]["unit"] = a.units[d]
+    elif inference == "jackknife":
+        tables[inference]["omitted"] = a.units
+    return Effect(
+        "synth.sdid",
+        panel.outcome,
+        "ATT",
+        interval,
+        se=se,
+        p_value=p,
+        level=level,
+        observed=observed,
+        counterfactual=observed - att,
+        inference=inference,
+        checks=checks,
+        claim=decide_claim("synth.sdid", "staged" if len(groups) > 1 else "single_event", checks),
+        assumptions=_ASSUMPTIONS,
+        n={"treated": len(y) - len(d), "donors": len(d), "cells": cells},
+        tables=tables,
+        meta={"min_p_value": minimum},
+    )
+
+
+def _tables(
+    panel: Panel, a: PanelArrays, d: Index, groups: list[_Group], fits: list[_Fit]
+) -> dict[str, pd.DataFrame]:
+    times = panel.data[panel.time].drop_duplicates().sort_values().to_numpy()
+    weights = []
+    history = []
+    rows = []
+    for g, f in zip(groups, fits, strict=True):
+        t = times[g.pre]
+        weights.append(pd.DataFrame({"cohort": t, "unit": a.units[d], "weight": f.omega}))
+        history.append(pd.DataFrame({"cohort": t, "time": times[: g.pre], "weight": f.lam}))
+        rows.append({"cohort": t, "cells": g.cells, "att": f.att})
+    return {
+        "weights": pd.concat(weights, ignore_index=True),
+        "time_weights": pd.concat(history, ignore_index=True),
+        "cohorts": pd.DataFrame(rows),
+    }
