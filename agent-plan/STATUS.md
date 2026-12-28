@@ -73,4 +73,4 @@
 
 ✅ T4.1 — Синтетический контроль. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sc_placebo.py tests/golden/test_sc.py tests/properties/test_sc_fit.py — 6 passed, make check.
 ✅ T4.7 — Один ряд. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_series_coverage.py tests/golden/test_series.py tests/properties/test_series_properties.py — 30 passed, make check.
-▶ T4.2 — Вывод для семейства. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T4.2 — Вывод для семейства. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_synth_inference.py tests/golden/test_synth_inference.py tests/properties/test_synth_inference.py — 12 passed, make check.
