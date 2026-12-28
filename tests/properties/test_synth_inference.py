@@ -79,3 +79,31 @@ def test_narrow_conformal_acceptance(shift: float, end: float) -> None:
     assert r.absolute.low == pytest.approx(shift - 0.01, abs=1e-6)
     assert r.absolute.high == pytest.approx(shift + end + 0.01, abs=1e-6)
     assert r.p_value == ((3 if end == 0 else 2) / 25 if shift == 0 else 1 / 25)
+
+
+@pytest.mark.parametrize("mode", ["placebo_time", "placebo", "conformal"])
+@pytest.mark.parametrize("scale", [1e-12, 1e12])
+def test_prop99_units(mode: str, scale: float) -> None:
+    df = lift.data.load("prop99")
+    df["g"] = np.where(df.State == "California", 1989, 0)
+
+    def estimate(multiplier: float) -> lift.Effect:
+        data = df.assign(y=df.PacksPerCapita * multiplier)
+        return lift.synth.sc(lift.Panel(data, "State", "Year", "y", cohort="g"), inference=mode)
+
+    base, scaled = estimate(1), estimate(scale)
+    np.testing.assert_allclose(
+        scaled.tables["weights"].weight, base.tables["weights"].weight, atol=1e-12
+    )
+    if mode == "placebo_time":
+        assert base.p_value == 1 / 8
+        np.testing.assert_allclose(
+            scaled.tables["placebo"].absolute_gap / scale, base.tables["placebo"].absolute_gap
+        )
+    elif mode == "placebo":
+        np.testing.assert_allclose(
+            scaled.tables["placebo"].rmspe_ratio, base.tables["placebo"].rmspe_ratio
+        )
+    else:
+        np.testing.assert_allclose(np.array(scaled.absolute) / scale, base.absolute)
+    assert scaled.p_value == base.p_value

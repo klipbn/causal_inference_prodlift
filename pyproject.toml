@@ -44,6 +44,8 @@ packages = ["src/prodlift"]
 only-include = ["src/prodlift", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]
 testpaths = ["tests"]
 markers = ["slow: long-running tests or benchmarks", "sql: requires the sql group"]
 

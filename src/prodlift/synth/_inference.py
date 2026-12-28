@@ -24,7 +24,8 @@ class Result:
 
 def _rank(f: Fit, table: pd.DataFrame) -> Result:
     ratios = table.iloc[:, 1].to_numpy()
-    p = float(np.mean(ratios >= ratios[0] - 1e-9)) if len(table) > 1 else None
+    tied = np.isclose(ratios, ratios[0], rtol=1e-9, atol=0)
+    p = float(np.mean((ratios >= ratios[0]) | tied)) if len(table) > 1 else None
     return Result(
         f,
         Interval(f.mean(f.gap, f.post), np.nan, np.nan),
@@ -89,6 +90,10 @@ def _conformal(f: Fit, level: float) -> Result:
     y = f.arrays.Y[f.target, keep]
     x = f.arrays.Y[f.donors][:, keep].T
     post = f.post[keep]
+    # Keep rank, search and pruning tolerances in the same dimensionless units.
+    distance = np.abs(y[:, None] - x)
+    scale = float(distance[~post].max() or distance.max() or 1.0)
+    y, x = y / scale, x / scale
     m = int(post.sum())
     att = f.mean(f.gap, f.post)
     minimum = 1 / len(y)
@@ -129,7 +134,8 @@ def _conformal(f: Fit, level: float) -> Result:
     if low is None or high is None:
         raise NotIdentified(tr("sc.empty"))
     table = pd.DataFrame(sorted(samples.items()), columns=["theta", "p"])
-    return Result(f, Interval(att, low, high), p, minimum, {"inversion": table})
+    table["theta"] *= scale
+    return Result(f, Interval(att, low * scale, high * scale), p, minimum, {"inversion": table})
 
 
 def _ttest(f: Fit, level: float) -> Result:
