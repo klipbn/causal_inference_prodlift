@@ -15,3 +15,10 @@ class NotIdentified(ProdliftError, ValueError):
 
 class MissingExtra(ProdliftError, ImportError):
     """An optional dependency is required for this operation."""
+
+
+def _data_problem(key: str, **params: str) -> DataProblem:
+    """Build a localized argument error for numerical routines."""
+    from .i18n import tr
+
+    return DataProblem(tr(key, **params))
