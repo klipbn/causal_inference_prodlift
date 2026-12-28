@@ -62,15 +62,32 @@ def _verify(name: str, payload: bytes) -> None:
         raise DataProblem(tr("data.digest", name=name))
 
 
+def _discard_invalid(name: str, path: Path) -> None:
+    # Another loader may have published valid bytes since the failed read.
+    # Only delete a private entry, never unlink the shared path after a stat.
+    with TemporaryDirectory(dir=path.parent) as directory:
+        moved = Path(directory) / path.name
+        try:
+            path.rename(moved)
+        except FileNotFoundError:
+            return
+        try:
+            _verify(name, moved.read_bytes())
+        except DataProblem:
+            return
+        try:
+            os.link(moved, path)
+        except FileExistsError:
+            # A newer publication wins, just as in _fetch.
+            pass
+
+
 def _cached(name: str, path: Path) -> bytes:
-    with path.open("rb") as stream:
-        payload = stream.read()
-        original = os.fstat(stream.fileno())
+    payload = path.read_bytes()
     try:
         _verify(name, payload)
     except DataProblem:
-        if path.exists() and os.path.samestat(original, path.stat()):
-            path.unlink(missing_ok=True)
+        _discard_invalid(name, path)
         raise
     return payload
 
