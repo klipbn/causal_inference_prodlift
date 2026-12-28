@@ -22,3 +22,10 @@ def _data_problem(key: str, **params: str) -> DataProblem:
     from .i18n import tr
 
     return DataProblem(tr(key, **params))
+
+
+def diagnostic(key: str, **params: str) -> str:
+    """Localize diagnostics for numerical routines."""
+    from .i18n import tr
+
+    return tr(key, **params)

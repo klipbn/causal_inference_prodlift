@@ -1,0 +1,38 @@
+import numpy as np
+import pytest
+
+from prodlift.core.errors import DataProblem
+from prodlift.stats.logit import Logit, fit
+
+
+@pytest.mark.parametrize("y", [[0, 0, 1, 1], [1] * 4])
+def test_separation(y):
+    x = np.column_stack((np.ones(4), np.arange(4)))
+    with pytest.warns(RuntimeWarning):
+        result = fit(y, x)
+    assert np.isfinite(result.coef).all()
+    assert np.all((result.predict(x) > 0.5) == y)
+
+
+def test_invalid():
+    for y, w in [([0, 2], None), ([0, 1], [-1, 1]), ([0, 1], [0, 0])]:
+        with pytest.raises(DataProblem):
+            fit(y, [[1], [1]], weights=w)
+
+
+def test_tuning():
+    x = np.tile([[-1], [1]], (60, 1))
+    y = (x[:, 0] > 0).astype(int)
+    with pytest.warns(RuntimeWarning):
+        model = Logit(penalties=(10.0, 0.01)).fit(x, y, sample_weight=np.ones(len(y)))
+    assert model.l2_ == 0.01
+    np.testing.assert_allclose(model.predict_proba(x).sum(axis=1), 1)
+    np.testing.assert_allclose(model.predict(x), model.predict_proba(x)[:, 1])
+    assert model.fit(x, np.tile([0, 0, 1, 1], 30)).l2_ == 10.0
+
+
+def test_separated_classifier(monkeypatch):
+    monkeypatch.setenv("PRODLIFT_LANG", "ru")
+    with pytest.warns(RuntimeWarning, match="разделение"):
+        model = Logit().fit([[-1], [1]] * 10, [0, 1] * 10)
+    assert np.isfinite(model.predict_proba([[1]])).all()

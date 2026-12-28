@@ -28,5 +28,6 @@
   "method.sim.threshold": "Threshold assignment",
   "method.sim.market": "Budget-constrained market",
   "method.sim.coverage": "Interval coverage",
-  "sim.invalid": "Invalid simulation setting ({field}). Check the parameter range and ensure both arms are present."
+  "sim.invalid": "Invalid simulation setting ({field}). Check the parameter range and ensure both arms are present.",
+  "logit.separation": "Logistic fit detected separation or failed to converge. Using ridge regularization. Check class overlap."
 }
