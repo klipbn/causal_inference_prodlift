@@ -62,3 +62,16 @@ def test_ridge_with_overlapping_classes():
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         fit([0, 0, 1, 0, 0], [[1, i] for i in range(5)], l2=100)
+
+
+def test_narrow_separation(monkeypatch):
+    monkeypatch.setenv("PRODLIFT_LANG", "en")
+    x = np.array([-1, -1e-10, 1e-10, 1, 2])[:, None]
+    y = [0, 0, 1, 1, 1]
+    design = np.column_stack((np.ones(len(y)), x))
+    with pytest.warns(RuntimeWarning, match="separation"):
+        result = fit(y, design, l2=100)
+    assert np.isfinite(result.coef).all()
+    with pytest.warns(RuntimeWarning, match="separation"):
+        model = Logit().fit(x, y)
+    assert np.isfinite(model.predict(x)).all()

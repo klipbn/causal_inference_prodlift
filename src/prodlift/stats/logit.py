@@ -91,6 +91,14 @@ def fit(y: ArrayLike, X: ArrayLike, *, weights: ArrayLike | None = None, l2: flo
     return _solve(a, b, w, l2, report=True)
 
 
+def _threshold_separates(x: _Array, y: _Array) -> bool:
+    # Compare original values before centering or LP tolerances can erase a tiny gap.
+    zero, one = x[y == 0], x[y == 1]
+    return bool(
+        np.any(zero.max(axis=0) < one.min(axis=0)) or np.any(one.max(axis=0) < zero.min(axis=0))
+    )
+
+
 def _separated(x: _Array, y: _Array, beta: _Array, l2: float) -> bool:
     signed = x * (2 * y - 1)[:, None]
     if np.all(signed @ beta > 0):
@@ -117,7 +125,11 @@ def _solve(a: _Array, b: _Array, w: _Array, l2: float, *, report: bool) -> GlmFi
     penalty = np.full(a.shape[1], l2, dtype=float)
     penalty[constants] = 0
     beta = None if constants.size and np.all(b == b[0]) else _newton(z, b, w, penalty)
-    if report and (beta is None or _separated(z, b, beta, l2)):
+    if report and (
+        beta is None
+        or (constants.size and _threshold_separates(a, b))
+        or _separated(z, b, beta, l2)
+    ):
         warnings.warn(diagnostic("logit.separation"), RuntimeWarning, stacklevel=3)
     if beta is None:
         beta = _newton(z, b, w, penalty + 1e-7 * w.sum())
