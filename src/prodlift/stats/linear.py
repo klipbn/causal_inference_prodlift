@@ -5,17 +5,14 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import ArrayLike
-from scipy.linalg import qr
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import breadth_first_order, connected_components
 from scipy.stats import f
 
 from prodlift.core.errors import Check, invalid_field
+from prodlift.stats._linear_anchor import anchor
 from prodlift.stats._linear_cov import (
     Array,
     Codes,
     clusters,
-    dummies,
     encode,
     leverage,
     nested,
@@ -174,58 +171,6 @@ def _finish(
     )
 
 
-def _anchor(values: Array, fe: tuple[Codes, ...]) -> Array:
-    """Remove group offsets before summing weighted values to avoid cancellation."""
-    if len(fe) > 2:
-        # As in rank(), use the dense dummy matrix for higher-way effects.
-        # Eliminate pivot rows before projection so large additive shifts
-        # cancel by subtraction even when the indicators are redundant.
-        design = dummies(fe)
-        _, _, order = qr(design, mode="economic", pivoting=True)
-        design = design[:, order[: rank(fe)]]
-        previous = 1.0
-        for j, col in enumerate(design.T):
-            pivot = int(np.argmax(np.abs(col)))
-            # Bareiss elimination keeps integral offsets exact until the
-            # final division, including when the pivot is not a unit.
-            divisor = col[pivot]
-            for block in (values, design[:, j:]):
-                block[:] = (divisor * block - col[:, None] * block[pivot]) / previous
-            # A common power-of-two rescaling preserves the next quotient.
-            if abs(divisor) > 2.0**256:
-                design *= 2.0**-256
-                values *= 2.0**-256
-                divisor *= 2.0**-256
-            previous = divisor
-        return values / previous
-    a = fe[0]
-    size = int(np.max(a)) + 1
-
-    # Each observation joins two levels. On a spanning forest, solve
-    # offset[a] - offset[b] = value exactly by summing along parent paths.
-    b = fe[1] + size
-    n = int(np.max(b)) + 1
-    graph = coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n))
-    _, components = connected_components(graph, directed=False)
-    roots = np.unique(components, return_index=True)[1]
-    # A virtual root lets one traversal cover disconnected components.
-    source = np.r_[a, np.full(len(roots), n)]
-    target = np.r_[b, roots]
-    tree = coo_matrix((np.ones(len(source)), (source, target)), shape=(n + 1, n + 1))
-    _, parent = breadth_first_order(tree, n, directed=False)
-    parent[n] = n
-    offsets = np.zeros((n + 1, values.shape[1]))
-    left = parent[a] == b
-    right = parent[b] == a
-    offsets[a[left]] = values[left]
-    offsets[b[right]] = -values[right]
-    # Double the path length each round without looping over observations.
-    while np.any(parent != n):
-        offsets += offsets[parent]
-        parent = parent[parent]
-    return values - (offsets[a] - offsets[b])
-
-
 def ols(
     y: ArrayLike,
     X: ArrayLike,
@@ -256,16 +201,7 @@ def ols(
     fe = tuple(encode(g, n) for g in absorb)
     root = np.sqrt(w[:, None])
     if fe:
-        rows = np.empty(int(np.max(fe[0])) + 1, dtype=np.intp)
-        rows[fe[0]] = np.arange(n)
-        anchored = np.column_stack((b, x))
-        anchored -= anchored[rows[fe[0]]]
-        if len(fe) > 1:
-            # Bound rounding noise from sums of effects after removing offsets.
-            noise = np.finfo(float).eps * len(fe) * np.ptp(anchored, axis=0)
-            anchored = _anchor(anchored, fe)
-            anchored[:, np.max(np.abs(anchored), axis=0) <= noise] = 0
-        within = demean(anchored, fe, w)
+        within = demean(anchor(np.column_stack((b, x)), fe), fe, w)
         b, x = within[:, 0], within[:, 1:]
     scale = np.linalg.norm(x * root, axis=0)
     keep = _independent(x * root, scale)

@@ -97,3 +97,37 @@ def test_exact_group_offsets_with_small_within_spread() -> None:
     x = np.arange(len(g)) % 4
     fit = ols(x, x + (g % 2) * 2**50, absorb=(g,))
     np.testing.assert_allclose(fit.coef, [1], atol=1e-12, rtol=0)
+
+
+def test_two_effects_keep_reversible_small_interaction() -> None:
+    g, t = divmod(np.arange(16), 4)
+    x = (g % 2) * (t % 2) * 2.0**-20
+    z = (g // 2) * (t // 2)
+    offset = 2**31 * (t % 2)
+    for shift in (offset, offset + 2**30 * (g % 2), -offset):
+        np.testing.assert_array_equal((x + shift) - shift, x)
+        fit = ols(x + z, np.c_[x + shift, z], absorb=(g, t), cluster=g, vcov="cluster")
+        assert fit.names == ("x0", "x1") and fit.k == 6
+        np.testing.assert_allclose(fit.coef, [1, 1], atol=1e-8, rtol=0)
+
+
+def test_two_effects_report_unresolvable_variation() -> None:
+    g, t = divmod(np.arange(16), 4)
+    x = (g % 2) * (t % 2) * 2.0**-20
+    z = (g // 2) * (t // 2)
+    fit = ols(x + z, np.c_[x + 2**35 * (t % 2), z], absorb=(g, t))
+    assert fit.names == ("x1",)
+    assert "precision" in fit.checks[0].text("en")
+    assert "точност" in fit.checks[0].text("ru")
+
+
+def test_mixed_scale_additive_column_and_local_interaction() -> None:
+    rng = np.random.default_rng(317)
+    g, t = divmod(rng.permutation(48), 6)
+    x = (g % 2) * (t % 2) * 2.0**-30
+    offset = np.where(t == 0, 2.0**42, 0.0)
+    additive = rng.normal(size=8)[g] * 2.0**24 + rng.normal(size=6)[t] * 0.1
+    w = rng.uniform(0.2, 2, len(g))
+    fit = ols(x, np.c_[additive, x + offset], weights=w, absorb=(g, t))
+    assert fit.names == ("x1",) and fit.k == 14
+    np.testing.assert_allclose(fit.coef, [1], atol=1e-10, rtol=0)
