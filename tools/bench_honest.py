@@ -14,5 +14,5 @@ if __name__ == "__main__":
         ("smoothness", (0, 0.01, 0.02, 0.03, 0.04)),
     ]:
         start = perf_counter()
-        result = lift.did.honest(effect, kind, m=grid)
+        result = lift.did.honest(effect, kind=kind, m=grid)
         print(kind, perf_counter() - start, result.breakdown)

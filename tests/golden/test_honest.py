@@ -36,3 +36,15 @@ def test_honest(golden: Callable[[str], Any]) -> None:
         if key.startswith("smooth"):
             row = path[path.event == 0].iloc[0]
             assert bounds[0, 1] - bounds[0, 0] <= row.high - row.low
+
+
+def test_honest_benchmark(capsys) -> None:
+    import runpy
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[2] / "tools" / "bench_honest.py"
+    runpy.run_path(str(script), run_name="__main__")
+    assert [line.split()[0] for line in capsys.readouterr().out.splitlines()] == [
+        "relative",
+        "smoothness",
+    ]
