@@ -194,3 +194,54 @@ def test_nanosecond_launch(assignment):
     assert int(a.cohort[0]) == t[1].value and a.cohort[1] == np.inf
     assert p.history().data.t.tolist() == [t[0], t[0]]
     assert not p.window(t[2], t[2]).arrays().launch.any()
+
+
+@pytest.mark.parametrize("last", [1, 0])
+def test_drop_preserves_exposure(last):
+    df = pd.DataFrame(
+        {
+            "i": [1] * 3 + [2] * 3,
+            "t": [1, 2, 3] * 2,
+            "y": [1, None, 3, 4, 5, 6],
+            "d": [0, 1, last, 0, 0, 0],
+        }
+    )
+    p = lift.Panel(
+        df.iloc[::-1],
+        "i",
+        "t",
+        "y",
+        treated="d",
+        on_bad_rows="drop",
+        cohort_meaning="includes_launch",
+    )
+    a = p.arrays()
+    if last:
+        np.testing.assert_equal(a.cohort, [2, np.inf])
+    else:
+        assert a.cohort is None
+    assert not a.launch.any()
+    assert p.history().data.t.tolist() == [1, 1]
+    with pytest.raises(lift.NotIdentified):
+        p.window(2, 3).history()
+
+
+@pytest.mark.parametrize("assignment", [{"cohort": "g"}, {"treated": "d"}])
+@pytest.mark.parametrize("dtype", ["int64", "UInt64"])
+def test_large_periods(assignment, dtype):
+    b = 2**60
+    df = frame()
+    df["t"] = pd.array([b, b + 1] * 2, dtype=dtype)
+    df["g"] = pd.array([b + 1] * 2 + [0, 0], dtype=dtype)
+    p = lift.Panel(df, "i", "t", "y", cohort_meaning="includes_launch", **assignment)
+    a = p.arrays()
+    np.testing.assert_equal(a.D, [[0, 1], [0, 0]])
+    np.testing.assert_equal(a.launch, [[False, True], [False, False]])
+    assert int(a.cohort[0]) == b + 1
+    assert p.history().data.t.tolist() == [b, b]
+
+
+def test_drop_removes_only_pre_period():
+    df = pd.DataFrame({"i": 1, "t": [1, 2], "y": [None, 3], "d": [0, 1]})
+    with pytest.raises(lift.NotIdentified):
+        lift.Panel(df, "i", "t", "y", treated="d", on_bad_rows="drop")

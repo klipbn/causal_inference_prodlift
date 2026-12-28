@@ -1,12 +1,13 @@
 """Shared normalization for immutable contract descriptions."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
 
 from .checks import Check
 from .errors import DataProblem
@@ -67,6 +68,7 @@ class Table:
         assignment: str | None = None,
         fixed: Iterable[str] = (),
         unique: list[str] | None = None,
+        before_drop: Callable[[pd.DataFrame, NDArray[np.bool_]], None] | None = None,
     ) -> pd.DataFrame:
         df = pandas_frame(self.data)
         if not df.columns.is_unique or df.empty or self.on_bad_rows not in ("raise", "drop"):
@@ -76,6 +78,8 @@ class Table:
                 raise invalid(key)
         if unique:
             check_unique(df, unique)
+            if before_drop is not None:
+                df = df.sort_values(unique)
         if assignment:
             groups = df.groupby(assignment, observed=True)
             for key in fixed:
@@ -98,9 +102,11 @@ class Table:
                 bad |= x <= 0
             if col == weight and (np.any(x <= 0) or not np.isfinite(x).all()):
                 raise invalid(col)
+        if bad.any() and (self.on_bad_rows != "drop" or bad.all()):
+            raise DataProblem(tr("data.bad", count=int(bad.sum()), field=sorted(required)))
+        if before_drop is not None:
+            before_drop(df, bad)
         if bad.any():
-            if self.on_bad_rows != "drop" or bad.all():
-                raise DataProblem(tr("data.bad", count=int(bad.sum()), field=sorted(required)))
             self._warn("data.drop", int(bad.sum()))
             df = df.loc[~bad].copy()
         return df

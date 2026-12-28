@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
 
 from ._panel import PanelArrays, dense, exposure, scale
 from ._tables import Table, invalid
@@ -52,9 +53,15 @@ class Panel(Table):
             [*self.covariates, self.treated],
             self.weight,
             unique=[self.unit, self.time],
+            before_drop=self._record_exposure,
         )
-        self._store(df, [self.unit, self.time])
-        df = self.data
+        self._store(df, [])
+        missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
+        if missing:
+            self._warn("data.holes", missing)
+
+    def _record_exposure(self, df: pd.DataFrame, bad: NDArray[np.bool_]) -> None:
+        # Missing outcomes must not move a launch or conceal a reversal.
         if self.cluster and df.groupby(self.unit, observed=True)[self.cluster].nunique().max() > 1:
             raise invalid(self.cluster)
         d, g = exposure(self, df)
@@ -69,11 +76,12 @@ class Panel(Table):
                 np.minimum.reduceat(g, starts), index=df[self.unit].iloc[starts], dtype=g.dtype
             )
             object.__setattr__(self, "_onsets", onsets)
+        # Identification requires a usable observation before treatment.
+        if bad.any():
+            df = df.loc[~bad]
+            d = d[~bad]
         if d.all() or (d[df[self.time] == df[self.time].min()].sum() == df[self.unit].nunique()):
             raise NotIdentified(tr("data.before"))
-        missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
-        if missing:
-            self._warn("data.holes", missing)
 
     def arrays(self) -> PanelArrays:
         """Return ratios weighted by denominator when supplied."""

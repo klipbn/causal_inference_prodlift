@@ -35,6 +35,9 @@ def scale(values: pd.Series) -> NDArray[Any]:
         return np.asarray(values.dt.as_unit("ns").astype("int64"))
     if isinstance(values.dtype, pd.PeriodDtype):
         return np.asarray(values.astype("int64"))
+    if pd.api.types.is_integer_dtype(values):
+        dtype = np.uint64 if pd.api.types.is_unsigned_integer_dtype(values) else np.int64
+        return np.asarray(values.to_numpy(dtype=dtype, na_value=0))
     try:
         return np.asarray(values, dtype=float)
     except (TypeError, ValueError) as exc:
@@ -43,7 +46,7 @@ def scale(values: pd.Series) -> NDArray[Any]:
 
 def with_infinity(values: NDArray[Any], never: NDArray[np.bool_]) -> NDArray[Any]:
     # Python integers can share an array with infinity without rounding nanoseconds.
-    if values.dtype.kind == "i":
+    if values.dtype.kind in "iu" and (values.max() >= 2**53 or values.min() <= -(2**53)):
         values = values.astype(object)
     return np.where(never, np.inf, values)
 
