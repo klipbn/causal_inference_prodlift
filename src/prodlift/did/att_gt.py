@@ -2,49 +2,30 @@
 
 import numpy as np
 import pandas as pd
-from numpy.typing import NDArray
 from scipy.stats import norm
 
-from ..core._panel import PanelArrays
 from ..core.contracts import Panel
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
-from ._cells import Float, cells, standard_error
+from ._cells import cells
+from .aggregate import intervals, summarize
 
 _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
-
-
-def simple(
-    a: PanelArrays, table: pd.DataFrame, phi: Float, clusters: NDArray[np.intp]
-) -> tuple[float, float]:
-    post = table[(table.event >= 0) & ~table.launch]
-    if post.empty:
-        raise NotIdentified(tr("did.support"))
-    mass = post.weight.sum()
-    value = float(post.weight @ post.att / mass)
-    f = np.zeros(len(a.Y))
-    assert a.cohort is not None
-    onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
-    for row in post.itertuples():
-        f += phi[:, row.Index] * row.weight
-        # Cohort shares are estimated on the same sample as the cells.
-        member = (onset == row.start) & np.isfinite(a.Y[:, row.j]) & np.isfinite(a.Y[:, row.k])
-        f[member] += len(f) * a.weights[member, row.j] * (row.att - value)
-    return value, float(standard_error(f / mass, clusters))
 
 
 @method(
     id="did.att_gt",
     needs=Panel,
-    tier="validated",
+    tier="certified",
     estimands=("ATT",),
     designs=("staged",),
     assumptions=_ASSUMPTIONS,
-    references=("arXiv:1803.09015",),
+    references=("arXiv:1803.09015", "arXiv:2612.31780"),
     golden=(
         "did_mpdta.r_did_attgt",
+        "did_mpdta.r_did_aggte",
         "did_mpdta.cs_never_dr_lpop",
         "did_mpdta.cs_never_ipw_lpop",
         "did_castle.cohort_first_post_year.cs_never_dr",
@@ -70,7 +51,13 @@ def att_gt(
     Compare changes since baseline with untreated controls (arXiv:1803.09015).
     No response is allowed before the specified anticipation window.
     DR combines control regression and odds weighting. The simple
-    summary weights post-launch cells by treated mass.
+    summary weights post-launch cells by treated mass. Group summaries
+    weight cohorts by mean mass. Calendar and event summaries average
+    post-treatment dates or horizons equally. Influence columns follow
+    the selected table (group_time for simple). Event covariance uses
+    the same row order. Uniform bands use Gaussian cluster multipliers.
+    balance_horizon=H retains cohorts observed throughout 0..H and
+    common leads. Changing cohorts can mimic dynamics (arXiv:2612.31780).
 
     Examples
     --------
@@ -79,30 +66,18 @@ def att_gt(
     >>> att_gt(Panel(df,"i","t","y",cohort="g")).absolute.value
     2.0
     """
-    if (
-        control not in ("never", "not_yet")
-        or method not in ("reg", "ipw", "dr")
-        or base not in ("varying", "universal")
-        or not isinstance(anticipation, int)
-        or anticipation < 0
-        or not 0 < level < 1
-        or (aggregate, bands, balance_horizon) != ("simple", "pointwise", None)
-    ):
-        raise DataProblem(tr("did.options"))
+    _validate(control, method, base, anticipation, level, aggregate, bands, balance_horizon)
     a = panel.arrays()
     table, phi = cells(panel, a, control, method, base, anticipation)
-    return _result(panel, a, table, phi, level)
-
-
-def _result(panel: Panel, a: PanelArrays, table: pd.DataFrame, phi: Float, level: float) -> Effect:
     clusters, labels = pd.factorize(a.clusters)
     if len(labels) < 2:
         raise NotIdentified(tr("did.support"))
-    table["se"] = standard_error(phi, clusters)
+    rng = np.random.default_rng(seed) if bands == "uniform" else None
+    intervals(table, phi, clusters, level, rng if aggregate == "simple" else None)
+    summary = summarize(a, table, phi, clusters, aggregate, balance_horizon, level, rng)
+    value, se = summary.value, summary.se
+    checks = (*panel.issues(), *summary.checks)
     q = norm.ppf((1 + level) / 2)
-    table["low"] = table.att - q * table.se
-    table["high"] = table.att + q * table.se
-    value, se = simple(a, table, phi, clusters)
     return Effect(
         "did.att_gt",
         panel.outcome,
@@ -119,10 +94,40 @@ def _result(panel: Panel, a: PanelArrays, table: pd.DataFrame, phi: Float, level
             "clusters": len(labels),
             "rows": len(panel.data),
         },
-        checks=panel.issues(),
-        claim=decide_claim("did.att_gt", "staged", panel.issues()),
+        observed=value + summary.base,
+        counterfactual=summary.base,
+        relative=summary.ratio,
+        checks=checks,
+        claim=decide_claim("did.att_gt", "staged", checks),
         assumptions=_ASSUMPTIONS,
-        tables={"group_time": table.drop(columns=["j", "k", "start"])},
-        influence=phi,
-        meta={"fingerprint": panel.fingerprint()},
+        tables=summary.tables,
+        influence=summary.influence,
+        meta={"base": base, "anticipation": anticipation, "fingerprint": panel.fingerprint()},
     )
+
+
+def _validate(
+    control: str,
+    method: str,
+    base: str,
+    anticipation: int,
+    level: float,
+    aggregate: str,
+    bands: str,
+    balance_horizon: int | None,
+) -> None:
+    if (
+        control not in ("never", "not_yet")
+        or method not in ("reg", "ipw", "dr")
+        or base not in ("varying", "universal")
+        or not isinstance(anticipation, int)
+        or anticipation < 0
+        or not 0 < level < 1
+        or aggregate not in ("simple", "group", "event", "calendar")
+        or bands not in ("pointwise", "uniform")
+        or (
+            balance_horizon is not None
+            and (aggregate != "event" or type(balance_horizon) is not int or balance_horizon < 0)
+        )
+    ):
+        raise DataProblem(tr("did.options"))

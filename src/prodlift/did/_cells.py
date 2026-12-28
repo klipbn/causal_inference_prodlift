@@ -141,12 +141,12 @@ def cells(
     return table, np.stack(columns, axis=1)
 
 
-def standard_error(f: Float, clusters: NDArray[np.intp]) -> Float:
-    """Sum influences inside clusters before squaring."""
+def cluster_sums(f: Float, clusters: NDArray[np.intp]) -> Float:
+    """Normalize unit influences and sum within independent clusters."""
     count = int(np.max(clusters)) + 1
     if count < len(f):
         sums = np.zeros((count, *f.shape[1:]))
         np.add.at(sums, clusters, f)
     else:
         sums = f
-    return np.asarray(np.sqrt(np.einsum("i...,i...->...", sums, sums)) / len(f), dtype=float)
+    return sums / len(f)
