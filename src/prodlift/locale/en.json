@@ -62,5 +62,10 @@
   "did.horizons": "Use nonnegative integers for horizon and placebo.",
   "did.no_placebo": "Some placebos lack support. Add earlier periods or stable controls.",
   "did.common": "Use a common launch without reversals for dose comparisons.",
-  "did.dose": "At launch supply finite positive doses for treated units and zero for controls."
+  "did.dose": "At launch supply finite positive doses for treated units and zero for controls.",
+  "method.did.bacon": "Goodman-Bacon decomposition",
+  "method.did.pretrend_power": "Power of the joint pre-trend test",
+  "did.bacon.panel": "Use a balanced panel with stable weights and a baseline before adoption.",
+  "did.power.input": "Recompute with aggregate=\"event\", base=\"universal\" and independent lead contrasts. Choose power above the test size and below one.",
+  "did.power": "Wald {statistic:.3g}, cutoff {threshold:.3g}. At {target:.1%} power, slope {slope:.3g} implies mean bias {bias:.3g}. Power for half the effect is {power:.1%}."
 }
