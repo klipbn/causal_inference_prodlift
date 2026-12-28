@@ -12,9 +12,9 @@ import pytest
 
 import prodlift as lift
 
-_VALUES = json.loads((Path(__file__).parents[2] / "research/golden/golden.json").read_text())[
-    "values"
-]
+_VALUES = json.loads(
+    (Path(__file__).parents[2] / "research/golden/golden.json").read_text(encoding="utf-8")
+)["values"]
 
 
 def golden(path: str) -> Any:

@@ -76,7 +76,7 @@ def test_layers() -> None:
     errors = [
         err
         for path in ROOT.rglob("*.py")
-        for err in violations(path.read_text(), path.relative_to(ROOT))
+        for err in violations(path.read_text(encoding="utf-8"), path.relative_to(ROOT))
     ]
     assert not errors, errors
 

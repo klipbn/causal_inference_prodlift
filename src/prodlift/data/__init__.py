@@ -18,7 +18,7 @@ from ..core.i18n import tr
 
 __all__ = ["available", "load"]
 _SOURCES: dict[str, dict[str, Any]] = json.loads(
-    Path(__file__).with_name("sources.json").read_text()
+    Path(__file__).with_name("sources.json").read_text(encoding="utf-8")
 )
 
 

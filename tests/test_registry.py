@@ -16,7 +16,7 @@ from prodlift.core import registry
 from prodlift.core.i18n import messages
 
 ROOT = Path(__file__).resolve().parents[1]
-GOLDEN = json.loads((ROOT / "research/golden/golden.json").read_text())["values"]
+GOLDEN = json.loads((ROOT / "research/golden/golden.json").read_text(encoding="utf-8"))["values"]
 
 
 def check_coverage(path: str) -> None:
@@ -27,7 +27,7 @@ def check_coverage(path: str) -> None:
     assert file.is_relative_to(base) and file.is_file()
     assert name.startswith("test_") and any(
         isinstance(node, ast.FunctionDef) and node.name == name
-        for node in ast.parse(file.read_text()).body
+        for node in ast.parse(file.read_text(encoding="utf-8")).body
     )
 
 
@@ -155,16 +155,21 @@ def test_discovery(tmp_path, monkeypatch):
     for name in ("_specs", "_functions"):
         monkeypatch.setattr(registry, name, getattr(registry, name).copy())
     monkeypatch.setattr(lift, "__path__", [str(tmp_path), *lift.__path__])
-    (tmp_path / "tutorial.py").write_text("""
+    (tmp_path / "tutorial.py").write_text(
+        """
 from prodlift.core.registry import method
 @method(id="tutorial.check",needs=list,kind="diagnostic")
 def check(a,b,/): return a+b
 @method(id="tutorial.model",needs=list,kind="model")
 def model(*, x): return x
 def unregistered(): pass
-""")
+""",
+        encoding="utf-8",
+    )
     try:
-        (tmp_path / "unused.py").write_text("raise AssertionError('unrelated module loaded')")
+        (tmp_path / "unused.py").write_text(
+            "raise AssertionError('unrelated module loaded')", encoding="utf-8"
+        )
         registry._discover(tmp_path)
         assert not any(s.id.startswith("tutorial.") for s in registry.candidates())
         assert lift.methods("tutorial").id.tolist() == ["tutorial.check", "tutorial.model"]
