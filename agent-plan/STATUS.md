@@ -26,5 +26,5 @@
 ✅ T2.3 — Логит. uv run --locked --group reference pytest -q tests/coverage/test_logit_wald.py tests/golden/test_logit_reference.py tests/properties/test_logit_weights.py — 21 passed, make check.
 ✅ T2.4 — Веса на симплексе. uv run --locked --group reference pytest -q tests/golden/test_simplex_prop99.py tests/properties/test_simplex.py tests/stats/test_simplex.py — 9 passed, make check.
 ✅ T2.6 — Отношения и множественность. uv run --locked --group reference pytest -q tests/coverage/test_multiplicity_delta.py tests/golden/test_fieller.py tests/properties/test_ratios.py — 35 passed, make check.
-▶ T2.7 — Кросс-фиттинг и последовательный вывод. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T2.7 — Кросс-фиттинг и последовательный вывод. uv run --locked --group reference pytest -q tests/coverage/test_peeking.py tests/golden/test_cs_width.py tests/properties/test_memory_model.py — 34 passed, make check.
 ▶ T2.8 — Фильтр Калмана. Тесты приёмки → реализация → независимая проверка → make check после rebase.
