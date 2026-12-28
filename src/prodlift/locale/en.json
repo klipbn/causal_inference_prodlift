@@ -1,5 +1,13 @@
 {
   "method.synth.sc": "Synthetic control",
+  "sc.placebo": "Spatial placebo. Minimum p-value {statistic:.5g}",
+  "sc.placebo_time": "Time placebo. Minimum p-value {statistic:.5g}",
+  "sc.conformal": "Cyclic conformal test. Minimum p-value {statistic:.5g}",
+  "sc.ttest": "Cross-fitted t-test. Minimum p-value {statistic:.5g}",
+  "sc.time_split": "Time split with affine gap and AR(1) bound {bound}. Minimum p-value {statistic:.5g}",
+  "sc.coarse": "A result with p < 0.05 is impossible.",
+  "sc.short": "Extend the pre-period or shorten the post-period for this inference method.",
+  "sc.empty": "No accepted constant shift on the grid. Check for changing effects.",
   "sc.balance": "Supply a balanced panel with finite outcomes for every unit and period.",
   "sc.design": "Supply one permanently treated unit, untreated donors and pre and full post periods.",
   "sc.support": "The treated unit lies in the donor convex hull.",

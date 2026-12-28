@@ -6,28 +6,20 @@ from numpy.typing import ArrayLike
 
 from ..core.checks import Check
 from ..core.contracts import Panel
-from ..core.effect import Effect, Interval, decide_claim
+from ..core.effect import Effect, decide_claim
 from ..core.errors import invalid_field
 from ..core.registry import method
-from ._fit import Fit, prepare
+from ._fit import prepare
+from ._inference import Result, infer
 
 _ASSUMPTIONS = ("sc.support", "sc.stability")
 
 
-def _placebos(f: Fit) -> tuple[pd.DataFrame, float | None]:
-    ids = f.arrays.units[np.r_[f.target, f.donors]]
-    ratios = [f.ratio()]
-    if len(f.donors) > 1:
-        ratios.extend(f.placebo(j).ratio() for j in range(len(f.donors)))
-    table = pd.DataFrame({"unit": ids[: len(ratios)], "rmspe_ratio": ratios})
-    if len(ratios) == 1:
-        return table, None
-    return table, float(np.mean(np.asarray(ratios) >= ratios[0] - 1e-9))
-
-
-def _effect(panel: Panel, f: Fit, hull: bool, level: float) -> Effect:
+def _effect(
+    panel: Panel, result: Result, hull: bool, level: float, mode: str, bound: float
+) -> Effect:
+    f = result.model
     a, i = f.arrays, f.target
-    placebo, p = _placebos(f)
     path = pd.DataFrame(
         {
             "time": panel.data[panel.time].drop_duplicates().sort_values().to_numpy(),
@@ -40,24 +32,36 @@ def _effect(panel: Panel, f: Fit, hull: bool, level: float) -> Effect:
         }
     )
     weights = pd.DataFrame({"unit": a.units[f.donors], "weight": f.weights})
-    checks = (
+    checks: tuple[Check, ...] = (
         Check("sc.hull", "pass" if hull else "warn", params={"inside": int(hull)}),
         Check("sc.pre_rmspe", "pass", statistic=f.rmspe(f.pre)),
         Check("sc.effective_donors", "pass", statistic=float(1 / (f.weights @ f.weights))),
         Check("sc.max_weight", "pass", statistic=float(np.max(f.weights))),
     )
     meta = {c.id.split(".")[1]: c.statistic for c in checks[1:]}
-    meta.update(in_hull=hull, min_p_value=1 / len(placebo) if p is not None else None)
+    meta.update(in_hull=hull, min_p_value=result.minimum)
+    if result.minimum is not None:
+        checks += (
+            Check(
+                "sc." + mode,
+                "pass",
+                statistic=result.minimum,
+                params={"summary": True, "bound": bound},
+            ),
+        )
+        if result.minimum >= 0.05:
+            checks += (Check("sc.coarse", "warn", params={"summary": True}),)
     return Effect(
         "synth.sc",
         panel.outcome,
         "ATT",
-        Interval(f.mean(f.gap, f.post), np.nan, np.nan),
+        result.interval,
+        se=result.se,
         observed=f.mean(a.Y[i], f.post),
         counterfactual=f.mean(f.counterfactual, f.post),
         level=level,
-        p_value=p,
-        inference="placebo" if p is not None else "none",
+        p_value=result.p,
+        inference=mode if result.p is not None else "none",
         claim=decide_claim("synth.sc", "single_event", checks),
         checks=checks,
         assumptions=_ASSUMPTIONS,
@@ -67,7 +71,7 @@ def _effect(panel: Panel, f: Fit, hull: bool, level: float) -> Effect:
             "pre": int(f.pre.sum()),
             "post": int(f.post.sum()),
         },
-        tables={"weights": weights, "path": path, "placebo": placebo},
+        tables={"weights": weights, "path": path, **result.tables},
         meta=meta,
     )
 
@@ -78,10 +82,24 @@ def _effect(panel: Panel, f: Fit, hull: bool, level: float) -> Effect:
     estimands=("ATT",),
     designs=("single_event",),
     assumptions=_ASSUMPTIONS,
-    references=("doi:10.1198/jasa.2009.ap08746", "doi:10.1257/jel.20191450"),
-    tier="experimental",
-    coverage=("test_sc_placebo.py::test_sc_null",),
-    golden=("synth.sc_outcomes_only", "synth.basque_outcomes_only", "synth.placebo_in_space"),
+    references=(
+        "doi:10.1198/jasa.2009.ap08746",
+        "doi:10.1257/jel.20191450",
+        "arXiv:1712.09089",
+        "arXiv:1812.10820",
+        "arXiv:2610.32383",
+    ),
+    tier="certified",
+    coverage=(
+        "test_sc_placebo.py::test_sc_null",
+        "test_synth_inference.py::test_split_ar",
+    ),
+    golden=(
+        "synth.sc_outcomes_only",
+        "synth.basque_outcomes_only",
+        "synth.placebo_in_space",
+        "synth.conformal_moving_block",
+    ),
 )
 def sc(
     panel: Panel,
@@ -90,6 +108,7 @@ def sc(
     predictors: ArrayLike | pd.DataFrame | None = None,
     v: ArrayLike | None = None,
     inference: str = "placebo",
+    ar_bound: float = 0.7,
     level: float = 0.95,
     seed: int = 0,
 ) -> Effect:
@@ -102,13 +121,24 @@ def sc(
     Only use pre-treatment information. Exhaustive spatial placebos give a
     rank p-value with at least two donors and no confidence bounds.
 
+    With uniform target weights and outcome matching, placebo_time ranks
+    absolute mean gaps from expanding histories under exchangeable launch dates.
+    Conformal inversion assumes constant effects and cyclically invariant
+    errors and reports the hull of accepted grid points with refined edges.
+    The ttest uses three cross-fitted blocks under weak dependence.
+    Time_split trains on the first half and extrapolates an affine gap
+    from the second. It assumes conditionally Gaussian errors independent
+    of training, with AR(1) persistence bounded by ar_bound (0 for iid).
+    Positive bounds give conservative intervals. For corrected estimates
+    the path includes the fitted bias correction.
+
     Examples
     --------
     >>> df = pd.DataFrame(dict(i=[1,1,2,2], t=[1,2]*2, y=[1,3,1,1], g=[2,2,0,0]))
     >>> sc(Panel(df, "i", "t", "y", cohort="g")).absolute.value
     2.0
     """
-    if not 0 < level < 1 or inference != "placebo":
+    if not 0 < level < 1:
         raise invalid_field("level / inference")
     f, hull = prepare(panel, match, predictors, v)
-    return _effect(panel, f, hull, level)
+    return _effect(panel, infer(f, inference, level, ar_bound), hull, level, inference, ar_bound)
