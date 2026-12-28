@@ -79,3 +79,17 @@ def test_short_its_control() -> None:
         warnings += check.status == "warn"
     print("short ITS", runs, warnings)
     assert warnings <= 0.1 * runs
+
+
+def test_short_structural_control() -> None:
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(42)
+    warnings = 0
+    for _ in range(runs):
+        x, y = rng.normal(size=(2, 31)).cumsum(axis=1) + 100
+        frame = pd.DataFrame({"t": range(31), "x": x, "y": y})
+        effect = series.structural(Series(frame, "t", "y", 19, ("x",)))
+        (check,) = [c for c in effect.checks if c.params.get("control") == "x"]
+        warnings += check.status == "warn"
+    print("short structural", runs, warnings)
+    assert warnings <= 0.1 * runs

@@ -12,10 +12,17 @@ from prodlift.core.errors import invalid_data
 from prodlift.core.registry import lookup
 
 
-def estimate(s: Series, run: Callable[..., Effect]) -> Effect:
+def estimate(
+    s: Series,
+    run: Callable[..., Effect],
+    *,
+    diagnostic: Callable[[np.ndarray, int], tuple[float, bool]] | None = None,
+) -> Effect:
     n = int((s.data[s.time] < s.start).sum())
     if n >= len(s.data) or s.outcome in s.controls:
         raise invalid_data("start, controls")
+
+    usable = [c for c in s.controls if s.data[c].iloc[:n].nunique() > 1]
 
     def one(name: str) -> Effect:
         # A shifted sibling must not contaminate the control's forecast.
@@ -25,17 +32,21 @@ def estimate(s: Series, run: Callable[..., Effect]) -> Effect:
     e = one(s.outcome)
     checks = []
     for c in s.controls:
-        test = one(c)
-        warn = test.absolute.low > 0 or test.absolute.high < 0
+        if diagnostic:
+            statistic, warn = diagnostic(s.data[c].to_numpy(float), n)
+        else:
+            test = one(c)
+            statistic = test.absolute.value
+            warn = test.absolute.low > 0 or test.absolute.high < 0
         checks.append(
             Check(
                 "series.shift" if warn else "series.stable",
                 "warn" if warn else "pass",
-                statistic=test.absolute.value,
+                statistic=statistic,
                 params={"control": c},
             )
         )
-    if checks and all(c.status == "pass" for c in checks) and e.method != "series.its":
+    if usable and all(c.status == "pass" for c in checks) and e.method != "series.its":
         checks.append(Check("untreated_controls", "pass"))
     return e.with_checks(*s.issues(), *checks)
 

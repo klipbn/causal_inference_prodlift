@@ -53,3 +53,27 @@ def test_constant_its_control(shift: int, status: str) -> None:
     (check,) = [c for c in effect.checks if c.params.get("control") == "x"]
     assert check.status == status
     assert check.statistic == pytest.approx(shift)
+
+
+@pytest.mark.parametrize("level", ["local", "trend", "fixed"])
+@pytest.mark.parametrize(("shift", "status"), [(0, "pass"), (10, "warn")])
+def test_constant_structural_control(level: str, shift: int, status: str) -> None:
+    t = np.arange(230)
+    frame = pd.DataFrame({"t": t, "x": 100 + shift * (t >= 220), "y": np.sin(t)})
+    effect = series.structural(Series(frame, "t", "y", 220, ("x",)), level)
+    (check,) = [c for c in effect.checks if c.params.get("control") == "x"]
+    assert check.status == status
+    assert check.statistic == pytest.approx(shift)
+    assert effect.claim == "forecast"
+
+
+def test_walk_interval_joint_student_prediction() -> None:
+    from scipy.stats import t
+
+    from prodlift.series.structural import _walk_interval
+
+    y = np.array([2.0, 4.0, 3.0, 5.0, 6.0, 4.0, 3.0, 1.0])
+    horizons = np.arange(1, 5)
+    covariance = np.minimum.outer(horizons, horizons) * (4 + 1 + 4) / 3
+    radius = t.ppf(0.975, 3) * np.sqrt(covariance.mean())
+    np.testing.assert_allclose(_walk_interval(y, 4), [5 - radius, 5 + radius])
