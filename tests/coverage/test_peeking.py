@@ -1,6 +1,7 @@
 import os
 
 import numpy as np
+import pytest
 
 from prodlift.stats.sequential import confidence_sequence
 
@@ -23,7 +24,8 @@ def test_peeking():
     assert hits / runs <= 0.05
 
 
-def test_rare_bernoulli():
+@pytest.mark.parametrize("offset,scale", [(0, 1), (2, 1), (2, 3)])
+def test_rare_bernoulli(offset, scale):
     runs = int(os.environ.get("PRODLIFT_RUNS", "300"))
     rng = np.random.default_rng(1)
     hits = 0
@@ -34,8 +36,15 @@ def test_rare_bernoulli():
             size = n * 100
             m = count / size
             sd = np.sqrt(m * (1 - m) * size / (size - 1))
-            lo, hi = confidence_sequence(m, sd, size, alpha=0.05, planned_n=5000)
-            missed |= lo > 0.01 or hi < 0.01
+            lo, hi = confidence_sequence(
+                offset + scale * m,
+                scale * sd,
+                size,
+                alpha=0.05,
+                planned_n=5000,
+                binary_bounds=(offset, offset + scale),
+            )
+            missed |= not lo <= offset + scale * 0.01 <= hi
         hits += missed
     print(hits, runs)
     assert hits / runs <= 0.05
