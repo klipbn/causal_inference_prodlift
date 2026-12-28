@@ -59,4 +59,4 @@
 ✅ T3.7 — Диагностика. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_did_diagnostics_coverage.py tests/golden/test_did_diagnostics.py tests/properties/test_did_diagnostics.py — 7 passed, make check.
 ✅ T3.5 — Регрессионные формы. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_regression_coverage.py tests/golden/test_did_regression.py tests/properties/test_did_regression.py — 8 passed, make check.
 ✅ T3.8 — Honest DiD. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_honest_coverage.py tests/golden/test_honest.py tests/properties/test_honest_properties.py — 5 passed, make check.
-▶ T3.9 — Покрытие, скорость, тексты. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T3.9 — Покрытие, скорость, тексты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_did.py tests/coverage/test_did_simple_coverage.py tests/coverage/test_did_switchers.py — 31 passed, make check.
