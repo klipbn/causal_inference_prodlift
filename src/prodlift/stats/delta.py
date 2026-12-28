@@ -67,30 +67,7 @@ def ratio(num: float, den: float, cov: ArrayLike) -> tuple[float, float]:
     v = _covariance(num, den, cov)
     if den == 0:
         raise DataProblem(stats_message("denominator"))
-    value = float(num) / float(den)
-    # Factor the covariance into shared and independent components. Taking
-    # their norm avoids squaring a finite SE outside the variance range.
-    sx, sy = math.sqrt(v[0, 0]), math.sqrt(v[1, 1])
-    rho = float(v[0, 1]) / (sx * sy) if sx and sy else 0.0
-    if 1 - abs(rho) <= math.sqrt(math.ulp(1.0)):
-        return value, _exact_se(num, den, v)
-    # Keep both gradient terms on a common binary scale until after the
-    # norm. Even num / den can underflow while its SE is representable.
-    n, en = math.frexp(num)
-    d, ed = math.frexp(den)
-    y, ey = math.frexp(sy)
-    weight, ew = math.frexp(n / d * y)
-    ew += en + ey - ed
-    ex = math.frexp(sx)[1]
-    scale = max(ex, ew) if sx and weight else (ex if sx else ew)
-    shared = math.ldexp(sx, -scale)
-    weighted = math.ldexp(weight, ew - scale)
-    residual = math.sqrt((1 - rho) * (1 + rho))
-    norm = math.hypot(shared - rho * weighted, residual * weighted)
-    try:
-        return value, math.ldexp(norm / abs(d), scale - ed)
-    except OverflowError:
-        return value, math.inf
+    return float(num) / float(den), _exact_se(num, den, v)
 
 
 def relative(

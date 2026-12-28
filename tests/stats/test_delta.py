@@ -50,3 +50,9 @@ def test_ratio_nearly_singular_covariance(sign: int, den: float) -> None:
     c = math.nextafter(3.0, 0.0)
     _, se = ratio(sign * den, den, [[3, sign * c], [sign * c, 3]])
     assert se == pytest.approx(math.sqrt(2 * (3 - c)) / den, rel=1e-14, abs=0)
+
+
+def test_subnormal_covariance() -> None:
+    s = 2.0**-537
+    k = s * s
+    assert ratio(s, s, [[k, k], [k, 3 * k]]) == pytest.approx((1, math.sqrt(2)), rel=1e-14)
