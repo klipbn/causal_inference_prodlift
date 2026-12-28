@@ -1,0 +1,73 @@
+from copy import deepcopy
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from prodlift.core.contracts import Series
+from prodlift.core.effect import Effect
+from prodlift.core.errors import invalid_data
+from prodlift.core.registry import method
+
+from ._common import estimate, result
+
+
+@method(
+    id="series.counterfactual",
+    tier="validated",
+    needs=Series,
+    estimands=("ATT",),
+    designs=("single_event",),
+    assumptions=("series.exchangeable",),
+    references=("https://otexts.com/fpp3/tscv.html",),
+    coverage=("test_series_coverage.py::test_series_null",),
+)
+def counterfactual(series: Series, model: Any, windows: int = 20) -> Effect:
+    """Subtract mean rolling-origin forecast error from the observed gap.
+
+    Fit a fresh model on controls (time index if absent) at each origin.
+    Student prediction limits assume independent normal horizon-average
+    errors of stable mean and variance across non-overlapping test windows.
+
+    Examples
+    --------
+    >>> from prodlift.stats.linear import Ridge
+    >>> s=Series(pd.DataFrame(dict(t=range(20),y=np.arange(20.)**2)),"t","y",18)
+    >>> counterfactual(s,Ridge()).claim.value
+    'forecast'
+    """
+
+    def run(y: np.ndarray, x: np.ndarray, n: int) -> Effect:
+        h = len(y) - n
+        if not isinstance(windows, int) or windows < 2 or n < 2 * h + 2:
+            raise invalid_data("windows, start")
+        if not x.shape[1]:
+            x = np.arange(len(y), dtype=float)[:, None]
+
+        def forecast(i: int) -> np.ndarray:
+            fitted = deepcopy(model)
+            fitted.fit(x[:i].copy(), y[:i].copy())
+            pred = np.asarray(fitted.predict(x[i : i + h].copy()), float).reshape(-1)
+            if len(pred) != h or not np.isfinite(pred).all():
+                raise invalid_data("model.predict")
+            return pred
+
+        k = min(windows, (n - 2) // h)
+        origins = list(range(n - k * h, n, h))
+        errors = np.array([(y[i : i + h] - forecast(i)).mean() for i in origins])
+        bias = float(errors.mean())
+        se = float(errors.std(ddof=1) * np.sqrt(1 + 1 / k))
+        table = pd.DataFrame({"origin": origins, "error": errors})
+        return result(
+            series,
+            "counterfactual",
+            y,
+            forecast(n) + bias,
+            se,
+            "placebo-t",
+            k - 1,
+            {"placebo": table},
+            bias=bias,
+        )
+
+    return estimate(series, run)

@@ -1,0 +1,43 @@
+import os
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from prodlift import Series, series
+
+
+class Baseline:
+    def fit(self, x, y):
+        self.mean = 0.95 * y.mean()
+
+    def predict(self, x):
+        return np.full(len(x), self.mean)
+
+
+@pytest.mark.parametrize("name", ["its", "structural", "counterfactual"])
+def test_series_null(name):
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(42)
+    estimates = []
+    for _ in range(runs):
+        h = 200 if name == "its" else 10
+        x, y = rng.normal(size=(2, 500 + h))
+        if name == "structural":
+            x = x.cumsum()
+            y = y.cumsum() + 0.5 * x
+        s = Series(
+            pd.DataFrame({"t": range(len(x)), "x": x + 100, "y": y + 100}), "t", "y", 500, ("x",)
+        )
+        estimates.append(
+            getattr(series, name)(s, *([Baseline()] if name == "counterfactual" else []))
+        )
+    coverage = np.mean([e.absolute.low <= 0 <= e.absolute.high for e in estimates])
+    size = np.mean([e.p_value < 0.05 for e in estimates])
+    bias = abs(np.mean([e.absolute.value for e in estimates])) / np.mean([e.se for e in estimates])
+    warnings = np.mean([any(c.status == "warn" for c in e.checks) for e in estimates])
+    print(name, runs, coverage, size, bias, warnings)
+    low, high, limit, cap = (
+        (0.935, 0.965, 0.1, 0.065) if runs >= 2000 else (0.91, 0.985, 0.2, 0.085)
+    )
+    assert low <= coverage <= high and size <= cap and bias <= limit and warnings <= 0.1

@@ -36,6 +36,19 @@ class StateSpaceFit:
     _obs: _Array
     _beta: _Array
 
+    def mean_se(self, h: int) -> float:
+        """Conditional SE of the forecast average, including cross-horizon covariance."""
+        if not isinstance(h, (int, np.integer)) or h < 1:
+            raise invalid_data("h")
+        loading = self._obs.copy()
+        variance = h * self.params["sigma2.irregular"]
+        # Each innovation contributes to all subsequent observations.
+        for _ in range(h - 1):
+            variance += float(loading @ self._noise @ loading)
+            loading = self._obs + loading @ self._transition
+        variance += float(loading @ self._cov @ loading)
+        return float(np.sqrt(max(variance, 0))) / h
+
     def forecast(self, h: int, X: ArrayLike | None = None) -> tuple[_Array, _Array]:
         """Return observation means and standard errors conditional on fitted parameters."""
         if not isinstance(h, (int, np.integer)) or h < 1:
@@ -163,7 +176,7 @@ def fit(
         Equally spaced observations. NaN skips the measurement update.
     X : array-like, optional
         Fixed finite predictors without an intercept.
-    level : {"local", "trend"}
+    level : {"local", "trend", "fixed"}
         Include a stochastic slope with "trend".
     season : int, optional
         Period of the seasonal component, at least two.
@@ -174,7 +187,7 @@ def fit(
     [4.0, 4.0]
     """
     values = np.asarray(y, dtype=float)
-    if values.ndim != 1 or np.isinf(values).any() or level not in ("local", "trend"):
+    if values.ndim != 1 or np.isinf(values).any() or level not in ("local", "trend", "fixed"):
         raise invalid_data("y, level")
     if season is not None and (not isinstance(season, (int, np.integer)) or season < 2):
         raise invalid_data("season")
@@ -197,8 +210,11 @@ def fit(
         z[base] = 1
         indices.append(base)
         names.append("sigma2.seasonal")
+    if level == "fixed" and season:
+        indices.remove(0)
+        names.remove("sigma2.level")
     model = _Model(t, z, np.column_stack((values, x)), indices)
-    v = model.estimate()
+    v = np.array([1.0, 0.0]) if level == "fixed" and not season else model.estimate()
     loss, scale, beta = model.profile(v)
     _, _, a, p = model.filter(v)
     params = {k: float(s) for k, s in zip(names, v * scale, strict=True)}

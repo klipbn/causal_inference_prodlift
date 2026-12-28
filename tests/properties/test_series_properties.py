@@ -1,0 +1,45 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from prodlift import Series, series
+
+
+class Biased:
+    def fit(self, x, y):
+        self.mean = 0.95 * y.mean()
+
+    def predict(self, x):
+        return np.full(len(x), self.mean)
+
+
+def test_bias():
+    s = Series(
+        pd.DataFrame({"t": range(230), "y": np.repeat([100.0, 107.0], [220, 10])}), "t", "y", 220
+    )
+    e = series.counterfactual(s, Biased())
+    assert e.absolute.value == pytest.approx(7)
+    assert e.meta["bias"] == pytest.approx(5)
+    assert e.claim == "forecast"
+
+
+@pytest.mark.parametrize(
+    "fn", [series.its, series.structural, lambda s: series.counterfactual(s, Biased())]
+)
+def test_shift(fn):
+    t = np.arange(550)
+    x, y = np.random.default_rng(17).normal(100, 0.3, (2, len(t)))
+    x[t >= 530] *= 1.1
+    s = Series(pd.DataFrame({"t": t, "x": x, "y": y}), "t", "y", 530, ("x",))
+    e = fn(s)
+    assert e.claim == "forecast"
+    assert any(c.status == "warn" and c.params.get("control") == "x" for c in e.checks)
+
+
+def test_fixed_mean_and_joint_variance():
+    y = np.arange(12.0)
+    s = Series(pd.DataFrame({"t": range(12), "y": y}), "t", "y", 8)
+    e = series.structural(s, "fixed")
+    assert e.counterfactual == pytest.approx(y[:8].mean())
+    assert e.se**2 == pytest.approx(y[:8].var(ddof=1) * (1 / 8 + 1 / 4))
+    assert series.its(s).absolute.value == pytest.approx(0, abs=1e-10)

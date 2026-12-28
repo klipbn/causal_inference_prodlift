@@ -87,5 +87,14 @@
   "method.did.pretrend_power": "Power of the joint pre-trend test",
   "did.bacon.panel": "Use a balanced panel with stable weights and a baseline before adoption.",
   "did.power.input": "Recompute with aggregate=\"event\", base=\"universal\" and independent lead contrasts. Choose power above the test size and below one.",
-  "did.power": "Wald {statistic:.3g}, cutoff {threshold:.3g}. At {target:.1%} power, slope {slope:.3g} implies mean bias {bias:.3g}. Power for half the effect is {power:.1%}."
+  "did.power": "Wald {statistic:.3g}, cutoff {threshold:.3g}. At {target:.1%} power, slope {slope:.3g} implies mean bias {bias:.3g}. Power for half the effect is {power:.1%}.",
+  "method.series.its": "Interrupted time series",
+  "method.series.structural": "Structural forecast",
+  "method.series.counterfactual": "Bias-corrected forecast",
+  "series.trend": "The pre-event linear trend would continue.",
+  "series.exogenous": "Predictors are unaffected by the intervention.",
+  "series.exchangeable": "Historical and future forecast errors are exchangeable.",
+  "series.shift": "Control {control} shifted at launch. Check its exposure.",
+  "series.stable": "No shift detected in {control}.",
+  "untreated_controls": "No control shift detected. Verify exposure independently."
 }
