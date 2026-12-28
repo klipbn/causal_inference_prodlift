@@ -1,5 +1,19 @@
 """Common exceptions raised by the public API."""
 
+from .checks import Check
+
+__all__ = [
+    "Check",
+    "DataProblem",
+    "MissingExtra",
+    "NotIdentified",
+    "ProdliftError",
+    "diagnostic",
+    "invalid_data",
+    "invalid_field",
+    "stats_message",
+]
+
 
 class ProdliftError(Exception):
     """Base exception for failures that users can act on."""

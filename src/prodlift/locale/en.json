@@ -1,4 +1,6 @@
 {
+  "linear.drop": "Dropped collinear columns {columns}. Check the design and fixed effects.",
+  "linear.rank": "Regression is unidentified. Check independent regressors, instruments and residual degrees of freedom.",
   "stats.absorb.convergence": "Fixed-effect projections did not converge. Check group overlap and weight scales or increase tol.",
   "registry.unknown": "Unknown method {id}. Choose an ID from methods().",
   "registry.duplicate": "Duplicate method {id}. Choose a unique ID.",
