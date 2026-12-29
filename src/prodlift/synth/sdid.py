@@ -60,8 +60,9 @@ def _fit(co: Float, tr: Float, g: _Group, unit: bool, time: bool) -> _Fit:
         else np.full(g.pre, 1 / g.pre)
     )
     # Contrast against one donor before reducing simplex weights.
-    gap = (tr - co[0]).mean(0) - omega @ (co - co[0])
-    return _Fit(float(gap[-g.post :].mean() - lam @ gap[: g.pre]), omega, lam)
+    # Fixed reduction order keeps repeated estimates independent of BLAS alignment.
+    gap = (tr - co[0]).mean(0) - np.einsum("i,ij->j", omega, co - co[0])
+    return _Fit(float(gap[-g.post :].mean() - np.sum(lam * gap[: g.pre])), omega, lam)
 
 
 def _groups(a: PanelArrays) -> tuple[Index, list[_Group]]:

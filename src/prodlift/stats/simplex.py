@@ -98,7 +98,7 @@ def solve(
         raise invalid_field("weights")
     # Since sum(w)=1, subtracting the target from each donor is exact.
     x = a - y[:, None]
-    means = (v / v.sum()) @ x if intercept else np.zeros(a.shape[1])
+    means = np.einsum("i,ij->j", v / v.sum(), x) if intercept else np.zeros(a.shape[1])
     x = (x - means) * np.sqrt(v)[:, None]
     if ridge:
         x = np.vstack((x, np.sqrt(ridge) * np.eye(a.shape[1])))
