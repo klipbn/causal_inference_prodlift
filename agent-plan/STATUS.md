@@ -121,3 +121,4 @@
 ✅ T6.6 — Проверены tests/{properties,golden,coverage}/test_design.py и баланс CUPED. Для выборки по группам 50 000 и 50 700 p SRM = 0,027392, claim снижен.
 ✅ T6.8 — SQL. uv run --locked --group reference --group sql pytest --import-mode=importlib -q tests/sql/test_sql.py — 17 passed, make check.
 ✅ T6.5 — Непрерывный мониторинг. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sequential.py tests/golden/test_monitoring.py tests/properties/test_monitoring.py — 8 passed, make check.
+▶ T6.7 — Много метрик, много запусков. Тесты приёмки → реализация → независимая проверка → make check после rebase.
