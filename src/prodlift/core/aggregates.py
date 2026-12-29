@@ -1,5 +1,6 @@
 """Population moments for independent, disjoint sets of experimental units."""
 
+import math
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -118,13 +119,18 @@ class Aggregates:
 
     @classmethod
     def from_table(cls, table: pd.DataFrame, group_by: Names, columns: Names) -> Self:
-        """Read keys, n, mean_X and upper triangle cov_X_Y (divisor n)."""
+        """Read keys, n, mean_X and upper triangle cov_X_Y (divisor n).
+
+        Optional sum_error_X fields preserve sum(X) - n * mean_X for
+        every metric. Without them the supplied means are treated as exact.
+        """
         return cls(table, group_by, columns)
 
     def _load(self, source: pd.DataFrame, group_by: Names, columns: Names, summary: bool) -> None:
         self.group_by, self.columns = _names(group_by), _names(columns)
         keys = list(self.group_by)
         fields = _fields(self.columns)
+        errors = [f"sum_error_{x}" for x in self.columns]
         schema = keys + fields
         df = pandas_frame(source)
         required = schema if summary else keys + list(self.columns)
@@ -132,13 +138,16 @@ class Aggregates:
             df.empty
             or not df.columns.is_unique
             or not set(required) <= set(df)
-            or len(set(schema)) != len(schema)
+            or len(set(schema + errors)) != len(schema + errors)
             or set(keys) & set(self.columns)
             or df[keys].isna().any().any()
         ):
             raise invalid("columns")
         self._groups = {}
         if summary:
+            if set(df) == set(schema + errors):
+                fields.extend(errors)
+                schema.extend(errors)
             if df.duplicated(keys).any() or set(df) != set(schema):
                 raise invalid(keys)
             values = _numeric(df, fields[1:])
@@ -163,13 +172,21 @@ class Aggregates:
         d = len(self.columns)
         i, j = np.triu_indices(d)
         cov = np.empty((d, d))
-        cov[i, j] = cov[j, i] = row[d:]
+        end = d + len(i)
+        cov[i, j] = cov[j, i] = row[d:end]
         if np.any(cov.diagonal() < 0) or (n == 1 and cov.any()):
             raise invalid("cov")
         eigen = np.linalg.eigvalsh(cov)
         if eigen[0] < -np.finfo(float).eps * d * max(eigen[-1], 0) * 10:
             raise invalid("cov")
-        return Moments(int(n), tuple(Fraction(float(x)) * int(n) for x in row[:d]), cov)
+        totals = []
+        for k, mean in enumerate(row[:d]):
+            error = float(row[end + k]) if len(row) > end else 0.0
+            total = Fraction(float(mean)) * int(n) + Fraction(error)
+            if abs(error) > math.ulp(float(mean)) * (int(n) / 2):
+                raise invalid("mean")
+            totals.append(total)
+        return Moments(int(n), tuple(totals), cov)
 
     def _validate(self) -> None:
         for m in self._groups.values():
@@ -181,8 +198,20 @@ class Aggregates:
     def table(self) -> pd.DataFrame:
         """Export flat SQL-compatible records in canonical key order."""
         triangle = np.triu_indices(len(self.columns))
-        rows = [(*k, m.n, *m.means, *m.cov[triangle]) for k, m in self._groups.items()]
+        rows = []
+        errors = []
+        for key, m in self._groups.items():
+            means = m.means
+            rows.append((*key, m.n, *means, *m.cov[triangle]))
+            errors.append(
+                [
+                    float(total - Fraction(float(mean)) * m.n)
+                    for total, mean in zip(m._totals, means, strict=True)
+                ]
+            )
         df = pd.DataFrame(rows, columns=[*self.group_by, *_fields(self.columns)])
+        if np.any(errors):
+            df[[f"sum_error_{x}" for x in self.columns]] = errors
         return df.sort_values(list(self.group_by), ignore_index=True)
 
     def stats(self, *key: Hashable) -> Moments:

@@ -69,3 +69,21 @@ def test_trial_aggregate_requirements():
     for metric in [Mean("m", "y"), Mean("m", "x", ("z",)), Ratio("r", "x", "x")]:
         with pytest.raises(DataProblem):
             Trial(a, "v", 0, (metric,))
+
+
+def test_compensated_table_contract():
+    frame = pd.DataFrame({"v": [0, 0, 0, 1], "x": [1e9, 1e9 + 1, 1e9 + 1, 0], "y": 2})
+    a = Aggregates.from_frame(frame, "v", ["x", "y"])
+    table = a.table
+
+    def restore(df):
+        return Aggregates.from_table(df, "v", ["x", "y"])
+
+    def fingerprint(data):
+        return Trial(data, "v", 0, (Mean("m", "x"),)).fingerprint()
+
+    assert fingerprint(a) == fingerprint(restore(table.iloc[::-1]))
+    assert restore(table.drop(columns=["sum_error_x", "sum_error_y"])).stats(0).n == 3
+    for bad in [table.drop(columns="sum_error_y"), table.assign(sum_error_x=1)]:
+        with pytest.raises(DataProblem):
+            restore(bad)

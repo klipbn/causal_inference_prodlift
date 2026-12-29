@@ -9,3 +9,18 @@ def test_population_moments():
     assert a.table.to_dict("records") == [
         {"v": 1, "n": 3, "mean_x": 3, "mean_y": 3, "cov_x_x": 8 / 3, "cov_x_y": 0, "cov_y_y": 2}
     ]
+
+
+def test_table_preserves_fractional_means():
+    from functools import reduce
+    from operator import add
+
+    parts = []
+    for offsets in ([0, 1, 1], [2, 2, 3]) * 25:
+        frame = pd.DataFrame({"v": 0, "x": [1e9 + x for x in offsets]})
+        table = Aggregates.from_frame(frame, "v", "x").table
+        parts.append(Aggregates.from_table(pd.DataFrame(table.to_dict("records")), "v", "x"))
+    stats = reduce(add, parts).stats(0)
+    assert stats.n == 150
+    assert stats.means[0] == 1e9 + 1.5
+    assert abs(stats.cov[0, 0] - 11 / 12) < 1e-9

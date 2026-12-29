@@ -25,7 +25,8 @@ def test_chan_50_parts():
     whole = moments(df)
     parts = [moments(df.iloc[i::50]) for i in range(50)]
     merged = reduce(add, parts)
-    for a in [merged, reduce(add, reversed(parts))]:
+    restored = [Aggregates.from_table(p.table, p.group_by, p.columns) for p in parts]
+    for a in [merged, reduce(add, reversed(parts)), reduce(add, restored)]:
         np.testing.assert_allclose(a.table, whole.table, atol=1e-9, rtol=0)
     for key, g in df.groupby(["v", "s"]):
         z = g[["x", "y"]].to_numpy() - [1e9, -2e9]
