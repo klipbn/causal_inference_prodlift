@@ -95,3 +95,4 @@
 ✅ T5.4 — Опровержения. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_refute.py tests/golden/test_refute.py tests/properties/test_refute.py — 13 passed, make check.
 ✅ T5.5 — Деньги и вердикт. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_decide.py tests/decide/test_money.py tests/decide/test_verdict.py — 17 passed, make check.
 ✅ T5.3 — Study. uv run --locked --group reference pytest --import-mode=importlib -q tests/study/test_plan.py tests/study/test_study.py — 92 passed, make check.
+▶ T5.6 — Отчёт. Тесты приёмки → реализация → независимая проверка → make check после rebase.
