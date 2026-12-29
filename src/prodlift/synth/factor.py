@@ -44,7 +44,7 @@ def choose(s: Sample, x: Float, donors: Float, factors: int | str) -> int:
     return int(np.argmin(losses))
 
 
-def bootstrap(s: Sample, x: Float, seed: int, draws: int) -> tuple[Float, Float]:
+def bootstrap(s: Sample, x: Float, seed: int, draws: int, reference: Float) -> tuple[Float, Float]:
     rng = np.random.default_rng(seed)
     pred = np.zeros_like(s.a.Y)
     errors = np.zeros(draws)
@@ -55,7 +55,11 @@ def bootstrap(s: Sample, x: Float, seed: int, draws: int) -> tuple[Float, Float]
             raise NotIdentified(tr("sc.short"))
         inv = np.linalg.pinv(a)
         history = s.a.Y[i, pre] - s.a.Y[i, 0]
-        pred[i] = x @ (inv @ history)
+        residual = history - reference[pre]
+        if np.linalg.norm(residual) < np.linalg.norm(history):
+            pred[i] = reference + x @ (inv @ residual)
+        else:
+            pred[i] = x @ (inv @ history)
         df = len(a) - x.shape[1]
         sigma = np.linalg.norm(history - pred[i, pre]) / np.sqrt(df)
         # Refit loadings on Gaussian histories, studentize by each fit's residual scale.
@@ -104,12 +108,16 @@ def factor(
     y = s.a.Y[~s.targets]
     # Remove unit offsets before averaging so constant rows have exactly zero rank.
     y = y - y[:, :1]
+    reference = y[0].copy()
     y -= y.mean(1, keepdims=True)
     _, d, v = np.linalg.svd(y, full_matrices=False)
     rank = int((d > d[0] * max(y.shape) * np.finfo(float).eps).sum())
     x = np.column_stack([np.ones(y.shape[1]), v[:rank].T])
     k = choose(s, x, y, factors)
-    pred, errors = bootstrap(s, x[:, : k + 1], seed, draws)
+    # With the full donor span, subtracting a donor preserves the regression.
+    if k != rank:
+        reference.fill(0)
+    pred, errors = bootstrap(s, x[:, : k + 1], seed, draws, reference)
     return result(
         "synth.factor",
         s,

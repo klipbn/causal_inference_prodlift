@@ -261,13 +261,14 @@ def test_robust_shared_path_ranks(scale: float) -> None:
 
 
 @pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
-def test_refit_roundoff_boundary(scale: float) -> None:
+@pytest.mark.parametrize("name", ["robust", "sdid", "trop"])
+def test_refit_roundoff_boundary(scale: float, name: str) -> None:
     i, t = np.indices((21, 30)).reshape(2, -1)
     frame = pd.DataFrame({"i": i, "t": t, "g": np.where(i == 0, 24, 0)})
 
     def shifted(delta: float) -> lift.Effect:
         y = scale + delta * ((i == 0) & (t >= 24))
-        return lift.synth.robust(lift.Panel(frame.assign(y=y), "i", "t", "y", cohort="g"))
+        return getattr(lift.synth, name)(lift.Panel(frame.assign(y=y), "i", "t", "y", cohort="g"))
 
     tied = shifted(np.spacing(scale))
     assert tied.p_value == 1 and tied.absolute.low <= 0
@@ -307,3 +308,22 @@ def test_sdid_constant_unit_offsets(mode: str) -> None:
     e = lift.synth.sdid(lift.Panel(frame, "i", "t", "y", cohort="g"), inference=mode)
     assert e.absolute.value == e.se == 0
     assert e.p_value == 1
+
+
+@pytest.mark.parametrize("name", ["sdid", "trop", "matrix_completion", "factor"])
+@pytest.mark.parametrize("scale,offset", [(1.0, 0.0), (-1e-12, 0.0), (1e12, 0.0), (-1.0, 1e8)])
+def test_shared_seasonal_path(name: str, scale: float, offset: float) -> None:
+    i, t = np.indices((23, 27)).reshape(2, -1)
+    frame = pd.DataFrame({"i": i, "t": t, "g": np.where(i == 0, 21, 0)})
+    base = offset + scale * (3.17 * (1 + 0.1 * np.sin(t)))
+    for delta in (0.0, 0.03 * scale):
+        frame["y"] = base + delta * ((i == 0) & (t >= 21))
+        e = getattr(lift.synth, name)(lift.Panel(frame, "i", "t", "y", cohort="g"))
+        if delta:
+            assert e.absolute.value == pytest.approx(delta, abs=np.spacing(abs(base).max()))
+            assert e.p_value == e.meta["min_p_value"]
+            assert e.absolute.low * e.absolute.high > 0
+        else:
+            assert e.absolute.value == 0
+            assert e.p_value == 1
+            assert e.absolute.low <= 0 <= e.absolute.high

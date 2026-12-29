@@ -10,8 +10,17 @@ from ._low_rank import ASSUMPTIONS, COVERAGE, result, sample
 from ._refit import refit
 
 
+def common_path(y: Float, mask: Mask) -> Float | None:
+    """Solve exactly when unpenalized period effects alone give zero loss."""
+    path = y[mask.argmax(0), np.arange(y.shape[1])]
+    return path if np.all(~mask | (y == path)) else None
+
+
 def complete(y: Float, w: Float, penalty: float) -> Float:
     """Alternate weighted intercepts and a proximal nuclear-norm step (max w <= 1)."""
+    path = common_path(y, w > 0)
+    if path is not None:
+        return np.broadcast_to(path, y.shape)
     # Anchor each free row intercept at a training cell, including in CV folds.
     offset = y[np.arange(len(y)), w.argmax(1), None]
     y = y - offset

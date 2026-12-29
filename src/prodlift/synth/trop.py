@@ -12,7 +12,7 @@ from ..core.registry import method
 from ._fit import Float, Mask
 from ._low_rank import ASSUMPTIONS, COVERAGE, result, sample
 from ._refit import refit
-from .matrix_completion import complete
+from .matrix_completion import common_path, complete
 
 
 def predict(y: Float, mask: Mask, i: int, t: int, params: tuple[float, float, float]) -> float:
@@ -72,8 +72,10 @@ def trop(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
             losses[k] += (predict(y, mask, i, t, params) - y[i, t]) ** 2
     best = grid[np.argmin(losses)]
     pred = np.zeros_like(y)
+    # Preserve exact period effects through the inverse standardization.
+    path = common_path(s.a.Y, s.train)
     for i, t in np.argwhere(s.post):
-        pred[i, t] = mean + scale * predict(y, s.train, i, t, best)
+        pred[i, t] = path[t] if path is not None else mean + scale * predict(y, s.train, i, t, best)
     return result(
         "synth.trop",
         s,

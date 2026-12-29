@@ -57,7 +57,8 @@ def _fit(co: Float, tr: Float, g: _Group, unit: bool, time: bool) -> _Fit:
         if time
         else np.full(g.pre, 1 / g.pre)
     )
-    gap = target - omega @ co
+    # Contrast against one donor before reducing simplex weights.
+    gap = (tr - co[0]).mean(0) - omega @ (co - co[0])
     return _Fit(float(gap[-g.post :].mean() - lam @ gap[: g.pre]), omega, lam)
 
 
@@ -85,10 +86,11 @@ def _jackknife(y: Float, d: Index, groups: list[_Group], fits: list[_Fit]) -> Fl
     cells = sum(g.cells for g in groups)
     att = sum(g.cells * f.att for g, f in zip(groups, fits, strict=True)) / cells
     out = np.full(len(y), att)
+    centered = y - y[d[0]]
     for g, f in zip(groups, fits, strict=True):
         if len(g.units) < 2 or np.max(f.omega) >= 1 - 1e-12:
             raise NotIdentified(tr("sdid.jackknife_error"))
-        change = y[:, -g.post :].mean(1) - y[:, : g.pre] @ f.lam
+        change = centered[:, -g.post :].mean(1) - centered[:, : g.pre] @ f.lam
         treated = change[g.units]
         co = change[d]
         out[d] += g.cells / cells * f.omega / (1 - f.omega) * (co - f.omega @ co)
@@ -137,16 +139,18 @@ def _resample(
 
 
 def _inference(
-    att: float, values: Float, mode: str, level: float
+    att: float, values: Float, mode: str, level: float, resolution: float = 0.0
 ) -> tuple[Interval, float, float, float]:
     if mode == "placebo":
         se = float(values.std())
         minimum = 1 / (len(values) + 1)
         scores = np.sort(np.abs(values))
-        p = (1 + int(np.count_nonzero(scores >= abs(att)))) / (len(values) + 1)
+        p = (1 + int(np.count_nonzero(abs(att) - scores <= resolution))) / (len(values) + 1)
         # Invert the strict test p < alpha. A rank exactly at alpha stays inside.
         k = int(level * (len(values) + 1)) + 1
         radius = scores[k - 1] if k <= len(values) else np.inf
+        if 0 < abs(att) - radius <= resolution:
+            radius = abs(att)
     else:
         minimum = 0.0
         se = float(
@@ -221,7 +225,8 @@ def sdid(
         if inference == "jackknife"
         else _resample(y, d, groups, inference, draws, seed, unit_weights, time_weights)
     )
-    interval, se, p, minimum = _inference(att, values, inference, level)
+    resolution = np.finfo(float).eps * max(a.Y.shape) * np.max(abs(a.Y[~a.launch]))
+    interval, se, p, minimum = _inference(att, values, inference, level, resolution)
     checks: tuple[Check, ...] = (
         Check("sdid." + inference, "pass", statistic=minimum, params={"summary": True}),
     )
