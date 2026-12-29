@@ -81,6 +81,8 @@ study.report("report.html", format="html")
 | `experiment.stratified` | Trial | validated |
 | `geo.design` | Panel | validated |
 | `geo.lift` | Panel | validated |
+| `geo.tbr` | Panel | validated |
+| `geo.trimmed_match` | Trial | validated |
 | `interference.exposure` | CrossSection | validated |
 | `interference.two_stage` | CrossSection | validated |
 | `meta.pool` | EffectTable | validated |

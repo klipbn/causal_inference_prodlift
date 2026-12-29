@@ -222,6 +222,19 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
         key, rank = _rule(spec.id, c.flags - {"reversal", "alone", "baseline"})
     else:
         key, rank = _rule(spec.id, c.flags)
+    if spec.id == "geo.tbr" and not key and isinstance(c.data, Panel):
+        a = c.data.arrays()
+        controls = ~(a.D == 1).any(axis=1)
+        if (
+            c.pre < 3
+            or c.data.weight
+            or c.data.denominator
+            or "incomplete" in c.flags
+            or not controls.any()
+            or not (a.D[~controls, c.pre :] == 1).all()
+            or np.ptp(a.Y[controls, : c.pre].sum(axis=0)) == 0
+        ):
+            return "tbr", rank
     if spec.id == "geo.lift" and not key:
         # The default geo lift delegates to SDID with the same donor requirements.
         key, _ = _rule("synth.sdid", c.flags)
@@ -286,7 +299,7 @@ def _screen(
         return None, None, 0
     registry.lookup("design.backtest")
     synthetic = name.startswith("synth.")
-    minimum = 5 if synthetic else 2
+    minimum = 5 if synthetic else 3 if name == "geo.tbr" else 2
     if c.pre <= minimum:
         return None, None, 0
     # Nested cross-validation refits every donor. Bound these pilots to
