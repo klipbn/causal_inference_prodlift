@@ -87,3 +87,16 @@ def test_compensated_table_contract():
     for bad in [table.drop(columns="sum_error_y"), table.assign(sum_error_x=1)]:
         with pytest.raises(DataProblem):
             restore(bad)
+
+
+def test_mixed_variant_fingerprint():
+    df = pd.DataFrame({"v": [0, "B", 0, "B"], "x": [1.0, 2.0, 3.0, 4.0]})
+    metrics = (Mean("x", "x"),)
+    trial = Trial(df, "v", 0, metrics)
+    assert trial.fingerprint() == Trial(df.iloc[::-1], "v", 0, metrics).fingerprint()
+    agg = trial.aggregates()
+    digest = Trial(agg, "v", 0, metrics).fingerprint()
+    restored = Aggregates.from_table(agg.table.iloc[::-1], "v", "x")
+    pd.testing.assert_frame_equal(agg.table, restored.table)
+    assert restored.stats("B").means.tolist() == [3.0]
+    assert digest == Trial(restored, "v", 0, metrics).fingerprint()

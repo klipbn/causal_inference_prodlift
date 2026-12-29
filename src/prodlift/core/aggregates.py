@@ -212,7 +212,16 @@ class Aggregates:
         df = pd.DataFrame(rows, columns=[*self.group_by, *_fields(self.columns)])
         if np.any(errors):
             df[[f"sum_error_{x}" for x in self.columns]] = errors
-        return df.sort_values(list(self.group_by), ignore_index=True)
+        keys = list(self.group_by)
+        try:
+            return df.sort_values(keys, ignore_index=True)
+        except TypeError:
+            # Mixed labels such as 0 and "B" have no shared ordering.
+            return df.sort_values(
+                keys,
+                key=lambda col: col.map(lambda x: (type(x).__name__, repr(x))),
+                ignore_index=True,
+            )
 
     def stats(self, *key: Hashable) -> Moments:
         """Look up one group by its ordered key values."""
