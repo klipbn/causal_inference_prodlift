@@ -60,9 +60,12 @@ study.report("report.html", format="html")
 | `did.triple` | Panel | validated |
 | `did.twfe` | Panel | certified |
 | `did.two_by_two` | Panel | certified |
+| `experiment.cupac` | Trial | validated |
+| `experiment.cuped` | Trial | certified |
 | `experiment.mean` | Trial | certified |
 | `experiment.quantile` | Trial | validated |
 | `experiment.ratio` | Trial | certified |
+| `experiment.stratified` | Trial | validated |
 | `refute.run` | Effect | validated |
 | `series.counterfactual` | Series | validated |
 | `series.its` | Series | certified |

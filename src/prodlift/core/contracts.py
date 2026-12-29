@@ -330,7 +330,10 @@ class Trial(Table):
             if not isinstance(metric, Quantile):
                 columns.extend(metric.covariates)
         keys = [self.variant] + ([self.strata] if self.strata else [])
-        return Aggregates.from_frame(self.data, keys, list(dict.fromkeys(columns)))
+        # No pre-period activity contributes zero, including for new units.
+        covariates = {c for m in self.metrics if not isinstance(m, Quantile) for c in m.covariates}
+        frame = self.data.fillna(dict.fromkeys(covariates, 0.0)) if covariates else self.data
+        return Aggregates.from_frame(frame, keys, list(dict.fromkeys(columns)))
 
     def fingerprint(self) -> str:
         """Hash canonical aggregate records or the original normalized rows."""
