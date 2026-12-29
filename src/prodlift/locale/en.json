@@ -156,5 +156,21 @@
   "journal.config": "Use a known event and JSON method settings without data rows.",
   "journal.write": "Cannot save journal. Check directory permissions and the checkpoint.",
   "journal.changed": "Latest data fingerprint {recorded} differs from current {current}. Check the input.",
-  "journal.valid": "Journal chain, checkpoint and latest data fingerprint agree."
+  "journal.valid": "Journal chain, checkpoint and latest data fingerprint agree.",
+  "method.refute.run": "Falsification checks",
+  "placebo_time": "Earlier intervention",
+  "placebo_units": "Untreated unit rank",
+  "placebo_outcome": "Negative control outcome",
+  "window": "Window stability",
+  "inject": "Recovery of an injected shift",
+  "leave_one_out": "Leave-one-out stability",
+  "noise_covariate": "Sensitivity to a random predictor",
+  "refute.skip": "{name} skipped. {reason}",
+  "refute.unsupported": "This design lacks the required adjustment or groups.",
+  "refute.fit": "The modified sample cannot identify the estimate. Check support and sample size.",
+  "refute.null": "The original interval contains zero.",
+  "refute.short": "Provide more pre-intervention periods.",
+  "refute.donors": "Provide at least two untreated units and a treated unit.",
+  "refute.outcome": "Specify a distinct negative control column in placebo_outcome.",
+  "refute.unknown": "Unknown test {name}. Check the test name."
 }
