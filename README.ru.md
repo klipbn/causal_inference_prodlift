@@ -60,6 +60,7 @@ study.report("report.html", format="html")
 | `did.lp` | Panel | validated |
 | `did.pretrend_power` | Effect | validated |
 | `did.stacked` | Panel | certified |
+| `did.staggered_random` | Panel | validated |
 | `did.switchers` | Panel | validated |
 | `did.triple` | Panel | validated |
 | `did.twfe` | Panel | certified |

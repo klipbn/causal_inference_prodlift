@@ -121,3 +121,19 @@ def dense(p: "Panel") -> PanelArrays:
     return PanelArrays(
         y, matrix(d), w, x, np.asarray(u), scale(pd.Series(t)), clusters, cohort, launch
     )
+
+
+def random_waves(a: PanelArrays) -> bool:
+    """Check support for unit-randomized, irreversible adoption."""
+    if (
+        not np.isfinite(a.Y).all()
+        or not np.isfinite(a.D).all()
+        or a.launch.any()
+        or np.any(np.diff(a.D, axis=1) < 0)
+        or not np.all(a.weights == a.weights.flat[0])
+        or len(pd.unique(a.clusters)) != len(a.units)
+    ):
+        return False
+    onset = np.where(a.D.any(axis=1), a.D.argmax(axis=1), len(a.periods))
+    dates, counts = np.unique(onset, return_counts=True)
+    return bool((dates < len(a.periods)).sum() >= 2 and np.all(counts >= 2))

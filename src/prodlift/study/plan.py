@@ -2,7 +2,6 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from fnmatch import fnmatchcase
 from inspect import signature
 from typing import Any
 
@@ -10,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..core import registry
-from ..core._panel import PanelArrays
+from ..core._panel import PanelArrays, random_waves
 from ..core._split import market_rows
 from ..core._tables import Table
 from ..core.checks import Check
@@ -18,6 +17,7 @@ from ..core.contracts import Panel, Series, Trial
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
 from ..stats import logit
+from ._eligibility import _rule
 from ._trial import trial_checks, trial_exclusion
 
 
@@ -40,60 +40,6 @@ class PlanReport:
         )
 
 
-# First applicable exclusion wins. Priority is independent of the registry order.
-_EXCLUDE = (
-    ("budget", "*", "budget", "experiment.budget_split"),
-    ("none", "*", "none", ""),
-    ("reversal", "*", "reversal", "did.switchers"),
-    ("alone", "*", "alone", "series.*"),
-    ("window_single", "did.two_by_two", "single", ""),
-    ("single", "did.*", "single", ""),
-    ("few", "did.*", "did_donors", ""),
-    ("clusters", "did.*", "clusters", ""),
-    ("pairs", "did.*", "pairs", ""),
-    ("flat", "did.*", "flat", ""),
-    ("flat", "series.*", "flat", ""),
-    ("overlap", "did.att_gt", "overlap", ""),
-    ("overlap", "did.two_by_two", "overlap", ""),
-    ("lp_window", "did.lp", "event_window", ""),
-    ("stack_window", "did.stacked", "event_window", ""),
-    ("short", "synth.*", "short", ""),
-    ("baseline", "*", "baseline", "did.two_by_two"),
-    ("constant", "synth.*", "constant", ""),
-    ("incomplete", "synth.*", "incomplete", "synth.robust"),
-    ("weights", "synth.sdid", "weights", ""),
-    ("few", "synth.factor", "factor_cv", ""),
-    ("few", "synth.sdid", "few", ""),
-    ("many", "synth.sc", "one_only", ""),
-    ("many", "synth.augmented", "one_only", ""),
-    ("many", "synth.penalized", "one_only", ""),
-    ("many", "synth.forward", "one_only", ""),
-    ("multi", "did.two_by_two", "two", ""),
-    ("panel", "synth.multi_outcome", "multiple", ""),
-    ("weak_its", "series.its", "weak_its", ""),
-    ("weak_series", "series.*", "weak_series", ""),
-    ("state_history", "series.structural", "state_history", ""),
-)
-_PRIORITY = {
-    "budget": ("experiment.budget_split",),
-    "single": ("synth.sc", "synth.sdid"),
-    "large": ("did.att_gt",),
-    "small": ("synth.sdid", "synth.staggered", "did.att_gt"),
-    "series": ("series.its", "series.structural"),
-    "controls": ("series.structural", "series.its"),
-}
-
-
-def _rule(name: str, flags: set[str]) -> tuple[str | None, int]:
-    for flag, pattern, key, exception in _EXCLUDE:
-        if flag in flags and fnmatchcase(name, pattern) and not fnmatchcase(name, exception):
-            return key, 100
-    for flag, order in _PRIORITY.items():
-        if flag in flags and name in order:
-            return None, order.index(name)
-    return None, 10
-
-
 @dataclass
 class _Context:
     data: Table
@@ -106,16 +52,16 @@ class _Context:
     post: int = 0
 
 
-def _context(data: Table, budget: bool) -> _Context:
+def _context(data: Table, budget: bool, assignment: str = "") -> _Context:
     c = _Context(data, {"budget"} if budget else set(), [])
     if isinstance(data, Panel):
-        _panel_context(data, c)
+        _panel_context(data, c, assignment)
     if isinstance(c.data, Series):
         _series_context(c.data, c)
     return c
 
 
-def _panel_context(data: Panel, c: _Context) -> None:
+def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
     a = data.arrays()
     exposed = a.D == 1
     c.treated = k = int(exposed.any(axis=1).sum())
@@ -137,12 +83,14 @@ def _panel_context(data: Panel, c: _Context) -> None:
         c.flags.add("reversal")
     # Check degeneracy only, without comparing outcomes between arms.
     end = 2 if c.pre == 1 and donors else len(a.periods)
-    # Partial launch observations cannot supply identifying variation.
     analysis = a.Y[:, :end]
     measured = analysis[np.isfinite(analysis) & ~a.launch[:, :end]]
     if not measured.size or np.all(measured == measured[0]):
         c.flags.add("flat")
         c.checks.append(Check("study.flat", "warn"))
+    if assignment == "random" and random_waves(a):
+        return
+    c.flags.add("no_waves")
     if donors:
         if k >= 2 and donors >= 2 and c.pre:
             _did_support(a, c, end)
@@ -194,8 +142,7 @@ def _did_support(a: PanelArrays, c: _Context, end: int) -> None:
         return
     if "reversal" in c.flags:
         return
-    # Complete pairs and permanent donors were checked above. LP may draw
-    # each horizon from a different cohort, stacked needs one intact window.
+    # LP may draw each horizon from a different cohort, stacked needs one intact window.
     starts = exposed[treated_units].argmax(axis=1)
     if starts.max() < 3 or starts.min() + 3 >= end:
         c.flags.add("lp_window")
@@ -325,7 +272,7 @@ def _input(name: str, c: _Context, original: Table) -> Table:
 def _screen(
     name: str, c: _Context, params: Mapping[str, Any]
 ) -> tuple[float | None, float | None, int]:
-    if not isinstance(c.data, Panel) or c.pre < 3:
+    if name == "did.staggered_random" or not isinstance(c.data, Panel) or c.pre < 3:
         return None, None, 0
     registry.lookup("design.backtest")
     synthetic = name.startswith("synth.")
@@ -390,7 +337,7 @@ def _recommend(table: pd.DataFrame) -> str | None:
 def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanReport, _Context]:
     """Evaluate the decision table without fitting on post-launch outcomes."""
     budget = budget or (isinstance(data, Trial) and market_rows(data))
-    c = _context(data, budget)
+    c = _context(data, budget, assignment)
     rows = []
     for spec in registry.methods().query("kind == 'estimator'").id.map(registry.lookup):
         key, rank = _exclude(spec, c, assignment)

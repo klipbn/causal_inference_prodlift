@@ -16,7 +16,7 @@ def test_api() -> None:
     auto = {spec.id for spec in candidates()}
     assert "did.continuous" not in auto
     assert set(frame.query("tier=='experimental'").id).isdisjoint(auto)
-    assert frame.kind.value_counts().to_dict() == {"estimator": 11, "diagnostic": 3}
+    assert frame.kind.value_counts().to_dict() == {"estimator": 12, "diagnostic": 3}
     for row in frame.itertuples():
         f = getattr(lift.did, row.id.split(".")[1])
         params = inspect.signature(f).parameters
@@ -42,6 +42,8 @@ def test_intervals() -> None:
         name = row.id.split(".")[1]
         data = df[df.t.isin([3, 4])] if name in ("triple", "two_by_two") else df
         p = lift.Panel(data, "i", "t", "y", treated="d")
+        if name == "staggered_random":
+            p = lift.sim.panel(120, 8, start=3).data
         kw = {"triple": {"eligible": "a"}, "continuous": {"dose": "x"}}.get(name, {})
         f = getattr(lift.did, name)
         e = f(p, level=0.8, seed=1, **kw)
@@ -62,7 +64,7 @@ def test_heterogeneous() -> None:
     y = np.random.default_rng(7).normal(size=len(i)) + np.where((g > 0) & (t >= g), 2 * (t - g), 0)
     p = lift.Panel(pd.DataFrame({"i": i, "t": t, "g": g, "y": y}), "i", "t", "y", cohort="g")
     truth = (0 + 2 + 4 + 6 + 0 + 2) / 6
-    for f in [lift.did.twfe, lift.did.att_gt, lift.did.imputation]:
+    for f in [lift.did.twfe, lift.did.att_gt, lift.did.imputation, lift.did.staggered_random]:
         ci = f(p).absolute
         assert bool(ci.low <= truth <= ci.high) == (f != lift.did.twfe)
 

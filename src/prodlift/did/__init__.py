@@ -20,6 +20,7 @@ from .imputation import imputation
 from .interaction_weighted import interaction_weighted
 from .lp import lp
 from .stacked import stacked
+from .staggered_random import staggered_random
 from .switchers import switchers
 from .triple import triple
 from .twfe import twfe
@@ -37,6 +38,7 @@ __all__ = [
     "lp",
     "pretrend_power",
     "stacked",
+    "staggered_random",
     "switchers",
     "triple",
     "twfe",
