@@ -39,6 +39,7 @@ class PlanReport:
 _EXCLUDE = (
     ("budget", "*", "budget", "experiment.budget_split"),
     ("none", "*", "none", ""),
+    ("reversal", "*", "reversal", "did.switchers"),
     ("alone", "*", "alone", "series.*"),
     ("single", "did.*", "single", ""),
     ("short", "synth.*", "short", ""),
@@ -107,8 +108,13 @@ def _panel_context(data: Panel, c: _Context) -> None:
         return
     dates = data.data[data.time].drop_duplicates().sort_values().tolist()
     c.pre = int(exposed.any(axis=0).argmax())
-    c.post = len(dates) - c.pre
+    c.post = len(dates) - c.pre - int(a.launch[:, c.pre].any())
     c.start, c.source = dates[c.pre], data.cohort or data.treated
+    if not (exposed & ~a.launch).any():
+        c.flags.add("none")
+        return
+    if (np.maximum.accumulate(exposed, axis=1) & (a.D == 0)).any():
+        c.flags.add("reversal")
     available = int((a.D[:, c.pre] == 0).sum())
     c.flags.update(
         key

@@ -113,3 +113,32 @@ def test_no_controls_partial_launch() -> None:
     )
     assert e.claim == lift.Claim.FORECAST
     assert e.absolute.value == pytest.approx(direct.absolute.value)
+
+
+@pytest.mark.parametrize("treated", [1, 10])
+def test_no_complete_followup(treated: int) -> None:
+    panel = replace(
+        lift.sim.panel(22, 6, start=5, treated=treated, staggered=False).data,
+        cohort_meaning="includes_launch",
+    )
+    result = lift.Study(panel, question="Change?", assignment="staged").run()
+    assert result.exploratory and result.verdict.code == "no_claim"
+    assert result.effect is None and result.plan.recommended is None
+    assert result.plan.start == 5 and result.plan.missing
+
+
+def test_reversed_treatment() -> None:
+    panel = lift.sim.panel(22, 9, start=5, treated=3, switchback=True, staggered=False).data
+    s = lift.Study(panel, question="Change?", assignment="staged")
+    plan = s.plan()
+    assert plan.table.set_index("method").loc["synth.sdid", "status"] == "excluded"
+    row = plan.table.set_index("method").loc["did.switchers"]
+    assert row.status == "possible" and row["size"] == 0.2
+    assert plan.recommended is None and s.run().verdict.code == "no_claim"
+
+
+def test_reversed_treatment_with_calibrated_history() -> None:
+    panel = lift.sim.panel(22, 9, start=5, treated=3, switchback=True, staggered=False, seed=1).data
+    s = lift.Study(panel, question="Change?", assignment="staged")
+    assert s.plan().recommended == "did.switchers"
+    assert s.run().effect.absolute.value == pytest.approx(lift.did.switchers(panel).absolute.value)

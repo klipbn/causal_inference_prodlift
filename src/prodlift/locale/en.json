@@ -2,6 +2,7 @@
   "study.first": "The comparison uses the baseline and only the first follow-up period.",
   "study.budget_unavailable": "The experiment.budget_split estimator is unavailable in this version. The recommendation applies only to the experiment design.",
   "study.budget": "Shared spending requires experiment.budget_split and independently allocated budgets.",
+  "study.reversal": "Treatment switches off. Use a method that supports reversals and has a stable comparison group.",
   "study.none": "Specify an observed launch date and collect observations after it.",
   "study.alone": "No untreated units remain. Supply an unaffected comparison group or use a forecast.",
   "study.single": "One exposed unit cannot identify between-unit variance for DiD.",
