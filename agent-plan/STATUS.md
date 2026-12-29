@@ -118,5 +118,5 @@
 ✅ T6.2 — Средние, отношения, квантили. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_experiment.py tests/golden/test_experiment.py tests/golden/test_fieller.py — 11 passed, make check.
 ✅ T6.3 — Снижение дисперсии. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_variance.py tests/golden/test_cuped.py tests/properties/test_variance.py — 14 passed, make check.
 ✅ T6.4 — Кластеры, контакт, взаимодействия. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_factorial.py tests/golden/test_factorial.py tests/properties/test_experiment.py — 15 passed, make check.
-▶ T6.6 — План и проверки. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T6.6 — Проверены tests/{properties,golden,coverage}/test_design.py и баланс CUPED. Для выборки по группам 50 000 и 50 700 p SRM = 0,027392, claim снижен.
 ▶ T6.8 — SQL. Тесты приёмки → реализация → независимая проверка → make check после rebase.
