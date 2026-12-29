@@ -131,7 +131,10 @@ def _panel_context(data: Panel, c: _Context) -> None:
         c.flags.add("reversal")
     # Check degeneracy only, without comparing outcomes between arms.
     end = 2 if c.pre == 1 and donors else len(a.periods)
-    if np.all(a.Y[:, :end] == a.Y.flat[0]):
+    # Partial launch observations cannot supply identifying variation.
+    analysis = a.Y[:, :end]
+    measured = analysis[np.isfinite(analysis) & ~a.launch[:, :end]]
+    if not measured.size or np.all(measured == measured[0]):
         c.flags.add("flat")
         c.checks.append(Check("study.flat", "warn"))
     if donors:

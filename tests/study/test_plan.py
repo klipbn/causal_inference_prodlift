@@ -320,3 +320,15 @@ def test_later_variation_cannot_rescue_flat_pair() -> None:
     s = lift.Study(p, question="Change?", assignment="staged")
     assert s.plan().table.set_index("method").loc["did.two_by_two", "reason_key"] == "flat"
     assert s.run().verdict.code == "no_claim"
+
+
+@pytest.mark.parametrize("start", [2, 3, 5])
+def test_excluded_launch_does_not_supply_variation(start: int) -> None:
+    p = lift.sim.panel(4, start + 3, start=start, treated=2, staggered=False, seed=2).data
+    frame = p.data.copy()
+    frame[p.outcome] = 7.0
+    p = replace(p, data=frame, cohort_meaning="includes_launch")
+    frame.loc[p.arrays().launch.reshape(-1), p.outcome] = 9.0
+    s = lift.Study(replace(p, data=frame), question="Change?", assignment="staged")
+    assert any(c.id == "study.flat" for c in s.plan().checks)
+    assert s.run().verdict.code == "no_claim"
