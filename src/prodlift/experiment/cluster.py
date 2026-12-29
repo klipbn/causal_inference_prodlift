@@ -68,6 +68,15 @@ def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Inte
     return p(0), Interval(value, bound(-width), bound(width))
 
 
+def _check_variation(y: np.ndarray, d: np.ndarray, z: np.ndarray, c: np.ndarray) -> None:
+    """Reject zero within-arm variation of cluster ratios (means for unit weights)."""
+    totals = np.bincount(c, weights=d)
+    ratios = np.bincount(c, weights=y) / totals
+    treated = np.bincount(c, weights=z) > 0
+    if np.ptp(ratios[treated]) == 0 and np.ptp(ratios[~treated]) == 0:
+        raise InsufficientClusters("cluster_variance")
+
+
 @method(
     id="experiment.cluster",
     needs=Trial,
@@ -117,6 +126,9 @@ def cluster(
         raise DataProblem(tr("experiment.draws"))
     c, labels = pd.factorize(rows[key])
     g = len(labels)
+    # The intercept absorbs a common offset, even when it dwarfs the contrast.
+    y = y - y[0]
+    _check_variation(y, np.ones_like(y), z, c)
     fit = ols(y, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
     e = result(
         trial,
@@ -124,7 +136,7 @@ def cluster(
         metric,
         level,
         len(y),
-        float(fit.coef[1]),
+        float(y[z == 1].mean() - y[z == 0].mean()),
         float(np.sqrt(fit.cov[1, 1])),
         g - 1,
     )
@@ -172,6 +184,10 @@ def _cluster_ratio(
         raise InsufficientClusters(reason)
     y = rows[m.numerator].to_numpy(dtype=float)
     d = rows[m.denominator].to_numpy(dtype=float)
+    # Subtract the same rate from both arms before summing the numerators.
+    anchor = d.argmax()
+    y = y - (y[anchor] / d[anchor]) * d
+    _check_variation(y, d, z, c)
     values = []
     variance = 0.0
     for i in (z, ~z):

@@ -1,4 +1,5 @@
 {
+  "study.cluster_variance": "Cluster outcomes do not vary within either arm. Check the metric or collect more clusters.",
   "study.cluster_replication": "Collect at least two independently assigned clusters per arm.",
   "study.cluster_assignment": "Assignment is by cluster. Use cluster inference for a mean or a ratio of sums.",
   "study.cluster_ratio": "A ratio requires at least 30 independent clusters overall and two per arm. Collect more clusters.",

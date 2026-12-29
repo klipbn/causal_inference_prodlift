@@ -115,3 +115,50 @@ def test_single_assignment(metric):
     assert any(c.critical and c.status == "fail" for c in s.plan.checks)
     with pytest.raises(lift.NotIdentified):
         lift.experiment.analyze(t)
+
+
+@pytest.mark.parametrize("g", [4, 6, 29, 30, 31, 40])
+@pytest.mark.parametrize("control", [0, 1])
+@pytest.mark.parametrize("metric", [lift.Mean("m", "y"), lift.Ratio("m", "y", "d")])
+def test_constant_cluster_outcome(g, control, metric):
+    c = np.arange(g)
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": 1.0, "d": 1})
+    t = lift.Trial(df, "z", control, (metric,), cluster="c")
+    ratio = isinstance(metric, lift.Ratio)
+    fn = lift.experiment.ratio if ratio else lift.experiment.mean
+    for entry in (fn, lift.experiment.cluster):
+        with pytest.raises(lift.NotIdentified):
+            entry(t, metric="m")
+    with pytest.raises(lift.NotIdentified):
+        lift.experiment.analyze(t)
+    report = study(t).run()
+    assert report.verdict.code == "no_claim"
+    reason = "study.cluster_ratio" if ratio and g < 30 else "study.cluster_variance"
+    assert any(check.id == reason and check.critical for check in report.plan.checks)
+
+
+@pytest.mark.parametrize("g", [4, 6, 29, 30, 31, 40])
+@pytest.mark.parametrize("metric", [lift.Mean("m", "y"), lift.Ratio("m", "y", "d")])
+def test_cluster_location_invariance(g, metric):
+    c = np.arange(g)
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": c % 7 + c % 2, "d": 1})
+    t = lift.Trial(df, "z", 0, (metric,), cluster="c")
+    shifted = replace(t, data=df.assign(y=df.y + 2**48))
+    if isinstance(metric, lift.Ratio) and g < 30:
+        with pytest.raises(lift.NotIdentified):
+            lift.experiment.cluster(shifted, metric="m")
+        return
+    base = lift.experiment.cluster(t, metric="m", draws=399)
+    e = lift.experiment.cluster(shifted, metric="m", draws=399)
+    assert e.absolute == base.absolute
+    assert e.se == base.se
+    assert e.p_value == base.p_value
+
+
+@pytest.mark.parametrize("metric", [lift.Mean("m", "y"), lift.Ratio("m", "y", "d")])
+def test_no_variation_between_clusters_within_arms(metric):
+    c = np.repeat(np.arange(40), 2)
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": c % 2 + np.tile([-1, 1], 40), "d": 1})
+    t = lift.Trial(df, "z", 0, (metric,), cluster="c")
+    with pytest.raises(lift.NotIdentified):
+        lift.experiment.cluster(t, metric="m")
