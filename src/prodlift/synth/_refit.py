@@ -67,7 +67,9 @@ def _assignments(arrays: list[PanelArrays], targets: Index, seed: int) -> Iterab
         yield np.concatenate((chosen, donors[~np.isin(donors, chosen)]))
 
 
-def _report(e: Effect, scores: Float, level: float, seed: int, reason: str) -> Effect:
+def _report(
+    e: Effect, scores: Float, level: float, seed: int, reason: str, resolution: float
+) -> Effect:
     base = replace(
         e, level=level, assumptions=(*e.assumptions, "refit_placebo"), meta={**e.meta, "seed": seed}
     )
@@ -76,10 +78,14 @@ def _report(e: Effect, scores: Float, level: float, seed: int, reason: str) -> E
         return replace(base, checks=(check,))
     att = e.absolute.value
     n = len(scores) + 1
-    p = (1 + int(np.count_nonzero(abs(scores) >= abs(att)))) / n
+    # Compare in outcome units, including ties near zero where relative
+    # error in the contrast alone cannot bound cancellation.
+    p = (1 + int(np.count_nonzero(abs(att) - abs(scores) <= resolution))) / n
     # Invert p < alpha. A boundary tie is inside, including the minimum rank.
     index = int(level * n)
     radius = float(np.sort(abs(scores))[index]) if index < len(scores) else np.inf
+    if 0 < abs(att) - radius <= resolution:
+        radius = abs(att)
     interval = Interval(att, att - radius, att + radius)
     details = {"summary": True, "p": p, "level": level, "low": interval.low, "high": interval.high}
     checks: tuple[Check, ...] = (Check("refit.rank", "pass", statistic=1 / n, params=details),)
@@ -141,7 +147,10 @@ def refit(fn: F) -> F:
         scores = np.asarray(rows, dtype=float).reshape(-1, len(effects))
         if not np.isfinite(scores).all():
             reason = "refit.failed"
-        output = [_report(e, scores[:, i], level, seed, reason) for i, e in enumerate(effects)]
+        output = []
+        for i, (e, a) in enumerate(zip(effects, arrays, strict=True)):
+            resolution = np.finfo(float).eps * max(a.Y.shape) * np.nanmax(abs(a.Y[~a.launch]))
+            output.append(_report(e, scores[:, i], level, seed, reason, resolution))
         return EffectTable(output) if joint else output[0]
 
     return cast(F, call)

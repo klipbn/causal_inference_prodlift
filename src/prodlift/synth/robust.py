@@ -47,7 +47,9 @@ def robust(panel: Panel, *, rank: int | str = "auto", level: float = 0.95, seed:
     if rank == "auto":
         b = min(donors.shape) / max(donors.shape)
         cutoff = (0.56 * b**3 - 0.95 * b**2 + 1.82 * b + 1.43) * np.median(d)
-        rank = max(1, int((d > cutoff).sum()))
+        # An exact low-rank panel can have a median below SVD roundoff.
+        resolution = np.finfo(d.dtype).eps * max(donors.shape) * d[0]
+        rank = max(1, int((d > max(cutoff, resolution)).sum()))
     if type(rank) is not int or not 1 <= rank <= len(d):
         raise invalid_field("rank")
     x = v[:rank].T
@@ -56,5 +58,11 @@ def robust(panel: Panel, *, rank: int | str = "auto", level: float = 0.95, seed:
         pre = s.train[i]
         if not d[rank - 1] or np.linalg.matrix_rank(x[pre]) < rank:
             raise NotIdentified(tr("lr.design"))
-        pred[i] = x @ np.linalg.lstsq(x[pre], s.a.Y[i, pre], rcond=None)[0]
+        history = s.a.Y[i, pre]
+        if rank == 1 and np.all(donors == donors[:, :1]):
+            # The time component is constant. Solve its projection exactly
+            # without introducing SVD noise into a degenerate placebo rank.
+            pred[i] = history[0] + (history - history[0]).mean()
+        else:
+            pred[i] = x @ np.linalg.lstsq(x[pre], history, rcond=None)[0]
     return result("synth.robust", s, pred, level, {"rank": rank, "outcome": panel.outcome})

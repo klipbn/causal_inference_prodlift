@@ -64,7 +64,9 @@ def fit(
         w = solve(a.Y[donors][:, pre].T, a.Y[target, pre], weights=a.weights[target, pre]).weights
     else:
         w = solve(features[donors].T, features[target]).weights
-    return Fit(a, target, donors, pre, post, features, w, w @ a.Y[donors])
+    # Simplex weights preserve the common level in each period exactly.
+    y = a.Y[donors]
+    return Fit(a, target, donors, pre, post, features, w, y[0] + w @ (y - y[0]))
 
 
 def _predictors(x: Any, v: ArrayLike | None, units: NDArray[Any]) -> tuple[Float, Float]:

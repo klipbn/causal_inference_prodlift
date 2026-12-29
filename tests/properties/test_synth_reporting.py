@@ -227,3 +227,58 @@ def test_constant_outcomes_do_not_reject(scale: float) -> None:
     for e in lift.synth.multi_outcome([panel, panel]):
         assert e.p_value == 1
         assert e.absolute.low <= 0 <= e.absolute.high
+
+
+@pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+@pytest.mark.parametrize("name", ["sc", "robust", "its"])
+def test_roundoff_null(name: str, scale: float) -> None:
+    if name == "its":
+        data = pd.DataFrame({"t": range(80), "y": 100.0 * scale})
+        e = lift.series.its(lift.Series(data, "t", "y", 22))
+        assert e.tables["coefficients"].coef.iloc[0] == 100.0 * scale
+        assert e.observed == e.counterfactual
+    else:
+        i, t = np.indices((21, 30)).reshape(2, -1)
+        y = np.where(t >= 24, 100.0, np.random.default_rng(20).normal(size=i.size))
+        if name == "robust":
+            y.fill(1.0 if scale == 1e12 else 7.3)
+        frame = pd.DataFrame({"i": i, "t": t, "y": y * scale, "g": np.where(i == 0, 24, 0)})
+        e = getattr(lift.synth, name)(lift.Panel(frame, "i", "t", "y", cohort="g"))
+    assert e.p_value == 1
+    assert e.absolute.value == 0
+    if name != "sc":
+        assert e.absolute.low <= 0 <= e.absolute.high
+
+
+@pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+def test_robust_shared_path_ranks(scale: float) -> None:
+    i, t = np.indices((21, 30)).reshape(2, -1)
+    y = (7.3 + np.sin(t)) * scale
+    frame = pd.DataFrame({"i": i, "t": t, "y": y, "g": np.where(i == 0, 24, 0)})
+    e = lift.synth.robust(lift.Panel(frame, "i", "t", "y", cohort="g"))
+    assert e.p_value == 1
+    assert e.absolute.low <= 0 <= e.absolute.high
+
+
+@pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+def test_refit_roundoff_boundary(scale: float) -> None:
+    i, t = np.indices((21, 30)).reshape(2, -1)
+    frame = pd.DataFrame({"i": i, "t": t, "g": np.where(i == 0, 24, 0)})
+
+    def shifted(delta: float) -> lift.Effect:
+        y = scale + delta * ((i == 0) & (t >= 24))
+        return lift.synth.robust(lift.Panel(frame.assign(y=y), "i", "t", "y", cohort="g"))
+
+    tied = shifted(np.spacing(scale))
+    assert tied.p_value == 1 and tied.absolute.low <= 0
+    signal = shifted(scale / 100)
+    assert signal.p_value == 1 / 21 and signal.absolute.low > 0
+
+
+def test_refit_resolution_excludes_launch() -> None:
+    i, t = np.indices((21, 30)).reshape(2, -1)
+    y = np.where((i == 0) & (t == 24), 1e20, 1.0 + ((i == 0) & (t > 24)))
+    frame = pd.DataFrame({"i": i, "t": t, "y": y, "g": np.where(i == 0, 24, 0)})
+    panel = lift.Panel(frame, "i", "t", "y", cohort="g", cohort_meaning="includes_launch")
+    e = lift.synth.robust(panel)
+    assert e.p_value == 1 / 21 and e.absolute.low > 0

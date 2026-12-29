@@ -46,11 +46,12 @@ def its(
         if min(n, h) < 2 or len(y) <= 4 or not isinstance(lag, int) or not 0 <= lag < len(y):
             raise invalid_data("start, hac_lags")
         control = bool(series.controls) and not x.shape[1]
-        if control:
-            # Translation leaves the contrast invariant and constant controls exactly zero.
-            y = y - y[0]
+        # The intercept absorbs the origin without changing the HAC contrast.
+        origin = y[0]
         t = np.arange(len(y))
-        fit = ols(y, np.c_[np.ones(len(y)), t, t >= n, np.maximum(t - n, 0)], vcov=f"HAC:{lag}")
+        fit = ols(
+            y - origin, np.c_[np.ones(len(y)), t, t >= n, np.maximum(t - n, 0)], vcov=f"HAC:{lag}"
+        )
         a = np.array([0, 0, 1, (h - 1) / 2])
         se = float(np.sqrt(max(0, a @ fit.cov @ a)))
         df = np.inf
@@ -74,7 +75,8 @@ def its(
         table = pd.DataFrame(
             {"term": ["const", "t", "level_change", "slope_change"], "coef": fit.coef, "se": fit.se}
         )
-        pred = fit.coef[0] + fit.coef[1] * t[n:]
+        table.loc[0, "coef"] += origin
+        pred = origin + fit.coef[0] + fit.coef[1] * t[n:]
         return result(
             series,
             "its",
