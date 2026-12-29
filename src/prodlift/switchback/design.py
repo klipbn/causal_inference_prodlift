@@ -96,6 +96,20 @@ def _components(history: Panel, clusters: int, lang: str | None) -> tuple[Float,
     return mass, np.maximum(total - micro, 0), micro
 
 
+def _budget_pairs(mass: Float) -> int:
+    """Return ceil(J/J_eff) for severe imbalance, zero below the threshold."""
+    # Binary floats have power-of-two denominators. A common scale cancels
+    # in J/J_eff and keeps both discontinuities exact under permutations.
+    ratios = [float(value).as_integer_ratio() for value in mass]
+    scale = max(d for _, d in ratios)
+    weights = [n * (scale // d) for n, d in ratios]
+    numerator = len(weights) * sum(w * w for w in weights)
+    denominator = sum(weights) ** 2
+    if 2 * numerator < 3 * denominator:
+        return 0
+    return -(-numerator // denominator)
+
+
 def _power(
     components: tuple[Float, Float, Float],
     schedule: Schedule,
@@ -193,10 +207,8 @@ def design(
     sensitivity = False
     if components is not None and n_blocks is None:
         mass, macro, _ = components
-        shares = mass / mass.sum()
-        variance_ratio = clusters * np.sum(shares**2)  # J / J_eff
-        if variance_ratio >= 1.5 and np.any(macro > 0):
-            pairs = int(np.ceil(variance_ratio))
+        pairs = _budget_pairs(mass) if np.any(macro > 0) else 0
+        if pairs:
             count = 2 * min(pairs, len(starts) // 2)
             starts = _starts(periods, clusters, carryover, count, lang)
             sensitivity = True

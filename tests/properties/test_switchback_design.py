@@ -1,3 +1,5 @@
+from itertools import permutations
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -66,3 +68,22 @@ def test_shared_shock_floor_across_horizons(sizes, blocks):
         assert plan.mde == pytest.approx(empirical, rel=0.1)
         expanded = switchback.design(days, len(sizes), 0, history, n_blocks=2 * blocks)
         assert expanded.mde == pytest.approx(expected / np.sqrt(2), abs=1e-10)
+
+
+@pytest.mark.parametrize("sizes", [(2, 7, 12, 23), (2, 3, 6, 23)])
+def test_exact_budget_boundaries_are_permutation_invariant(sizes):
+    # J/J_eff is exactly 3/2 (inclusive threshold) or 2 (integer pair count).
+    for order in permutations(sizes):
+        history = _shared_history(list(order))
+        for days in (80, 160):
+            plan = switchback.design(days, 4, 0, history)
+            assert plan.n_blocks == 4, order
+            expected = 2.801585218112968 * np.sqrt(2 * sum(x**2 for x in sizes)) / sum(sizes)
+            assert plan.mde == pytest.approx(expected, abs=1e-10)
+
+
+def test_budget_resolves_adjacent_float_masses():
+    from prodlift.switchback.design import _budget_pairs
+
+    assert _budget_pairs(np.array([2, 7, 12, np.nextafter(23.0, 0)])) == 0
+    assert _budget_pairs(np.array([2, 3, 6, np.nextafter(23.0, np.inf)])) == 3
