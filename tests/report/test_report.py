@@ -25,7 +25,7 @@ def fixture() -> lift.Effect:
 
 
 def test_compatibility() -> None:
-    raw = (HERE / "effect-0.1.0.dev0.json").read_text().strip()
+    raw = (HERE / "effect-0.1.0.dev0.json").read_text(encoding="utf-8").strip()
     assert lift.Effect.from_json(raw) == fixture()
 
 
@@ -61,7 +61,7 @@ def test_snapshot(study, lang, code, monkeypatch, tmp_path):
     html = study.report(path, format="html", lang=lang)
     md = study.report(lang=lang)
     doc = json.loads(study.report(format="json", lang=lang))
-    assert html == path.read_text() and BAD not in html and "&lt;script&gt;" in html
+    assert html == path.read_text(encoding="utf-8") and BAD not in html and "&lt;script&gt;" in html
     assert "<img" not in html and "http" not in html
     assert doc["summary"] in html and md.startswith("# " + doc["summary"])
     assert doc["verdict"] == code
@@ -69,7 +69,7 @@ def test_snapshot(study, lang, code, monkeypatch, tmp_path):
         assert ("эффект" if lang == "ru" else "effect") not in md.lower()
     assert ("2,00 [1,00 – 3,00]" if lang == "ru" else "2.00 [1.00 – 3.00]") in doc["summary"]
     md = md.replace(study.data.fingerprint(), "<fingerprint>")
-    assert md == (HERE / f"{code}-{lang}.md").read_text()
+    assert md == (HERE / f"{code}-{lang}.md").read_text(encoding="utf-8")
 
 
 def test_real_report(study, monkeypatch):
