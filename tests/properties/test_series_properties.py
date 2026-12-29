@@ -218,3 +218,15 @@ def test_ignore_flat_regressor_only(level: str) -> None:
     expected = fit(("z",))
     assert actual.absolute == expected.absolute
     assert any(c.id == "series.shift" and c.params["control"] == "x" for c in actual.checks)
+
+
+@pytest.mark.parametrize("change", [0.0, 0.5])
+def test_roundoff_is_not_a_pretrend(change: float) -> None:
+    t = np.arange(100)
+    x = 7.3 + np.spacing(7.3) * ((t >= 5) & (t < 10))
+    df = pd.DataFrame({"t": t, "y": x + (t >= 10) * change, "x": x})
+    e = series.its(Series(df, "t", "y", 10, controls=("x",)))
+    assert e.absolute.value == pytest.approx(change, abs=1e-14)
+    assert all(c.id != "series.shift" for c in e.checks)
+    if not change:
+        assert e.p_value == 1 and e.absolute.low <= 0 <= e.absolute.high

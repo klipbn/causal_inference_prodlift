@@ -7,7 +7,7 @@ from prodlift.core.errors import invalid_data
 from prodlift.core.registry import method
 from prodlift.stats.linear import ols
 
-from ._common import estimate, result
+from ._common import estimate, flat_history, result
 
 
 @method(
@@ -48,6 +48,10 @@ def its(
         control = bool(series.controls) and not x.shape[1]
         # The intercept absorbs the origin without changing the HAC contrast.
         origin = y[0]
+        if flat_history(y, n):
+            # Extrapolating a rounding error over a long horizon creates a spurious slope.
+            y = y.copy()
+            y[:n] = origin
         t = np.arange(len(y))
         fit = ols(
             y - origin, np.c_[np.ones(len(y)), t, t >= n, np.maximum(t - n, 0)], vcov=f"HAC:{lag}"
@@ -77,6 +81,8 @@ def its(
         )
         table.loc[0, "coef"] += origin
         pred = origin + fit.coef[0] + fit.coef[1] * t[n:]
+        if flat_history(y, n):
+            pred[:] = origin
         return result(
             series,
             "its",
