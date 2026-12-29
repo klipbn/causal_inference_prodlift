@@ -1,3 +1,5 @@
+import pytest
+
 import prodlift as lift
 
 
@@ -45,7 +47,6 @@ def test_undeclared() -> None:
 
 def test_weighted_forecast_and_scaling() -> None:
     import pandas as pd
-    import pytest
 
     # Equal pre-trends. Post-launch changes 0 and 4 with weights 1 and 3.
     df = pd.DataFrame(
@@ -101,3 +102,60 @@ def test_refutation_updates_decision() -> None:
     assert report.checks[0].critical and report.checks[0].status == "fail"
     assert report.checks[0] in s.result.effect.checks
     assert s.result.verdict.code == "no_claim"
+
+
+def test_declared_history_and_report() -> None:
+    p = lift.sim.panel(24, 16, start=12, treated=1, staggered=False, seed=2).data
+    s = lift.Study(p, question="?", assignment="single_event", lang="en")
+    name = "synth.sdid"
+    default = s.plan()
+    params = {"unit_weights": False, "time_weights": False}
+    expected = lift.design.backtest(
+        p, name, 4, min_pre=5, max_runs=10, effects=(0, 0.05), params=params
+    )
+    assert expected.size == 0.2
+    s.declare(name, **params)
+    result = s.run()
+    row = result.plan.table.set_index("method").loc[name]
+    assert row["size"] == expected.size and row.runs == 10
+    assert row.status == "possible" and result.plan.recommended != name
+    assert any(c.id == "study.size" and c.statistic == 0.2 for c in result.effect.checks)
+    assert "Historical false positive rate (10 runs) · 0.2" in s.report()
+    assert default.table.set_index("method").loc[name, "size"] == 0
+    assert s.plan().table.equals(default.table)
+
+
+def test_history_reuses_default_and_forwards_options(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import Mock
+
+    from prodlift.core import registry
+
+    p = lift.sim.panel(24, 10, start=7, treated=1, staggered=False).data
+    s = lift.Study(p, question="?", assignment="single_event")
+    name = "synth.sdid"
+    plan = s.plan()
+    spy = Mock(wraps=registry._functions["design.backtest"])
+    monkeypatch.setitem(registry._functions, "design.backtest", spy)
+    assert s.run().effect.method == plan.recommended
+    s.declare(name)
+    s.run()
+    spy.assert_not_called()
+    s.declare(name, seed=37, level=0.91)
+    s.run()
+    s.run()
+    spy.assert_called_once()
+    assert spy.call_args.args[1] == name
+    assert spy.call_args.kwargs["params"] == {"seed": 37, "level": 0.91}
+
+
+def test_declared_history_without_resolvable_test() -> None:
+    import pandas as pd
+
+    p = lift.sim.panel(12, 9, start=6, treated=1, staggered=False).data
+    s = lift.Study(p, question="?", assignment="single_event")
+    s.declare("synth.sdid", inference="placebo")
+    result = s.run()
+    row = result.plan.table.set_index("method").loc["synth.sdid"]
+    assert row.runs == 10 and pd.isna(row["size"]) and pd.isna(row.mde)
+    assert row.reason_key == "unavailable" and result.plan.recommended != "synth.sdid"
+    assert any(c.id == "study.unavailable" for c in result.effect.checks)

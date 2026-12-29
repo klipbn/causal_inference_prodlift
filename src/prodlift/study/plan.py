@@ -1,5 +1,6 @@
 """Registry-driven eligibility and bounded historical screening."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from inspect import signature
@@ -306,7 +307,9 @@ def _input(name: str, c: _Context, original: Table) -> Table:
     return data
 
 
-def _screen(name: str, c: _Context) -> tuple[float | None, float | None, int]:
+def _screen(
+    name: str, c: _Context, params: Mapping[str, Any]
+) -> tuple[float | None, float | None, int]:
     if not isinstance(c.data, Panel) or c.pre < 3:
         return None, None, 0
     registry.lookup("design.backtest")
@@ -329,12 +332,39 @@ def _screen(name: str, c: _Context) -> tuple[float | None, float | None, int]:
             n_treated=c.treated,
             min_pre=minimum,
             max_runs=1 if nested else runs,
-            params=_options(name, c),
+            params=params,
             effects=(0,) if nested else (0, 0.05),
         )
     except NotIdentified:
         return None, None, 0
     return result.size, result.mde, int((result.runs.effect == 0).sum())
+
+
+def _history(
+    name: str, c: _Context, params: Mapping[str, Any], lang: str, key: str | None = None
+) -> dict[str, Any]:
+    status = "excluded"
+    size = mde = None
+    runs = 0
+    if key is None:
+        size, mde, runs = _screen(name, c, params)
+        status = "eligible"
+        if size is None:
+            key = "unavailable"
+            if runs:
+                status = "possible"
+        elif size > 0.10:
+            status, key = "possible", "size"
+        else:
+            key = "screen"
+    return {
+        "status": status,
+        "reason": tr("study." + key, lang),
+        "reason_key": key,
+        "size": size,
+        "mde": mde,
+        "runs": runs,
+    }
 
 
 def _recommend(table: pd.DataFrame) -> str | None:
@@ -348,30 +378,8 @@ def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanRe
     rows = []
     for spec in registry.methods().query("kind == 'estimator'").id.map(registry.lookup):
         key, rank = _exclude(spec, c, assignment)
-        status = "excluded" if key else "eligible"
-        size = mde = None
-        runs = 0
-        if not key:
-            size, mde, runs = _screen(spec.id, c)
-            if size is not None and size > 0.10:
-                status, key = "possible", "size"
-            elif size is None:
-                key = "unavailable"
-            else:
-                key = "screen"
-        rows.append(
-            {
-                "method": spec.id,
-                "status": status,
-                "reason": tr("study." + key, lang),
-                "tier": spec.tier,
-                "size": size,
-                "mde": mde,
-                "runs": runs,
-                "rank": rank,
-                "reason_key": key,
-            }
-        )
+        history = _history(spec.id, c, _options(spec.id, c), lang, key)
+        rows.append({"method": spec.id, "tier": spec.tier, "rank": rank, **history})
     t = (
         pd.DataFrame(rows)
         .sort_values(["rank", "method"])

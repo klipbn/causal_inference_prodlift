@@ -18,7 +18,7 @@ from ..core.journal import Journal, verify
 from ..decide import Decision, Money, Verdict
 from ..refute import RefutationReport
 from .neighbours import _neighbours
-from .plan import PlanReport, _Context, _input, _options, build
+from .plan import PlanReport, _Context, _history, _input, _options, _recommend, build
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,7 @@ class Study:
         self.refutations: RefutationReport | None = None
         self._result_key: tuple[Any, ...] | None = None
         self._key: tuple[Any, ...] | None = None
+        self._declared_history: dict[str, Any] | None = None
         self._plan: PlanReport
         self._context: _Context
 
@@ -110,6 +111,7 @@ class Study:
                 bool(self.shared_budget and self.assignment == "random"),
                 self.lang,
             )
+            self._declared_history = None
             self._key = key
         return deepcopy(self._plan)
 
@@ -141,24 +143,47 @@ class Study:
                 "source": plan.source,
             },
         )
+        self._declared_history = None
         self.protocol = protocol
         return deepcopy(protocol)
 
-    def _estimate(self, name: str, params: Mapping[str, Any], exploring: bool) -> Effect:
+    def _procedure_plan(
+        self, plan: PlanReport, name: str, params: Mapping[str, Any], *, declared: bool
+    ) -> PlanReport:
+        table = plan.table
+        index = table.index[table.method == name][0]
+        if table.at[index, "status"] == "excluded" or params == _options(name, self._context):
+            return plan
+        history = self._declared_history if declared else None
+        if history is None:
+            history = _history(name, self._context, params, self.lang)
+            if declared:
+                self._declared_history = history
+        for column, value in history.items():
+            table.at[index, column] = value
+        recommended = _recommend(table)
+        missing = () if recommended else tuple(dict.fromkeys(table.reason))
+        return replace(plan, recommended=recommended, missing=missing)
+
+    def _estimate(
+        self, name: str, params: Mapping[str, Any], exploring: bool, plan: PlanReport
+    ) -> Effect:
         spec = registry.lookup(name)
         if spec.kind != "estimator":
             raise DataProblem(tr("registry.replay", self.lang, id=name))
-        row = self._plan.table.set_index("method").loc[name]
+        row = plan.table.set_index("method").loc[name]
         data = _input(name, self._context, self.data)
         if not isinstance(data, spec.needs):
             raise DataProblem(tr("study.input", self.lang))
         effect = registry._functions[name](data, **params)
         if not isinstance(effect, Effect):
             raise DataProblem(tr("registry.replay", self.lang, id=name))
-        checks = list(self._plan.checks)
+        checks = list(plan.checks)
         if row.status == "excluded":
             checks.append(Check("study." + row.reason_key, "fail", critical=True))
-        if row.status == "possible":
+        if row.reason_key == "unavailable" and row.runs:
+            checks.append(Check("study.unavailable", "warn"))
+        if row.reason_key == "size":
             checks.append(Check("study.size", "warn", statistic=row["size"], threshold=0.10))
         if exploring:
             checks.append(Check("study.exploratory", "warn"))
@@ -178,6 +203,12 @@ class Study:
         self.journal.append("explore" if exploring else "run", self.data, name, effective)
         return effect.with_checks(*checks)
 
+    def _decision(self, effect: Effect) -> tuple[Money | None, Verdict | None]:
+        if not self.decision:
+            return None, None
+        money = registry._functions["decide.money"](effect, self.decision)
+        return money, registry._functions["decide.verdict"](effect, money, self.decision)
+
     def run(self) -> StudyResult:
         """Execute the declaration or record an exploratory specification."""
         plan = self.plan()
@@ -191,8 +222,10 @@ class Study:
             self.journal.append("run", self.data)
             return self.result
         options = d.params if d else _options(name, self._context)
+        if d:
+            plan = self._procedure_plan(plan, name, options, declared=True)
         try:
-            effect = self._estimate(name, options, False)
+            effect = self._estimate(name, options, False, plan)
         except NotIdentified as exc:
             if d or self.primary:
                 raise
@@ -217,13 +250,10 @@ class Study:
         if not d or not d.before_run:
             effect = effect.with_checks(Check("study.exploratory", "warn"))
         alternatives = EffectTable(
-            self._estimate(m, _options(m, self._context), False)
+            self._estimate(m, _options(m, self._context), False, self._plan)
             for m in (d.robustness if d else ())
         )
-        money = verdict = None
-        if self.decision:
-            money = registry._functions["decide.money"](effect, self.decision)
-            verdict = registry._functions["decide.verdict"](effect, money, self.decision)
+        money, verdict = self._decision(effect)
         self._result_key = self._key
         self.result = StudyResult(
             effect,
@@ -239,8 +269,11 @@ class Study:
 
     def explore(self, method: str, **params: Any) -> Effect:
         """Record another specification without replacing the primary result."""
-        self.plan()
-        return self._estimate(method, {**_options(method, self._context), **params}, True)
+        plan = self.plan()
+        options = {**_options(method, self._context), **params}
+        if registry.lookup(method).kind == "estimator":
+            plan = self._procedure_plan(plan, method, options, declared=False)
+        return self._estimate(method, options, True, plan)
 
     def refute(self, tests: Iterable[str] | None = None) -> RefutationReport:
         """Replay diagnostics on the last primary result."""
