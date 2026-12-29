@@ -304,5 +304,8 @@
   "method.design.srm": "Sample ratio mismatch",
   "method.design.aa": "Historical A/A calibration",
   "design.srm": "Allocation test p = {statistic:.4g} (threshold {threshold}). Check assignment and missing units if below threshold.",
-  "design.aa": "A/A false positive rates {rates}. Above 10%: {failed}. Check the unit of analysis."
+  "design.aa": "A/A false positive rates {rates}. Above 10%: {failed}. Check the unit of analysis.",
+  "sql.identifier": "Invalid SQL name {name}. Use ASCII letters, digits and underscores, starting with a letter or underscore.",
+  "sql.columns": "Provide metrics and use distinct SQL column names and output aliases.",
+  "sql.dialect": "Unknown dialect {name}. Choose clickhouse, duckdb, postgres or yql."
 }

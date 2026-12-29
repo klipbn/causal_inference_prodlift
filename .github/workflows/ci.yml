@@ -47,6 +47,12 @@ jobs:
           enable-cache: false
       - run: uv run --locked --group reference pytest -q --ignore=tests/golden --ignore=tests/coverage -m "not slow and not sql"
 
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: |
+          uv sync --locked --group sql
+          .venv/bin/python -m pytest -q tests/sql
+          .venv/bin/python examples/clickhouse_ab.py
+
   minimum:
     runs-on: ubuntu-latest
     steps:
