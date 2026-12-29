@@ -140,3 +140,4 @@
 ✅ T7.8 — Случайный порядок запуска. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_staggered_random.py tests/golden/test_staggered_random.py tests/properties/test_did_api.py — 12 passed, make check.
 ✅ T7.2 — Эффект switchback. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_switchback.py tests/golden/test_switchback.py tests/properties/test_switchback.py — 10 passed, make check.
 ✅ T7.5 — Много мелких гео. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_geo_methods.py tests/golden/test_geo_methods_numbers.py tests/properties/test_geo_pairs.py — 9 passed, make check.
+▶ T7.3 — Тесты перестановок для switchback. Тесты приёмки → реализация → независимая проверка → make check после rebase.
