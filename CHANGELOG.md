@@ -10,3 +10,4 @@
 - Estimate staggered changes with 11 difference-in-differences estimators. Inspect cohort composition, pre-trend power, comparison weights and Honest DiD sensitivity intervals.
 - Added synthetic controls, synthetic difference-in-differences, low-rank panels, interrupted time series and forecast checks. Reports include the inference method and the smallest attainable p-value.
 - Refit donor selection for placebo tests. Flag limited donor pools and treating an uncontrolled time series as a forecast.
+- Added a study protocol with a tamper-evident journal, historical checks of the complete selection procedure, refutations, net impact on related outcomes, decision simulations and standalone bilingual reports.

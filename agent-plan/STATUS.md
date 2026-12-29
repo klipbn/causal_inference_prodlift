@@ -98,3 +98,16 @@
 ✅ T5.6 — Отчёт. uv run --locked --group reference pytest --import-mode=importlib -q tests/report/test_report.py — 13 passed, make check.
 ✅ T5.7 — Соседи и каннибализация в отчёте. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_neighbours.py tests/golden/test_neighbours.py tests/properties/test_neighbours.py — 9 passed, make check.
 ✅ T5.8 — README EN/RU сверены с 39 записями реестра. Проверены обе команды примеров из wheel на 3.11 и 3.15, actionlint, zizmor, make coverage — 76 passed. Публикации не было.
+
+## Итог фазы 5
+
+- Приняты Study, протокол, проверка истории, опровержения, решение в деньгах и отчёт на двух языках. Прикладных методов каталога 25. README EN/RU совпадают со всеми 39 записями реестра.
+- Чистый клон 6911eb1 — make check (696 за 91 с, 21 ожидаемое предупреждение о разделимости), golden (72), coverage-quick (76), build и public прошли. Полное покрытие T5.8 — 76 тестов на 2 000 повторах.
+- uv run python examples/quickstart.py — 11,92 с до HTML, включая refute. Подбор контроля и обычный тест дали 51,5% ложных срабатываний, калибровка по истории — 5,25%.
+- uv run python examples/geo_launch.py — решение «Остановить». Пять спецификаций видны в отчёте, параметры истории совпадают с объявленными. Совместимость T14.4 проверяется по tests/report/effect-0.1.0.dev0.json.
+- Контрольный список выпуска на этом этапе — примеры из wheel на 3.11 и 3.15, Twine, размер 182 КБ, история и состав архивов проверены. PyPI вернул 404. Версия разработки сохранена до фазы 14, имя подтвердит человек. Публикаций нет.
+- [CI фазы 4](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52455006850) зелёный. Суммирование однофакторной проекции стабилизировано на macOS Intel.
+
+## Человеку
+
+- M1. Сравнить отчёт примера geo_launch с привычным форматом решения и проверить Study на собственном завершённом запуске.
