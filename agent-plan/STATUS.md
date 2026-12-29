@@ -92,5 +92,5 @@
 
 ✅ T5.1 — Проверка процедуры на истории. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_backtest.py tests/design/test_backtest.py tests/golden/test_backtest.py — 20 passed, make check.
 ✅ T5.2 — Журнал. uv run --locked --group reference pytest --import-mode=importlib -q tests/core/test_journal.py — 65 passed, make check.
-▶ T5.4 — Опровержения. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T5.4 — Опровержения. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_refute.py tests/golden/test_refute.py tests/properties/test_refute.py — 13 passed, make check.
 ▶ T5.5 — Деньги и вердикт. Тесты приёмки → реализация → независимая проверка → make check после rebase.
