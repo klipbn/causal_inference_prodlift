@@ -335,13 +335,15 @@ class Trial(Table):
     def fingerprint(self) -> str:
         """Hash canonical aggregate records or the original normalized rows."""
         df = self.data.table if isinstance(self.data, Aggregates) else self.data.copy(deep=False)
-        # Pandas hashes mixed labels by their string form, conflating 0 and "0".
-        for name in (self.variant, self.strata, self.unit, self.cluster):
-            if name is None:
-                continue
-            labels = df[name]
-            if isinstance(labels.dtype, pd.CategoricalDtype):
-                labels = labels.astype(object)
-            if pd.api.types.infer_dtype(labels).startswith("mixed"):
-                df[name] = labels.map(repr)
+
+        def tagged(value: Hashable) -> str:
+            if isinstance(value, (np.integer, np.floating, np.bool_, np.str_)):
+                value = value.item()
+            kind = type(value)
+            return repr((kind.__module__, kind.__qualname__, value))
+
+        # A label must have the same encoding regardless of its neighbours.
+        for name in dict.fromkeys((self.variant, self.strata, self.unit, self.cluster)):
+            if name is not None:
+                df[name] = [tagged(value) for value in df[name]]
         return fingerprint_frame(df)

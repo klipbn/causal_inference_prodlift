@@ -132,3 +132,24 @@ def test_exact_integer_strata():
     assert set(b.table.s) == set(ids)
     for i, key in enumerate(ids):
         assert (a + b).stats(0, key).means.tolist() == [i]
+
+
+@pytest.mark.parametrize("summary", [False, True])
+def test_fingerprint_tags_every_label(summary):
+    def digest(labels, control_mean):
+        df = pd.DataFrame({"v": labels, "x": [1, 2]})
+        fingerprints = []
+        for frame in (df, df.iloc[::-1]):
+            agg = Aggregates.from_frame(frame, "v", "x")
+            restored = Aggregates.from_table(agg.table, "v", "x")
+            trial = Trial(restored if summary else frame, "v", "0", (Mean("x", "x"),))
+            stats = trial.aggregates()
+            assert stats.stats("0").means[0] == control_mean
+            assert sum(stats.stats(k).n * stats.stats(k).means[0] for k in labels) == 3
+            fingerprints.append(trial.fingerprint())
+        assert fingerprints[0] == fingerprints[1]
+        return fingerprints[0]
+
+    assert digest([0, "0"], 2) != digest(["0", "'0'"], 1)
+    for value in (-1, 2**100 + 1):
+        assert digest([value, "0"], 2) != digest([str(value), "0"], 2)
