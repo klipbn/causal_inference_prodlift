@@ -56,20 +56,25 @@ def result(
     meta: dict[str, Any],
     errors: Float | None = None,
     assumptions: tuple[str, ...] = ASSUMPTIONS,
+    offsets: Float | None = None,
 ) -> Effect:
     a = s.a
     i, t = np.where(s.post)
     w = a.weights[i, t]
     y = a.Y[i, t]
     cf = pred[i, t]
-    att = float(np.average(y - cf, weights=w))
+    # Form residuals before restoring large unit intercepts for display.
+    gap = y - cf if offsets is None else (y - offsets[i]) - cf
+    if offsets is not None:
+        cf = cf + offsets[i]
+    att = float(np.average(gap, weights=w))
     path = pd.DataFrame(
         {
             "unit": a.units[i],
             "time": a.periods[t],
             "observed": y,
             "counterfactual": cf,
-            "gap": y - cf,
+            "gap": gap,
         }
     )
     interval = Interval(att, np.nan, np.nan)

@@ -11,7 +11,7 @@ from ._fit import Float
 from ._low_rank import ASSUMPTIONS, COVERAGE, Sample, result, sample
 
 
-def choose(s: Sample, x: Float, factors: int | str) -> int:
+def choose(s: Sample, x: Float, donors: Float, factors: int | str) -> int:
     cap = min(x.shape[1] - 1, int(np.min(s.train[s.targets].sum(1))) - 3)
     if cap < 0:
         raise NotIdentified(tr("sc.short"))
@@ -19,7 +19,6 @@ def choose(s: Sample, x: Float, factors: int | str) -> int:
         if type(factors) is not int or not 0 <= factors <= cap:
             raise invalid_field("factors")
         return factors
-    donors = s.a.Y[~s.targets]
     if len(donors) < 2:
         raise NotIdentified(tr("lr.design"))
     # Leave the whole validation unit out of PCA. Selecting on the treated
@@ -27,8 +26,8 @@ def choose(s: Sample, x: Float, factors: int | str) -> int:
     losses = np.zeros(min(cap, 8, len(donors) - 1) + 1)
     for i, y in enumerate(donors):
         train = np.delete(donors, i, axis=0)
-        _, d, v = np.linalg.svd(train - train.mean(1, keepdims=True), full_matrices=False)
-        residual = y - y.mean()
+        _, d, v = np.linalg.svd(train, full_matrices=False)
+        residual = y.copy()
         leverage = np.full(len(y), 1 / len(y))
         for k in range(len(losses)):
             if k:
@@ -55,9 +54,10 @@ def bootstrap(s: Sample, x: Float, seed: int, draws: int) -> tuple[Float, Float]
         if np.linalg.matrix_rank(a) < x.shape[1]:
             raise NotIdentified(tr("sc.short"))
         inv = np.linalg.pinv(a)
-        pred[i] = x @ (inv @ s.a.Y[i, pre])
+        history = s.a.Y[i, pre] - s.a.Y[i, 0]
+        pred[i] = x @ (inv @ history)
         df = len(a) - x.shape[1]
-        sigma = np.linalg.norm(s.a.Y[i, pre] - pred[i, pre]) / np.sqrt(df)
+        sigma = np.linalg.norm(history - pred[i, pre]) / np.sqrt(df)
         # Refit loadings on Gaussian histories, studentize by each fit's residual scale.
         noise = rng.normal(size=(len(a), draws))
         delta = inv @ noise
@@ -102,10 +102,13 @@ def factor(
     if type(draws) is not int or draws < 2:
         raise invalid_field("draws")
     y = s.a.Y[~s.targets]
-    _, d, v = np.linalg.svd(y - y.mean(1, keepdims=True), full_matrices=False)
+    # Remove unit offsets before averaging so constant rows have exactly zero rank.
+    y = y - y[:, :1]
+    y -= y.mean(1, keepdims=True)
+    _, d, v = np.linalg.svd(y, full_matrices=False)
     rank = int((d > d[0] * max(y.shape) * np.finfo(float).eps).sum())
     x = np.column_stack([np.ones(y.shape[1]), v[:rank].T])
-    k = choose(s, x, factors)
+    k = choose(s, x, y, factors)
     pred, errors = bootstrap(s, x[:, : k + 1], seed, draws)
     return result(
         "synth.factor",
@@ -115,4 +118,5 @@ def factor(
         {"factors": k, "outcome": panel.outcome},
         errors,
         _ASSUMPTIONS,
+        offsets=s.a.Y[:, 0],
     )

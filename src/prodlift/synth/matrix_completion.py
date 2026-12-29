@@ -12,6 +12,9 @@ from ._refit import refit
 
 def complete(y: Float, w: Float, penalty: float) -> Float:
     """Alternate weighted intercepts and a proximal nuclear-norm step (max w <= 1)."""
+    # Anchor each free row intercept at a training cell, including in CV folds.
+    offset = y[np.arange(len(y)), w.argmax(1), None]
+    y = y - offset
     rows = w.sum(1, keepdims=True)
     cols = w.sum(0)
     b = np.zeros(y.shape[1])
@@ -24,7 +27,7 @@ def complete(y: Float, w: Float, penalty: float) -> Float:
             break
         b = new_b
     if np.isinf(penalty):
-        return a + new_b
+        return offset + (a + new_b)
     low = np.zeros_like(y)
     fit = low
     tol = 1e-6 * np.linalg.norm(w * y)
@@ -35,9 +38,9 @@ def complete(y: Float, w: Float, penalty: float) -> Float:
         low = (u * np.maximum(d - penalty, 0)) @ v
         new = a + b + low
         if np.linalg.norm(new - fit) <= tol:
-            return new
+            return offset + new
         fit = new
-    return fit
+    return offset + fit
 
 
 def select(y: Float, mask: Mask, seed: int) -> float:

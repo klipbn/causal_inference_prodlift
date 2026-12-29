@@ -210,11 +210,12 @@ def sdid(
         raise invalid_field("level / inference / draws")
     a = panel.arrays()
     d, groups = _groups(a)
-    y = a.Y
+    # Both simplex regressions absorb unit offsets, as does the time contrast.
+    y = a.Y - a.Y[:, :1]
     fits = [_fit(y[d], y[g.units], g, unit_weights, time_weights) for g in groups]
     cells = sum(g.cells for g in groups)
     att = sum(g.cells * f.att for g, f in zip(groups, fits, strict=True)) / cells
-    observed = float(sum(y[g.units, -g.post :].sum() for g in groups) / cells)
+    observed = float(sum(a.Y[g.units, -g.post :].sum() for g in groups) / cells)
     values = (
         _jackknife(y, d, groups, fits)
         if inference == "jackknife"

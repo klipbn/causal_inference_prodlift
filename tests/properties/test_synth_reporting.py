@@ -282,3 +282,28 @@ def test_refit_resolution_excludes_launch() -> None:
     panel = lift.Panel(frame, "i", "t", "y", cohort="g", cohort_meaning="includes_launch")
     e = lift.synth.robust(panel)
     assert e.p_value == 1 / 21 and e.absolute.low > 0
+
+
+@pytest.mark.parametrize("name", ["factor", "sdid", "matrix_completion"])
+@pytest.mark.parametrize("baseline", [7.3e-12, 7.3, 1e12])
+def test_constant_panel_and_shift(name: str, baseline: float) -> None:
+    i, t = np.indices((21, 30)).reshape(2, -1)
+    frame = pd.DataFrame({"i": i, "t": t, "g": np.where(i == 0, 24, 0)})
+    for shift in (0.0, baseline / 100):
+        frame["y"] = baseline + shift * ((i == 0) & (t >= 24))
+        e = getattr(lift.synth, name)(lift.Panel(frame, "i", "t", "y", cohort="g"))
+        assert e.absolute.value == (baseline + shift) - baseline
+        assert e.p_value == (e.meta["min_p_value"] if shift else 1)
+        assert e.absolute.low == e.absolute.high == e.absolute.value
+        if name == "factor":
+            assert e.meta["factors"] == 0
+
+
+@pytest.mark.parametrize("mode", ["bootstrap", "jackknife", "placebo"])
+def test_sdid_constant_unit_offsets(mode: str) -> None:
+    i, t = np.indices((25, 30)).reshape(2, -1)
+    y = (i + 1.3) * 1e12
+    frame = pd.DataFrame({"i": i, "t": t, "y": y, "g": np.where(i < 5, 24, 0)})
+    e = lift.synth.sdid(lift.Panel(frame, "i", "t", "y", cohort="g"), inference=mode)
+    assert e.absolute.value == e.se == 0
+    assert e.p_value == 1
