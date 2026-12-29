@@ -1,4 +1,8 @@
 {
+  "study.cluster_replication": "Collect at least two independently assigned clusters per arm.",
+  "method.experiment.cluster_ratio": "Cluster-randomized difference of ratios of sums",
+  "study.cluster_assignment": "Assignment is by cluster. Use cluster inference for a mean or a ratio of sums.",
+  "study.cluster_ratio": "A ratio requires at least 30 independent clusters overall and two per arm. Collect more clusters.",
   "random_assignment": "Assignment is random.",
   "no_interference": "One unit's assignment does not affect other units.",
   "independent_units": "Randomization units are independent.",

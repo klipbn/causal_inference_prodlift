@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..core import registry
+from ..core._split import InsufficientClusters
 from ..core._tables import Table
 from ..core.checks import Check
 from ..core.effect import Effect, EffectTable
@@ -241,7 +242,10 @@ class Study:
         try:
             effect = self._estimate(name, options, False, plan)
         except NotIdentified as exc:
-            if d or self.primary:
+            if isinstance(exc, InsufficientClusters):
+                if exc.check not in plan.checks:
+                    plan = replace(plan, checks=(*plan.checks, exc.check))
+            elif d or self.primary:
                 raise
             reason = f"{name} — {tr('study.unidentified', self.lang)} {exc}"
             plan.table.loc[plan.table.method == name, ["status", "reason", "reason_key"]] = [

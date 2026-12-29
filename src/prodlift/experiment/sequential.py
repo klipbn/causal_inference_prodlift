@@ -121,6 +121,8 @@ def sequential(
     >>> sequential(t, metric="m").meta["can_stop"]
     False
     """
+    if trial.cluster:
+        raise DataProblem(tr("experiment.monitor_family"))
     m = _metric(trial, metric)
     base = cuped if m.covariates else mean if isinstance(m, Mean) else ratio
     result = base(trial, metric=metric, variant=variant, level=level, seed=seed)

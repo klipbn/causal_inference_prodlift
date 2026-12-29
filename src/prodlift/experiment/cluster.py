@@ -7,13 +7,15 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 
-from ..core.contracts import Trial
+from ..core._split import InsufficientClusters, cluster_issue
+from ..core.contracts import Ratio, Trial
 from ..core.effect import Effect, Interval
 from ..core.errors import DataProblem
 from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.linear import LinearFit, ols
 from ..stats.resample import wild_cluster
+from ._common import metric_for, treatment
 from ._randomized import result, units
 
 
@@ -68,6 +70,7 @@ def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Inte
 
 @method(
     id="experiment.cluster",
+    delegates=("experiment.cluster_ratio",),
     needs=Trial,
     designs=("random",),
     estimands=("ATE",),
@@ -89,7 +92,8 @@ def cluster(
 ) -> Effect:
     """Estimate unit-weighted OLS with CR1 and independent randomized clusters.
 
-    Use t(G-1) from 30 clusters, invert restricted Webb tests for 6 to 29,
+    Ratio metrics delegate to cluster_ratio. For means,
+    use t(G-1) from 30 clusters, invert restricted Webb tests for 6 to 29,
     and invert exact permutations under complete cluster randomization and
     constant additive effects below 6. Exact intervals may be unbounded.
 
@@ -100,10 +104,14 @@ def cluster(
     >>> cluster(Trial(df,"z",0,(Mean("m","y"),),cluster="c"),metric="m").absolute.value
     2.0
     """
+    if any(m.name == metric and isinstance(m, Ratio) for m in trial.metrics):
+        return cluster_ratio(trial, metric=metric, variant=variant, level=level, seed=seed)
     rows, z, y = units(trial, metric, variant, level)
     key = trial.cluster
     if not key or trial.rows().groupby(key, observed=True)[trial.variant].nunique().max() > 1:
         raise DataProblem(tr("experiment.cluster"))
+    if reason := cluster_issue(trial, rows, ratio=False):
+        raise InsufficientClusters(reason)
     if draws < 2:
         raise DataProblem(tr("experiment.draws"))
     c, labels = pd.factorize(rows[key])
@@ -126,3 +134,77 @@ def cluster(
     return replace(
         e, absolute=interval, p_value=p, inference="permutation" if g < 6 else "wild_cluster"
     )
+
+
+@method(
+    id="experiment.cluster_ratio",
+    needs=Trial,
+    designs=("random",),
+    estimands=("ratio_difference",),
+    assumptions=(
+        "random_assignment",
+        "no_interference",
+        "independent_clusters",
+        "positive_denominator",
+    ),
+    references=("arXiv:1803.06336", "arXiv:2205.03285"),
+    tier="validated",
+    coverage=("test_factorial.py::test_cluster_ratio",),
+    inference="cluster_delta",
+)
+def cluster_ratio(
+    trial: Trial,
+    *,
+    metric: str,
+    variant: Hashable | None = None,
+    level: float = 0.95,
+    seed: int = 0,
+) -> Effect:
+    """Compare ratios of sums across independent randomized clusters.
+
+    For each arm sum (Y - R D) / sum(D) within clusters, then sum squared
+    cluster scores with CR1 and use t(G-1). Requires positive denominators
+    and at least 30 clusters overall with replication in both arms.
+
+    Examples
+    --------
+    >>> c = np.arange(40)
+    >>> df = pd.DataFrame(dict(c=c,z=c%2,y=c,d=2))
+    >>> t = Trial(df,"z",0,(Ratio("r","y","d"),),cluster="c")
+    >>> cluster_ratio(t,metric="r").absolute.value
+    0.5
+    """
+    m = metric_for(trial, metric, Ratio)
+    arm = treatment(trial, variant, level)
+    key = trial.cluster
+    if not key:
+        raise DataProblem(tr("experiment.cluster"))
+    rows = trial.rows()
+    rows = rows[rows[trial.variant].isin([trial.control, arm])]
+    c, labels = pd.factorize(rows[key])
+    g, n = len(labels), len(rows)
+    z = (rows[trial.variant] == arm).to_numpy(dtype=bool)
+    if reason := cluster_issue(trial, rows, ratio=True):
+        raise InsufficientClusters(reason)
+    y = rows[m.numerator].to_numpy(dtype=float)
+    d = rows[m.denominator].to_numpy(dtype=float)
+    values = []
+    variance = 0.0
+    for i in (z, ~z):
+        total = d[i].sum()
+        r = y[i].sum() / total
+        values.append(r)
+        scores = np.bincount(c[i], weights=(y[i] - r * d[i]) / total)
+        variance += float(scores @ scores)
+    correction = g / (g - 1) * (n - 1) / (n - 2)
+    e = result(
+        trial,
+        "cluster_ratio",
+        metric,
+        level,
+        n,
+        float(values[0] - values[1]),
+        float(np.sqrt(correction * variance)),
+        g - 1,
+    )
+    return replace(e, n={**e.n, "clusters": g})

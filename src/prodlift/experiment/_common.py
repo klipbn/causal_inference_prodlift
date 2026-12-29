@@ -3,6 +3,7 @@
 import math
 import warnings
 from collections.abc import Hashable
+from dataclasses import replace
 from typing import NamedTuple, TypeVar
 
 from scipy.special import stdtr, stdtrit
@@ -58,6 +59,18 @@ def check_size(n: int) -> None:
         raise NotIdentified(tr("experiment.small"))
 
 
+def point_only(e: Effect) -> Effect:
+    """Keep the requested contrast without independent-unit inference."""
+    return replace(
+        e.with_checks(Check("study.cluster_assignment", "fail", critical=True)),
+        absolute=Interval(e.absolute.value, -math.inf, math.inf),
+        relative=None,
+        se=None,
+        p_value=None,
+        inference="none",
+    )
+
+
 def contrast(
     trial: Trial,
     method: str,
@@ -92,7 +105,7 @@ def contrast(
     if rel is None:
         checks += (Check("stats.unbounded", "warn"),)
     spec = lookup(method)
-    return Effect(
+    effect = Effect(
         method,
         metric,
         spec.estimands[0],
@@ -115,3 +128,4 @@ def contrast(
             "fingerprint": trial.fingerprint(),
         },
     )
+    return point_only(effect) if trial.cluster else effect

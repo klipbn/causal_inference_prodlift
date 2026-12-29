@@ -13,6 +13,7 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.delta import ratio as delta_ratio
 from ._common import ASSUMPTIONS, Arm, check_size, contrast, metric_for, treatment
+from .cluster import cluster, cluster_ratio
 
 _COVERAGE = ("test_experiment.py::test_unit_inference",)
 
@@ -32,6 +33,7 @@ def moment_arm(data: Aggregates, label: Hashable, m: Mean | Ratio) -> Arm:
 
 @method(
     id="experiment.mean",
+    delegates=("experiment.cluster",),
     needs=Trial,
     designs=("random",),
     estimands=("ATE",),
@@ -52,7 +54,7 @@ def mean(
 ) -> Effect:
     """Compare independent randomized unit means with Welch's t and Fieller's interval.
 
-    Specify variant when more than one arm differs from trial.control.
+    Cluster assignments delegate to cluster. Specify variant when more than one arm differs from trial.control.
 
     Examples
     --------
@@ -62,6 +64,8 @@ def mean(
     3.0
     """
     m = metric_for(trial, metric, Mean)
+    if trial.cluster:
+        return cluster(trial, metric=metric, variant=variant, level=level, seed=seed)
     arm = treatment(trial, variant, level)
     data = trial.aggregates()
     return contrast(
@@ -77,6 +81,7 @@ def mean(
 
 @method(
     id="experiment.ratio",
+    delegates=("experiment.cluster_ratio",),
     needs=Trial,
     designs=("random",),
     estimands=("ratio_difference",),
@@ -98,7 +103,7 @@ def ratio(
     """Compare ratios of sums by the delta method (Deng et al., 2018).
 
     Assume independent randomized units and denominators bounded away from zero.
-    Specify variant in multi-arm trials.
+    Cluster assignments delegate to cluster_ratio. Specify variant in multi-arm trials.
 
     Examples
     --------
@@ -108,6 +113,8 @@ def ratio(
     1.5
     """
     m = metric_for(trial, metric, Ratio)
+    if trial.cluster:
+        return cluster_ratio(trial, metric=metric, variant=variant, level=level, seed=seed)
     arm = treatment(trial, variant, level)
     data = trial.aggregates()
     return contrast(

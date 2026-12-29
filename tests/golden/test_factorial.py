@@ -76,3 +76,23 @@ def test_cace_nsw(dataset, golden, full):
     )
     assert abs(effect.se - variance**0.5 / first) < 1e-9
     print(full, itt, first, beta, effect.se)
+
+
+def test_cluster_ratio_wls():
+    import numpy as np
+    from statsmodels.api import WLS, add_constant
+
+    c = np.repeat(np.arange(50), 2 + np.arange(50) % 7)
+    z = c % 2
+    d = 1 + np.arange(len(c)) % 5
+    y = c // 2 + z
+    df = pd.DataFrame({"c": c, "z": z, "y": y, "d": d})
+    t = lift.Trial(df, "z", 0, (lift.Ratio("m", "y", "d"),), cluster="c")
+    fit = WLS(y / d, add_constant(z), weights=d).fit(
+        cov_type="cluster", cov_kwds={"groups": c}, use_t=True
+    )
+    e = lift.experiment.ratio(t, metric="m")
+    assert abs(e.absolute.value - fit.params[1]) < 1e-9
+    assert abs(e.se - fit.bse[1]) < 1e-9
+    assert abs(e.p_value - fit.pvalues[1]) < 1e-9
+    print(e.absolute.value, e.se, e.p_value)

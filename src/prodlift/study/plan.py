@@ -17,7 +17,7 @@ from ..core.contracts import Panel, Series, Trial
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
 from ..stats import logit
-from ._trial import trial_exclusion
+from ._trial import trial_checks, trial_exclusion
 
 
 @dataclass(frozen=True)
@@ -383,14 +383,12 @@ def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanRe
         key, rank = _exclude(spec, c, assignment)
         history = _history(spec.id, c, _options(spec.id, c), lang, key)
         rows.append({"method": spec.id, "tier": spec.tier, "rank": rank, **history})
-    t = (
-        pd.DataFrame(rows)
-        .sort_values(["rank", "method"])
-        .drop(columns="rank")
-        .reset_index(drop=True)
-    )
+    ranked = pd.DataFrame(rows).sort_values(["rank", "method"], ignore_index=True)
+    t = ranked.drop(columns="rank")
     recommended = _recommend(t)
     missing = () if recommended else tuple(dict.fromkeys(t.reason))
+    if isinstance(data, Trial) and not recommended:
+        c.checks.extend(trial_checks(data, set(t.reason_key)))
     if budget and not recommended:
         missing = tuple(dict.fromkeys((tr("study.budget", lang), *missing)))
         # Recommend the required design even before its estimator is installed.

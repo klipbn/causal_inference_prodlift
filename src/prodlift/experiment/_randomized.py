@@ -12,7 +12,7 @@ from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem
 from ..core.i18n import tr
 from ..core.registry import lookup
-from ._common import check_size, metric_for, treatment
+from ._common import check_size, metric_for, point_only, treatment
 
 
 def units(
@@ -39,7 +39,7 @@ def result(
     spec = lookup("experiment." + name)
     width = -float(stdtrit(df, (1 - level) / 2)) * se
     checks = (*t.issues(), split_check(t))
-    return Effect(
+    effect = Effect(
         spec.id,
         metric,
         spec.estimands[0],
@@ -54,3 +54,4 @@ def result(
         n={"units": n},
         meta={"assignment": "random", "fingerprint": t.fingerprint()},
     )
+    return point_only(effect) if t.cluster and name not in {"cluster", "cluster_ratio"} else effect

@@ -38,3 +38,23 @@ def test_randomized(name):
     print(name, runs, cover, size, bias / se)
     lo, hi, limit, tol = (0.935, 0.965, 0.065, 0.1) if runs >= 2000 else (0.91, 0.985, 0.085, 0.2)
     assert lo <= cover <= hi and size <= limit and abs(bias) <= tol * se
+
+
+def test_cluster_ratio():
+    runs = int(os.environ.get("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(641)
+    c = np.repeat(np.arange(100), 10)
+    results = []
+    for _ in range(runs):
+        d = rng.integers(1, 10, len(c))
+        y = 2 * d + rng.normal(size=100)[c] + rng.normal(size=len(c))
+        df = pd.DataFrame({"c": c, "z": c % 2, "y": y, "d": d})
+        t = lift.Trial(df, "z", 0, (lift.Ratio("m", "y", "d"),), cluster="c")
+        e = lift.experiment.ratio(t, metric="m")
+        results.append(
+            (e.absolute.value, e.se, e.absolute.low <= 0 <= e.absolute.high, e.p_value < 0.05)
+        )
+    bias, se, cover, size = np.mean(results, axis=0)
+    print("cluster_ratio", runs, cover, size, bias / se)
+    lo, hi, limit, tol = (0.935, 0.965, 0.065, 0.1) if runs >= 2000 else (0.91, 0.985, 0.085, 0.2)
+    assert lo <= cover <= hi and size <= limit and abs(bias) <= tol * se

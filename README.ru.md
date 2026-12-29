@@ -66,6 +66,7 @@ study.report("report.html", format="html")
 | `did.two_by_two` | Panel | certified |
 | `experiment.cace` | Trial | certified |
 | `experiment.cluster` | Trial | certified |
+| `experiment.cluster_ratio` | Trial | validated |
 | `experiment.cupac` | Trial | validated |
 | `experiment.cuped` | Trial | certified |
 | `experiment.interaction` | Trial | validated |

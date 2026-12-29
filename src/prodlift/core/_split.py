@@ -3,12 +3,35 @@
 import math
 
 import numpy as np
+import pandas as pd
 from scipy.stats import chisquare
 
 from ._tables import invalid
 from .aggregates import Aggregates
 from .checks import Check
 from .contracts import Trial
+from .errors import NotIdentified
+from .i18n import tr
+
+
+class InsufficientClusters(NotIdentified):
+    """A requested contrast lacks enough independent assignments."""
+
+    def __init__(self, reason: str) -> None:
+        self.check = Check("study." + reason, "fail", critical=True)
+        super().__init__(tr(self.check.id))
+
+
+def cluster_issue(trial: Trial, rows: pd.DataFrame, *, ratio: bool) -> str | None:
+    """Check replication in the selected arms before computing uncertainty."""
+    if not trial.cluster:
+        return None
+    counts = rows.groupby(trial.variant, observed=True)[trial.cluster].nunique()
+    if counts.min() < 2:
+        return "cluster_replication"
+    if ratio and counts.sum() < 30:
+        return "cluster_ratio"
+    return None
 
 
 def split_check(trial: Trial, alpha: float = 0.05) -> Check:

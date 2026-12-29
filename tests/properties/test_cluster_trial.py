@@ -1,0 +1,114 @@
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import prodlift as lift
+
+
+def trial(g=40):
+    c = np.repeat(np.arange(g), 100)
+    z = c % 2
+    df = pd.DataFrame({"c": c, "z": z, "y": c // 2 + z, "d": 1})
+    return lift.Trial(df, "z", 0, (lift.Ratio("m", "y", "d"),), cluster="c")
+
+
+def study(t):
+    return lift.Study(t, question="Y?", assignment="random")
+
+
+def test_review():
+    t = trial()
+    a = replace(t, metrics=(lift.Mean("m", "y"),))
+    ref = lift.experiment.cluster(a, metric="m")
+    assert ref.se == pytest.approx(1.84692, abs=1e-5)
+    assert ref.p_value == pytest.approx(0.59128, abs=1e-5)
+    for data, fn, name in [
+        (a, lift.experiment.mean, "cluster"),
+        (t, lift.experiment.ratio, "cluster_ratio"),
+    ]:
+        direct = fn(data, metric="m")
+        assert lift.rerun(direct, data).to_json() == direct.to_json()
+        for e in (direct, study(data).run().effect, lift.experiment.analyze(data)[0]):
+            assert e.method == "experiment." + name
+            assert e.claim == "causal"
+            assert e.se == pytest.approx(ref.se)
+            assert e.p_value == pytest.approx(ref.p_value)
+        s = study(data)
+        s.declare("experiment." + fn.__name__, metric="m")
+        e = s.run().effect
+        assert e.se == pytest.approx(ref.se)
+        assert e.claim != "causal"
+        assert any(c.critical and c.status == "fail" for c in e.checks)
+
+
+def test_many_srm():
+    t = trial()
+    t = replace(t, metrics=(*t.metrics, lift.Mean("a", "y")), expected_split={0: 0.9, 1: 0.1})
+    r, a = lift.experiment.analyze(t)
+    assert r.se == pytest.approx(a.se)
+    for e in (r, a):
+        assert e.claim != "causal"
+        assert any(c.id == "design.srm" and c.status == "fail" for c in e.checks)
+
+
+def test_small():
+    t = trial(20)
+    assert study(t).run().verdict.code == "no_claim"
+    with pytest.raises(lift.NotIdentified):
+        lift.experiment.ratio(t, metric="m")
+
+
+def test_unsupported():
+    t = replace(trial(), metrics=(lift.Quantile("q", "y", 0.5),))
+    assert study(t).run().verdict.code == "no_claim"
+    s = study(t)
+    s.declare("experiment.quantile", metric="q", draws=10)
+    for e in (
+        s.run().effect,
+        lift.experiment.quantile(t, metric="q", draws=10),
+        lift.experiment.analyze(t)[0],
+    ):
+        assert e.claim != "causal"
+        assert e.se is None and e.p_value is None
+        assert any(c.critical and c.status == "fail" for c in e.checks)
+    with pytest.raises(lift.DataProblem):
+        lift.experiment.sequential(trial(), metric="m")
+
+
+def test_explicit_small_and_cluster_entry():
+    t = trial()
+    e = lift.experiment.cluster(t, metric="m")
+    assert e.method == "experiment.cluster_ratio"
+    assert e.meta["tier"] == "validated"
+    for method in ["experiment.ratio", "experiment.cluster_ratio"]:
+        s = study(trial(29))
+        s.declare(method, metric="m")
+        r = s.run()
+        assert r.verdict.code == "no_claim"
+        assert any(c.critical and c.status == "fail" for c in r.plan.checks)
+
+
+def test_multi_arm():
+    t = trial(60)
+    t = replace(t, data=t.rows().assign(z=lambda df: df.c % 3))
+    s = study(t)
+    s.declare("experiment.cluster_ratio", metric="m", variant=1)
+    assert s.run().effect.claim == "causal"
+
+
+@pytest.mark.parametrize("metric", [lift.Mean("m", "y"), lift.Ratio("m", "y", "d")])
+def test_single_assignment(metric):
+    t = trial()
+    t = replace(
+        t,
+        data=t.rows().assign(z=lambda df: (df.c == 0).astype(int)),
+        metrics=(metric,),
+        expected_split={0: 39 / 40, 1: 1 / 40},
+    )
+    s = study(t).run()
+    assert s.verdict.code == "no_claim"
+    assert any(c.critical and c.status == "fail" for c in s.plan.checks)
+    with pytest.raises(lift.NotIdentified):
+        lift.experiment.analyze(t)

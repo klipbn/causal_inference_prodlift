@@ -14,7 +14,7 @@ from .variance import cuped, stratified
 
 def _estimate(trial: Trial, m: Mean | Quantile | Ratio) -> Effect:
     name = m.name
-    if trial.cluster:
+    if trial.cluster and isinstance(m, (Mean, Ratio)):
         return cluster(trial, metric=name)
     if isinstance(m, Quantile):
         return quantile(trial, metric=name)

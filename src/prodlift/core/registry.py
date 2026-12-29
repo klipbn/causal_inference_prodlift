@@ -111,7 +111,7 @@ def candidates() -> tuple[MethodSpec, ...]:
     )
 
 
-def _record(fn: F, spec: MethodSpec) -> F:
+def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
     sig = signature(fn)
     first = next(iter(sig.parameters), None)
 
@@ -129,6 +129,10 @@ def _record(fn: F, spec: MethodSpec) -> F:
                 params[name] = value
         params = deepcopy(params)
         result = fn(*args, **kwargs)
+
+        # A delegated estimator already recorded its own replay parameters and tier.
+        if isinstance(result, Effect) and result.method in delegates:
+            return result
 
         def record(e: Effect) -> Effect:
             options = params.copy()
@@ -157,6 +161,7 @@ def method(
     coverage: tuple[str, ...] = (),
     kind: Kind = "estimator",
     inference: str = "",
+    delegates: tuple[str, ...] = (),
 ) -> Callable[[F], F]:
     """Register a function without changing model or diagnostic signatures.
 
@@ -182,7 +187,7 @@ def method(
     def register(fn: F) -> F:
         if id in _specs:
             raise DataProblem(tr("registry.duplicate", id=id))
-        public = _record(fn, spec) if kind == "estimator" else fn
+        public = _record(fn, spec, delegates) if kind == "estimator" else fn
         _functions[id] = public
         _specs[id] = spec
         return public
