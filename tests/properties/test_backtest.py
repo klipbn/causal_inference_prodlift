@@ -13,3 +13,12 @@ def test_shift():
         r.truth.to_numpy()[1::2],
         atol=1e-10,
     )
+
+
+def test_pair_placebo_resolution():
+    p = lift.sim.panel(n=6, periods=12, start=8, treated=1, staggered=False).data
+    b = backtest(p, "synth.sdid", 2, n_treated=2, effects=(0, 0.5), max_runs=1)
+    assert b.runs.min_p_value.tolist() == [1 / 7] * 2
+    assert b.runs.p_value.iloc[1] == 1 / 7
+    assert b.size is b.mde is None
+    assert b.power == {0: None, 0.5: None}

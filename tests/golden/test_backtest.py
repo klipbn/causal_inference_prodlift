@@ -20,3 +20,20 @@ def test_exact_ranks():
     assert b.p_value(-2) == 0.5
     assert b.p_value(1) == 1
     assert b.p_value(3) == 0.25
+
+
+def test_pair_placebos():
+    from prodlift.synth import sdid
+
+    # Donor changes 0, 1, 3, 8 give six pair vs complement differences.
+    df = pd.DataFrame(
+        [
+            (i, t, delta if t == 3 else 0, 3 if i >= 4 else 0)
+            for i, delta in enumerate([0, 1, 3, 8, 20, 20])
+            for t in (1, 2, 3)
+        ],
+        columns=["i", "t", "y", "g"],
+    )
+    e = sdid(Panel(df, "i", "t", "y", cohort="g"), unit_weights=False, time_weights=False)
+    assert sorted(e.tables["placebo"].att) == [-5, -3, -2, 2, 3, 5]
+    assert e.p_value == 1 / 7

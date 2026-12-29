@@ -1,6 +1,9 @@
 """Synthetic difference in differences for absorbing treatments."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import combinations
+from math import comb
 
 import numpy as np
 import pandas as pd
@@ -98,6 +101,29 @@ def _jackknife(y: Float, d: Index, groups: list[_Group], fits: list[_Fit]) -> Fl
     return out
 
 
+def _assignments(d: Index, sizes: list[int]) -> Iterator[tuple[list[Index], Index]]:
+    """Cohorts are distinct, but permutations within a cohort are equivalent."""
+    if not sizes:
+        yield [], d
+        return
+    for positions in combinations(range(len(d)), sizes[0]):
+        idx = list(positions)
+        for rest, controls in _assignments(np.delete(d, idx), sizes[1:]):
+            yield [d[idx], *rest], controls
+
+
+def _exact_count(pool: int, sizes: list[int], draws: int) -> int:
+    if sizes == [1]:
+        return pool
+    count = 1
+    for size in sizes:
+        count *= comb(pool, size)
+        if count > draws:
+            return 0
+        pool -= size
+    return count
+
+
 def _resample(
     y: Float,
     d: Index,
@@ -114,13 +140,14 @@ def _resample(
     placebo = mode == "placebo"
     if placebo and len(d) <= n:
         raise NotIdentified(tr("sdid.pool"))
-    exact = placebo and n == 1
-    out = np.empty(len(d) if exact else draws)
+    count = _exact_count(len(d), sizes, draws) if placebo else 0
+    exact = _assignments(d, sizes) if count else None
+    out = np.empty(count or draws)
     cells = sum(g.cells for g in groups)
     for j in range(len(out)):
-        if exact:
-            targets = [d[j : j + 1]]
-            co = y[np.delete(d, j)]
+        if exact is not None:
+            targets, controls = next(exact)
+            co = y[controls]
         elif placebo:
             order = rng.permutation(d)
             targets = np.split(order[:n], np.cumsum(sizes)[:-1])
@@ -193,8 +220,8 @@ def sdid(
     Subtract the weighted historical gap from the mean post gap.
     Disable both weight fits for ordinary DiD. Spatial placebo ranks
     assume exchangeable errors. The interval retains constant shifts
-    with p >= 1 - level. Enumerate singleton placebos, otherwise sample
-    draws joint assignments.
+    with p >= 1 - level. Enumerate singleton placebos and all joint assignments
+    fitting within draws. Otherwise sample draws joint assignments.
     Normal intervals use fixed-weight jackknife or a refitted unit
     bootstrap stratified by cohort, conditioning on cohort sizes.
 
