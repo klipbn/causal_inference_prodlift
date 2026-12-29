@@ -122,3 +122,11 @@
 ✅ T6.8 — SQL. uv run --locked --group reference --group sql pytest --import-mode=importlib -q tests/sql/test_sql.py — 17 passed, make check.
 ✅ T6.5 — Непрерывный мониторинг. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sequential.py tests/golden/test_monitoring.py tests/properties/test_monitoring.py — 8 passed, make check.
 ✅ T6.7 — Много метрик, много запусков. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_many.py tests/golden/test_many.py tests/properties/test_many.py — 22 passed, make check.
+
+## Итог фазы 6
+
+- 11 методов экспериментов, из них 5 certified и 6 validated. Добавлены расчёт мощности, проверки разбиения, агрегаты, SQL и meta.pool. В каталоге реализованы 37 методов из 83.
+- Чистый клон ee189fd. make check — 862 за 86 с, golden — 89, coverage-quick — 95. Build, public, отдельные SQL-тесты и независимый аудит прошли.
+- uv run --group sql pytest tests/sql — chDB и DuckDB выполнены, PostgreSQL и YQL проверены снимками. uv run python examples/duckdb_ab.py — 10 млн строк сведены к двум в SQL.
+- На 40 кластерах по 100 наблюдений кластерный расчёт для Mean и Ratio дал SE 1,846919 и p 0,591283. Доверять ошибке по 4 000 отдельным наблюдениям в этом случае нельзя.
+- Человеку остаётся сопоставить расчёт на собственном завершённом A/B. [CI фазы 5](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52551898910) прошёл.
