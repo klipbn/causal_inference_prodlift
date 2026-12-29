@@ -115,3 +115,4 @@
 ## Фаза 6. Эксперименты
 
 ✅ T6.1 — Агрегаты. uv run --locked --group reference pytest --import-mode=importlib -q tests/core/test_aggregates.py tests/coverage/test_aggregates.py tests/golden/test_aggregates.py — 33 passed, make check.
+▶ T6.2 — Средние, отношения, квантили. Тесты приёмки → реализация → независимая проверка → make check после rebase.
