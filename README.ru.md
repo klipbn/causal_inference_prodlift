@@ -87,6 +87,7 @@ study.report("report.html", format="html")
 | `sim.series` | Series | experimental |
 | `sim.threshold` | CrossSection | experimental |
 | `sim.trial` | Trial | experimental |
+| `switchback.design` | Panel | validated |
 | `synth.augmented` | Panel | validated |
 | `synth.factor` | Panel | validated |
 | `synth.forward` | Panel | validated |

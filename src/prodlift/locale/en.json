@@ -1,4 +1,10 @@
 {
+  "method.switchback.design": "Switchback schedule and detectable effect",
+  "switchback.grid": "Use positive integer cluster and period counts, nonnegative integer carryover and enough periods for two blocks plus boundary washout.",
+  "switchback.history": "Use a complete baseline Panel with matching clusters, constant positive weights and at least three periods.",
+  "switchback.contrast": "No stable within-market contrast. Increase the horizon or use balanced assignments.",
+  "switchback.imbalance": "Unequal cluster sizes amplify shared shocks. Longer blocks give diminishing returns. Add independent blocks or clusters.",
+  "switchback.options": "Choose balanced or random assignment and a confidence level between zero and one.",
   "study.cluster_variance": "Cluster outcomes do not vary within either arm. Check the metric or collect more clusters.",
   "study.cluster_replication": "Collect at least two independently assigned clusters per arm.",
   "study.cluster_assignment": "Assignment is by cluster. Use cluster inference for a mean or a ratio of sums.",

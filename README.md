@@ -87,6 +87,7 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `sim.series` | Series | experimental |
 | `sim.threshold` | CrossSection | experimental |
 | `sim.trial` | Trial | experimental |
+| `switchback.design` | Panel | validated |
 | `synth.augmented` | Panel | validated |
 | `synth.factor` | Panel | validated |
 | `synth.forward` | Panel | validated |

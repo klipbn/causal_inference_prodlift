@@ -1,0 +1,196 @@
+"""Switchback allocation and conditional power for stable exposures."""
+
+from dataclasses import dataclass
+from typing import Literal
+
+import numpy as np
+import pandas as pd
+from numpy.typing import NDArray
+from scipy.stats import norm
+
+from ..core.contracts import Panel
+from ..core.errors import DataProblem
+from ..core.i18n import tr
+from ..core.registry import method
+
+Float = NDArray[np.float64]
+Schedule = NDArray[np.bool_]
+
+
+@dataclass(frozen=True)
+class SwitchbackDesign:
+    """Cluster-by-period assignments with zero-based randomization starts.
+
+    Rows follow the first occurrence of each cluster in Panel.arrays().
+    MDE and its density floor are in outcome units, absent without history
+    or when no within-cluster contrast survives washout.
+
+    Examples
+    --------
+    >>> design(8, 2, 2).schedule.shape
+    (2, 8)
+    """
+
+    schedule: Schedule
+    block: int
+    mde: float | None
+    floor: float | None
+    n_blocks: int
+    starts: tuple[int, ...]
+    assignment: Literal["balanced", "random"]
+    reason: str | None
+
+
+def _starts(
+    periods: int, clusters: int, m: int, count: int | None, lang: str | None
+) -> tuple[int, ...]:
+    values = (periods, clusters, m) if count is None else (periods, clusters, m, count)
+    if (
+        any(isinstance(v, bool) or not isinstance(v, (int, np.integer)) for v in values)
+        or clusters < 1
+        or m < 0
+    ):
+        raise DataProblem(tr("switchback.grid", lang))
+    if count is None:
+        count = periods // max(m, 1) - (2 if m else 0)
+    if count < 2 or periods < count * max(m, 1) + 2 * m:
+        raise DataProblem(tr("switchback.grid", lang))
+    # Theorem 2 adds one washout window to each boundary block.
+    return (0, *(int(m + i * (periods - 2 * m) // count) for i in range(1, count)))
+
+
+def _components(history: Panel, clusters: int, lang: str | None) -> tuple[Float, Float, Float]:
+    if not isinstance(history, Panel):
+        raise DataProblem(tr("switchback.history", lang))
+    a = history.arrays()
+    y = a.Y
+    codes, labels = pd.factorize(a.clusters)
+    if (
+        len(labels) != clusters
+        or y.shape[1] < 3
+        or not np.isfinite(y).all()
+        or not (a.weights == a.weights[:, [0]]).all()
+        or not (a.weights > 0).all()
+    ):
+        raise DataProblem(tr("switchback.history", lang))
+    t = np.arange(y.shape[1], dtype=float)
+    t -= t.mean()
+    residual = y - y.mean(axis=1, keepdims=True)
+    residual -= (residual * t).sum(axis=1, keepdims=True) * t / (t * t).sum()
+    df = len(t) - 2
+    w = a.weights[:, 0]
+    mass = np.bincount(codes, weights=w)
+    share = w / mass[codes]
+    means = np.zeros((clusters, len(t)))
+    np.add.at(means, codes, share[:, None] * residual)
+    total = (means**2).sum(axis=1) / df
+    concentration = np.bincount(codes, weights=share**2)
+    # Within-cell scatter identifies independent noise only with replication.
+    scatter = np.bincount(codes, weights=share * ((residual - means[codes]) ** 2).sum(axis=1) / df)
+    micro = np.divide(
+        scatter * concentration,
+        1 - concentration,
+        out=total.copy(),
+        where=concentration < 1,
+    )
+    return mass, np.maximum(total - micro, 0), micro
+
+
+def _power(
+    history: Panel,
+    schedule: Schedule,
+    starts: tuple[int, ...],
+    m: int,
+    level: float,
+    lang: str | None,
+) -> tuple[float | None, float | None, str | None]:
+    mass, macro, micro = _components(history, len(schedule), lang)
+    time = np.arange(schedule.shape[1])
+    changes = np.diff(schedule, axis=1, prepend=schedule[:, [0]])
+    last = np.maximum.accumulate(np.where(changes, time, 0), axis=1)
+    stable = time - last >= m
+    p = (schedule * stable).sum(1, keepdims=True) / stable.sum(1, keepdims=True)
+    x = (schedule - p) * stable
+    denom = float((mass[:, None] * x**2).sum())
+    if not denom:
+        return None, None, tr("switchback.contrast", lang)
+    coefficients = x * (mass[:, None] / denom)
+    # Aggregate the contrast before squaring for shocks shared within a block.
+    sums = np.add.reduceat(coefficients, starts, axis=1)
+    common = float((macro[:, None] * sums**2).sum())
+    independent = float((micro[:, None] * coefficients**2).sum())
+    z = float(norm.ppf(0.5 + level / 2) + norm.ppf(0.8))
+    reason = tr("switchback.imbalance", lang) if np.ptp(mass) > 0 else None
+    return z * (common + independent) ** 0.5, z * common**0.5, reason
+
+
+@method(
+    id="switchback.design",
+    needs=Panel,
+    kind="model",
+    tier="validated",
+    designs=("random",),
+    assumptions=("bounded carryover", "independent cluster-block shocks", "linear baseline trends"),
+    references=("arXiv:2009.00148", "arXiv:2606.03012"),
+    coverage=("test_switchback_design.py::test_switchback_power",),
+)
+def design(
+    periods: int,
+    clusters: int,
+    carryover: int,
+    history: Panel | None = None,
+    *,
+    assignment: Literal["balanced", "random"] = "balanced",
+    n_blocks: int | None = None,
+    level: float = 0.95,
+    seed: int = 0,
+    lang: str | None = None,
+) -> SwitchbackDesign:
+    """Plan a switchback for 80% power against a two-sided normal test.
+
+    Parameters
+    ----------
+    periods, clusters, carryover
+        Horizon, independent markets and maximum persistence in periods.
+    history
+        Complete baseline Panel. Each time measures one independent market
+        shock. Constant unit weights represent volumes. Replicate units per
+        cluster separate iid noise from shocks, singletons assume iid period noise.
+    assignment
+        Independent fair coins or equal block counts within each market
+        (random extra arm for odd counts).
+    n_blocks
+        Optional fixed randomization budget. Default follows Theorem 2 of
+        arXiv:2009.00148, distributing leftover periods across blocks.
+
+    Notes
+    -----
+    After linear detrending, fit a common slope with market intercepts on
+    periods stable for m lags. Assume constant effects and no anticipation.
+    For WLS contrast c, variance is sum of squared block sums times shared
+    variance plus sum of squared coefficients times iid variance. This
+    conditional version of arXiv:2606.03012 gives the 1+CV² penalty for
+    equal exposure patterns. The floor removes iid noise at fixed assignments.
+    New independent blocks reduce it. Block is the nominal interior length.
+
+    Examples
+    --------
+    >>> design(24, 4, 2).n_blocks
+    10
+    """
+    starts = _starts(periods, clusters, carryover, n_blocks, lang)
+    k = len(starts)
+    if assignment not in ("balanced", "random") or not 0 < level < 1:
+        raise DataProblem(tr("switchback.options", lang))
+    rng = np.random.default_rng(seed)
+    if assignment == "balanced":
+        counts = k // 2 + (k % 2) * rng.integers(2, size=(clusters, 1))
+        draws = rng.permuted(np.arange(k) < counts, axis=1)
+    else:
+        draws = rng.random((clusters, k)) < 0.5
+    schedule = np.repeat(draws, np.diff((*starts, periods)), axis=1)
+    power: tuple[float | None, float | None, str | None] = (None, None, None)
+    if history is not None:
+        power = _power(history, schedule, starts, carryover, level, lang)
+    block = (periods - 2 * carryover) // k
+    return SwitchbackDesign(schedule, block, power[0], power[1], k, starts, assignment, power[2])
