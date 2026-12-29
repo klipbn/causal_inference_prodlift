@@ -102,7 +102,12 @@ def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
             sections[t("money")].insert(0, t("scenario"))
         sections[t("money")].append(t("break") + " · " + _number(m.breakeven_effect, None, lang))
     sections[t("trust")] = _evidence(r, lang, s.lang)
-    sections[t("near")] = [t("unchecked")]
+    sections[t("near")] = [
+        (t("net") if i == len(r.neighbours) - 1 else row.outcome)
+        + " · "
+        + _interval(row.absolute, lang, row.se)
+        for i, row in enumerate(r.neighbours)
+    ] or [t("unchecked")]
     step = v.summary(lang) if v else t("review")
     sections[t("next")] = [t("repair") if code == "no_claim" else step]
     meta = e.meta if e else {}

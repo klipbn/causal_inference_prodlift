@@ -230,6 +230,7 @@
   "report.money": "Net proceeds",
   "report.trust": "Evidence and limitations",
   "report.near": "Related metrics",
+  "report.net": "Net effect",
   "report.unchecked": "Cannibalization was not checked.",
   "report.next": "Next step",
   "report.method": "Method and provenance",

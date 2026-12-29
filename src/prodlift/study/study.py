@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,7 @@ from ..core.i18n import language, tr
 from ..core.journal import Journal, verify
 from ..decide import Decision, Money, Verdict
 from ..refute import RefutationReport
+from .neighbours import _neighbours
 from .plan import PlanReport, _Context, _input, _options, build
 
 
@@ -44,6 +45,7 @@ class StudyResult:
     protocol: Protocol | None
     exploratory: bool
     plan: PlanReport
+    neighbours: EffectTable = field(default_factory=lambda: EffectTable([]))
 
 
 class Study:
@@ -224,7 +226,14 @@ class Study:
             verdict = registry._functions["decide.verdict"](effect, money, self.decision)
         self._result_key = self._key
         self.result = StudyResult(
-            effect, alternatives, money, verdict, deepcopy(d), not d or not d.before_run, plan
+            effect,
+            alternatives,
+            money,
+            verdict,
+            deepcopy(d),
+            not d or not d.before_run,
+            plan,
+            _neighbours(self.data, effect, options),
         )
         return self.result
 

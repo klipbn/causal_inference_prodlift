@@ -230,6 +230,7 @@
   "report.money": "Чистый доход",
   "report.trust": "Надёжность вывода",
   "report.near": "Соседние метрики",
+  "report.net": "Чистый итог",
   "report.unchecked": "Каннибализация не проверена.",
   "report.next": "Следующий шаг",
   "report.method": "Методика",
