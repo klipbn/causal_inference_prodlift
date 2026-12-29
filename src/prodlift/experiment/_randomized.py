@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import stdtr, stdtrit
 
+from ..core._split import split_check
 from ..core.contracts import Mean, Trial
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem
@@ -37,7 +38,7 @@ def result(
 ) -> Effect:
     spec = lookup("experiment." + name)
     width = -float(stdtrit(df, (1 - level) / 2)) * se
-    checks = t.issues()
+    checks = (*t.issues(), split_check(t))
     return Effect(
         spec.id,
         metric,

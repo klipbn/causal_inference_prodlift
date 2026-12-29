@@ -1,13 +1,16 @@
 """Randomized experiments."""
 
+from .analyze import analyze
 from .basic import mean, quantile, ratio
 from .cace import cace
 from .cluster import cluster
 from .interaction import interaction
 from .sequential import sequential
+from .shrinkage import shrinkage
 from .variance import cupac, cuped, stratified
 
 __all__ = [
+    "analyze",
     "cace",
     "cluster",
     "cupac",
@@ -17,5 +20,6 @@ __all__ = [
     "quantile",
     "ratio",
     "sequential",
+    "shrinkage",
     "stratified",
 ]

@@ -22,6 +22,11 @@ def trial_exclusion(trial: Trial, method: str) -> str | None:
         # Switching from ITT to a complier estimand requires an explicit choice.
         if any(isinstance(m, Mean) for m in trial.metrics):
             return "params"
+    if method == "experiment.sequential":
+        if trial.cluster or not any(isinstance(m, (Mean, Ratio)) for m in trial.metrics):
+            return "input"
+        # Monitoring requires a prespecified stopping rule, never an automatic fallback.
+        return "params"
     if method == "experiment.cuped":
         if not any(isinstance(m, (Mean, Ratio)) and m.covariates for m in trial.metrics):
             return "input"

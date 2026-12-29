@@ -253,6 +253,10 @@ def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
     except TypeError as exc:
         raise DataProblem(error) from exc
     result = fn(data, **options)
+    if isinstance(result, EffectTable):
+        index = effect.meta.get("index")
+        if type(index) is int and 0 <= index < len(result) and result[index].method == spec.id:
+            return result[index]
     if not isinstance(result, Effect):
         raise DataProblem(error)
     return result
