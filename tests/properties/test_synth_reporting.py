@@ -216,3 +216,14 @@ def test_staged_placebo_uses_launch_mask() -> None:
     assert shifted.absolute.low == pytest.approx(e.absolute.low + 3)
     assert shifted.meta["min_p_value"] == 1 / 7
     pd.testing.assert_frame_equal(e.tables["placebos"], shifted.tables["placebos"])
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-12, 1e12])
+def test_constant_outcomes_do_not_reject(scale: float) -> None:
+    i, t = np.indices((21, 6)).reshape(2, -1)
+    y = np.where(t >= 4, 100, np.random.default_rng(189).normal(size=t.size))
+    frame = pd.DataFrame({"i": i, "t": t, "y": y * scale, "g": np.where(i == 0, 4, 0)})
+    panel = lift.Panel(frame, "i", "t", "y", cohort="g")
+    for e in lift.synth.multi_outcome([panel, panel]):
+        assert e.p_value == 1
+        assert e.absolute.low <= 0 <= e.absolute.high

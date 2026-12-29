@@ -1,5 +1,4 @@
 from collections.abc import Sequence
-from dataclasses import replace
 
 import numpy as np
 
@@ -8,7 +7,7 @@ from ..core.effect import EffectTable
 from ..core.errors import invalid_field
 from ..core.registry import method
 from ..stats.simplex import solve
-from ._adjust import estimate, history
+from ._adjust import estimate, history, reweight
 from ._fit import prepare
 from ._refit import refit
 
@@ -61,7 +60,7 @@ def multi_outcome(panels: Sequence[Panel], *, level: float = 0.95, seed: int = 0
             p,
             "synth.multi_outcome",
             ASSUMPTIONS,
-            [replace(f, weights=w, counterfactual=w @ f.arrays.Y[f.donors])],
+            [reweight(f, w)],
         )
         for p, f in zip(panels, fits, strict=True)
     )

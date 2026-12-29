@@ -1,6 +1,7 @@
 """Shared fitting and diagnostics for adjusted controls."""
 
 from collections.abc import Callable
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -12,6 +13,13 @@ from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import NotIdentified, invalid_field
 from ..core.i18n import tr
 from ._fit import Fit, Float
+
+
+def reweight(f: Fit, w: Float) -> Fit:
+    """Evaluate affine weights without turning common levels into tiny gaps."""
+    y = f.arrays.Y[f.donors]
+    # The weights sum to one. Centering preserves a constant donor path exactly.
+    return replace(f, weights=w, counterfactual=y[0] + w @ (y - y[0]))
 
 
 def estimate(

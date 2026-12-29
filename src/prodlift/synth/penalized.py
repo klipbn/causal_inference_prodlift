@@ -1,12 +1,10 @@
-from dataclasses import replace
-
 import numpy as np
 
 from ..core.contracts import Panel
 from ..core.effect import Effect
 from ..core.registry import method
 from ..stats.simplex import solve
-from ._adjust import estimate, history, optimize, tune
+from ._adjust import estimate, history, optimize, reweight, tune
 from ._fit import Float, prepare
 from ._refit import refit
 
@@ -50,7 +48,7 @@ def penalized(
         panel,
         "synth.penalized",
         ASSUMPTIONS,
-        [replace(f, weights=w, counterfactual=w @ f.arrays.Y[f.donors])],
+        [reweight(f, w)],
         penalty=v,
     )
 

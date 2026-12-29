@@ -1,5 +1,3 @@
-from dataclasses import replace
-
 import numpy as np
 
 from ..core.contracts import Panel
@@ -8,7 +6,7 @@ from ..core.errors import NotIdentified, invalid_field
 from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.simplex import solve
-from ._adjust import estimate, history, optimize, tune
+from ._adjust import estimate, history, optimize, reweight, tune
 from ._fit import Fit, Float, fit
 from ._refit import refit
 from .augmented import correct
@@ -78,7 +76,7 @@ def staggered(
             w = first.weights
         z = history(first) if len(group) == 1 else np.mean([history(f) for f in group], axis=0)
         w, _ = correct(z, w, "cv")
-        results.extend(replace(f, weights=w, counterfactual=w @ a.Y[donors]) for f in group)
+        results.extend(reweight(f, w) for f in group)
     return estimate(panel, "synth.staggered", ASSUMPTIONS, results, pooling=v)
 
 

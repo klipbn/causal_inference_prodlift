@@ -1,12 +1,10 @@
-from dataclasses import replace
-
 import numpy as np
 
 from ..core.contracts import Panel
 from ..core.effect import Effect
 from ..core.registry import method
 from ..stats.simplex import solve
-from ._adjust import estimate, history, tune
+from ._adjust import estimate, history, reweight, tune
 from ._fit import Float, prepare
 from ._refit import refit
 
@@ -44,7 +42,7 @@ def augmented(
     """
     f, _ = prepare(panel)
     w, v = correct(history(f), f.weights, ridge)
-    result = replace(f, weights=w, counterfactual=w @ f.arrays.Y[f.donors])
+    result = reweight(f, w)
     return estimate(panel, "synth.augmented", ASSUMPTIONS, [result], ridge=v)
 
 
