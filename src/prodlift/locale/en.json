@@ -1,4 +1,10 @@
 {
+  "method.experiment.sequential": "Sequential monitoring",
+  "experiment.schedule": "Use a positive planned_n or specify obrien_fleming or pocock with integer 1 ≤ look ≤ looks.",
+  "monitor.stop": "You can stop today. The monitoring interval excludes zero.",
+  "monitor.continue": "Continue monitoring. The interval includes zero.",
+  "monitor.end": "Final look. Stop without claiming an effect.",
+  "monitor.blocked": "Resolve critical check failures before deciding whether to stop.",
   "method.experiment.cluster": "Cluster-randomized difference in means",
   "method.experiment.cace": "Complier average causal effect",
   "method.experiment.interaction": "Interaction of two assignments",
