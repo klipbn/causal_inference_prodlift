@@ -75,6 +75,8 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `experiment.sequential` | Trial | validated |
 | `experiment.shrinkage` | EffectTable | validated |
 | `experiment.stratified` | Trial | validated |
+| `geo.design` | Panel | validated |
+| `geo.lift` | Panel | validated |
 | `meta.pool` | EffectTable | validated |
 | `refute.run` | Effect | validated |
 | `series.counterfactual` | Series | validated |

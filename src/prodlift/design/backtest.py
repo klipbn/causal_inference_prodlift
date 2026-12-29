@@ -4,9 +4,6 @@ from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
 from dataclasses import dataclass, replace
-from inspect import signature
-from itertools import combinations, product
-from math import comb
 from multiprocessing import get_context
 from typing import Any
 
@@ -16,15 +13,14 @@ from numpy.typing import NDArray
 
 from ..core import registry
 from ..core._panel import PanelArrays
+from ..core._replay import Job, Units, _estimator, _schedule
 from ..core.contracts import Panel
 from ..core.effect import Effect
 from ..core.errors import DataProblem, NotIdentified, invalid_field
 from ..core.i18n import tr
 from ..core.registry import method as register
 
-Units = tuple[int, ...]
 Selector = Callable[[NDArray[np.float64], Units], Sequence[int]]
-Job = tuple[int, Units, int]
 
 
 @dataclass(frozen=True)
@@ -70,21 +66,6 @@ def _summarize(runs: pd.DataFrame) -> Backtest:
                     mde = x
                     break
     return Backtest(power[0], power, mde, float(null.estimate.mean()), coverage, runs)
-
-
-def _schedule(n: int, k: int, starts: range, limit: int, seed: int) -> list[Job]:
-    rng = np.random.default_rng(seed)
-    if len(starts) * comb(n, k) <= limit:
-        pairs = list(product(starts, combinations(range(n), k)))
-    else:
-        # Draw unique assignments without materializing a combinatorial grid.
-        seen: dict[tuple[int, Units], None] = {}
-        while len(seen) < limit:
-            pre = starts[int(rng.integers(len(starts)))]
-            ids = tuple(sorted(rng.choice(n, k, replace=False).tolist()))
-            seen[pre, ids] = None
-        pairs = list(seen)
-    return [(p, u, int(rng.integers(2**32))) for p, u in pairs]
 
 
 @dataclass(frozen=True)
@@ -192,19 +173,6 @@ def _run(proc: _Procedure, tasks: list[Job], jobs: int) -> Backtest:
     return _summarize(pd.DataFrame.from_records([row for block in blocks for row in block]))
 
 
-def _estimator(method: str, params: Mapping[str, Any] | None) -> tuple[dict[str, Any], bool]:
-    spec = registry.lookup(method)
-    if spec.kind != "estimator" or spec.needs not in (Panel, PanelArrays):
-        raise DataProblem(tr("registry.replay", id=method))
-    options = dict(params or {})
-    sig = signature(registry._functions[method])
-    try:
-        sig.bind(None, **options)
-    except TypeError as exc:
-        raise DataProblem(tr("registry.replay", id=method)) from exc
-    return options, "seed" in sig.parameters and "seed" not in options
-
-
 @register(
     id="design.backtest",
     needs=Panel,
@@ -228,6 +196,7 @@ def backtest(
     jobs: int = 1,
     min_pre: int = 2,
     step: int = 1,
+    fixed_units: Units | None = None,
 ) -> Backtest:
     """Replay a registered estimator on balanced, exchangeable untreated history.
 
@@ -247,6 +216,8 @@ def backtest(
     params : mapping, optional
         Estimator options. Explicit seeds are retained. Otherwise each
         assignment gets an independent seed shared across its lift grid.
+    fixed_units : tuple of int, optional
+        Fix treated row positions in panel.arrays() and vary only launch dates.
     min_pre, step : int
         First eligible prefix length and spacing between launch dates.
 
@@ -276,4 +247,17 @@ def backtest(
     if not starts or n <= n_treated or not np.isfinite(a.Y).all():
         raise NotIdentified(tr("backtest.support"))
     proc = _Procedure(h, a, horizon, grid, method, options, select, seeded)
-    return _run(proc, _schedule(n, n_treated, starts, max_runs, seed), jobs)
+    if fixed_units is None:
+        tasks = _schedule(n, n_treated, starts, max_runs, seed)
+    else:
+        if (
+            len(set(fixed_units)) != n_treated
+            or len(fixed_units) != n_treated
+            or any(type(i) is not int or not 0 <= i < n for i in fixed_units)
+        ):
+            raise invalid_field("fixed_units")
+        tasks = [
+            (pre, fixed_units, draw)
+            for pre, _, draw in _schedule(n_treated, n_treated, starts, max_runs, seed)
+        ]
+    return _run(proc, tasks, jobs)

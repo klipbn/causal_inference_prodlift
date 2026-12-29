@@ -268,6 +268,9 @@ def _series_context(s: Series, c: _Context) -> None:
 
 def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[str | None, int]:
     key, rank = _rule(spec.id, c.flags)
+    if spec.id == "geo.lift" and not key:
+        # The default geo lift delegates to SDID with the same donor requirements.
+        key, _ = _rule("synth.sdid", c.flags)
     if key:
         return key, rank
     if spec.tier == "experimental":

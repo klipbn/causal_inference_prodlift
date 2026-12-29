@@ -115,6 +115,12 @@ class Effect:
             claim = Claim.ASSOCIATION
         object.__setattr__(self, "claim", claim)
 
+    @property
+    def iroas(self) -> Interval | None:
+        """Incremental revenue per incremental spend, if bounded."""
+        values = self.meta.get("iroas")
+        return None if values is None else Interval(*values)
+
     def with_checks(self, *checks: Check) -> Effect:
         """Append diagnostics and downgrade invalid causal claims."""
         return replace(self, checks=(*self.checks, *checks))
