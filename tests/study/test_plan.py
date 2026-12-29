@@ -49,8 +49,11 @@ def test_no_controls() -> None:
 
 
 def test_no_claim() -> None:
-    r = study(1, 12, 3).run()
+    s = study(1, 12, 3)
+    r = s.run()
     assert r.effect is None and r.verdict.code == "no_claim" and r.plan.missing
+    r.plan.table["reason"] = "edited"
+    assert s.result.plan.table.equals(s.plan().table)
 
 
 def test_budget() -> None:
@@ -265,6 +268,8 @@ def test_automatic_identification_failure(monkeypatch: pytest.MonkeyPatch) -> No
     r = s.run()
     assert r.verdict.code == "no_claim" and r.exploratory and r.effect is None
     assert not r.plan.executable and "Insufficient overlap" in r.plan.missing[0]
+    r.plan.table["reason"] = "edited"
+    assert s.result.plan.table.equals(s.plan().table)
     event = s.journal.events[-1]
     assert event["method"] == name and event["params"]["status"] == "no_claim"
     assert len(calls) == 1 and s.verify(s.journal, s.data).status == "pass"

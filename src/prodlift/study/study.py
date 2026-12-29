@@ -102,14 +102,12 @@ class Study:
 
     @property
     def result(self) -> StudyResult | None:
-        """Expose the last result with an independent protocol snapshot."""
-        if self._result is None:
-            return None
-        return replace(self._result, protocol=deepcopy(self._result.protocol))
+        """Return an independent snapshot of the last run."""
+        return deepcopy(self._result)
 
     @result.setter
     def result(self, value: StudyResult | None) -> None:
-        self._result = replace(value, protocol=deepcopy(value.protocol)) if value else None
+        self._result = deepcopy(value)
 
     def plan(self) -> PlanReport:
         """Screen estimators, reusing history only for identical inputs."""
@@ -236,7 +234,7 @@ class Study:
                 None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
             )
             self.journal.append("run", self.data)
-            return self._result
+            return deepcopy(self._result)
         options = d.params if d else _options(name, self._context)
         if d:
             plan = self._procedure_plan(plan, name, options, declared=True)
@@ -262,7 +260,7 @@ class Study:
             self._result = StudyResult(
                 None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
             )
-            return self._result
+            return deepcopy(self._result)
         if not d or not d.before_run:
             effect = effect.with_checks(Check("study.exploratory", "warn"))
         alternatives = EffectTable(
@@ -281,7 +279,7 @@ class Study:
             plan,
             _neighbours(self.data, effect, options),
         )
-        return replace(self._result, protocol=d)
+        return deepcopy(self._result)
 
     def explore(self, method: str, **params: Any) -> Effect:
         """Record another specification without replacing the primary result."""

@@ -199,3 +199,27 @@ def test_nested_declaration_snapshot() -> None:
     declared.params["options"]["groups"].append(4)
     s.protocol.params["options"]["groups"].append(5)
     assert s.protocol.params["options"]["groups"] == [1, 2]
+
+
+@pytest.mark.parametrize("source", ["run", "result"])
+def test_result_snapshot(source: str) -> None:
+    p = lift.sim.panel(24, 16, start=12, treated=1, staggered=False, seed=2).data
+    s = lift.Study(p, question="?", assignment="single_event", lang="en")
+    name = "synth.sdid"
+    default = s.plan()
+    default.table.loc[default.table.method == name, "size"] = 1
+    assert s.plan().table.set_index("method").at[name, "size"] == 0
+    s.declare(name, unit_weights=False, time_weights=False)
+    r = s.run()
+    if source == "result":
+        r = s.result
+    report = s.report()
+    assert "Historical false positive rate (10 runs) · 0.2" in report
+    r.plan.table.loc[r.plan.table.method == name, "size"] = 0
+    assert s.report() == report
+    del r.effect.tables["placebo"]
+    r.effect.meta["params"]["unit_weights"] = True
+    assert len(s.result.effect.tables["placebo"]) == 23
+    assert not s.result.effect.meta["params"]["unit_weights"]
+    assert s.run().plan.table.set_index("method").at[name, "size"] == 0.2
+    assert s.plan().table.set_index("method").at[name, "size"] == 0
