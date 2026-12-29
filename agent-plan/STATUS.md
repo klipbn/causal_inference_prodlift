@@ -90,7 +90,7 @@
 
 ## Фаза 5. Исследование, деньги, отчёт
 
-▶ T5.1 — Проверка процедуры на истории. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T5.1 — Проверка процедуры на истории. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_backtest.py tests/design/test_backtest.py tests/golden/test_backtest.py — 20 passed, make check.
 ▶ T5.2 — Журнал. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T5.4 — Опровержения. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T5.5 — Деньги и вердикт. Тесты приёмки → реализация → независимая проверка → make check после rebase.
