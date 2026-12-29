@@ -332,3 +332,57 @@ def test_excluded_launch_does_not_supply_variation(start: int) -> None:
     s = lift.Study(replace(p, data=frame), question="Change?", assignment="staged")
     assert any(c.id == "study.flat" for c in s.plan().checks)
     assert s.run().verdict.code == "no_claim"
+
+
+@pytest.mark.parametrize("treated", [1, 2, 3])
+@pytest.mark.parametrize("donors", [1, 2, 3])
+@pytest.mark.parametrize("assignment", ["staged", "single_event"])
+def test_small_panel_eligible_methods(treated: int, donors: int, assignment: str) -> None:
+    panel = lift.sim.panel(
+        treated + donors, 8, start=5, treated=treated, staggered=False, seed=1
+    ).data
+    s = lift.Study(panel, question="Change?", assignment=assignment)
+    plan = s.plan()
+    result = s.run()
+    if plan.recommended is None:
+        assert result.verdict.code == "no_claim"
+    else:
+        assert result.effect.method == plan.recommended
+    for name in plan.table.query("status == 'eligible'").method:
+        s.declare(name)
+        assert s.run().effect.method == name
+
+
+@pytest.mark.parametrize(("pre", "post"), [(2, 4), (3, 3), (3, 4)])
+def test_default_event_windows(pre: int, post: int) -> None:
+    s = study(2, 5, pre, post)
+    table = s.plan().table.set_index("method")
+    for name in ("did.lp", "did.stacked"):
+        if pre < 3 or post < 4:
+            assert table.loc[name, "status"] == "excluded"
+            assert table.loc[name, "reason_key"] == "event_window"
+        else:
+            assert table.loc[name, "status"] == "eligible"
+            s.declare(name)
+            assert s.run().effect.method == name
+
+
+def test_lp_can_use_different_cohorts_for_each_horizon() -> None:
+    p = lift.sim.panel(7, 6, start=2, treated=4, staggered=False, seed=1).data
+    late = p.data.loc[p.data.g == 2, p.unit].unique()[:2]
+    p.data.loc[p.data[p.unit].isin(late), "g"] = 3
+    s = lift.Study(p, question="Change?", assignment="staged")
+    table = s.plan().table.set_index("method")
+    assert table.loc["did.stacked", "reason_key"] == "event_window"
+    assert table.loc["did.lp", "status"] == "eligible"
+    s.declare("did.lp")
+    assert s.run().effect.method == "did.lp"
+
+
+@pytest.mark.parametrize(("season", "controls"), [(2, ()), (None, ("x",))])
+def test_structural_history_budget(season: int | None, controls: tuple[str, ...]) -> None:
+    frame = pd.DataFrame({"t": range(3), "y": [1, 2, 4], "x": [1, 2, 3]})
+    data = lift.Series(frame, "t", "y", 2, controls=controls, season=season)
+    s = lift.Study(data, question="Change?", assignment="single_event")
+    assert s.plan().table.set_index("method").loc["series.structural", "status"] == "excluded"
+    assert s.run().verdict.code == "no_claim"

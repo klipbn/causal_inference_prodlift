@@ -52,6 +52,8 @@ _EXCLUDE = (
     ("flat", "series.*", "flat", ""),
     ("overlap", "did.att_gt", "overlap", ""),
     ("overlap", "did.two_by_two", "overlap", ""),
+    ("lp_window", "did.lp", "event_window", ""),
+    ("stack_window", "did.stacked", "event_window", ""),
     ("short", "synth.*", "short", ""),
     ("baseline", "*", "baseline", "did.two_by_two"),
     ("constant", "synth.*", "constant", ""),
@@ -67,6 +69,7 @@ _EXCLUDE = (
     ("panel", "synth.multi_outcome", "multiple", ""),
     ("weak_its", "series.its", "weak_its", ""),
     ("weak_series", "series.*", "weak_series", ""),
+    ("state_history", "series.structural", "state_history", ""),
 )
 _PRIORITY = {
     "budget": ("experiment.budget_split",),
@@ -186,7 +189,16 @@ def _did_support(a: PanelArrays, c: _Context, end: int) -> None:
     if any(len(pd.unique(a.clusters[arm])) < 2 for arm in (treated_units, ~treated_units)):
         c.flags.add("clusters")
         return
-    if not a.covariates.shape[2] or "reversal" in c.flags:
+    if "reversal" in c.flags:
+        return
+    # Complete pairs and permanent donors were checked above. LP may draw
+    # each horizon from a different cohort, stacked needs one intact window.
+    starts = exposed[treated_units].argmax(axis=1)
+    if starts.max() < 3 or starts.min() + 3 >= end:
+        c.flags.add("lp_window")
+    if not np.any((starts >= 3) & (starts + 3 < end)):
+        c.flags.add("stack_window")
+    if not a.covariates.shape[2]:
         return
     # Mirror the default not-yet-treated risk sets and varying bases.
     # Only assignment, baseline covariates and exposure weights enter the fit.
@@ -240,6 +252,13 @@ def _series_context(s: Series, c: _Context) -> None:
         c.flags.add("weak_its")
     if c.pre < 2:
         c.flags.add("weak_series")
+        return
+    # The default local level needs one innovation beyond the seasonal
+    # state dimension and the predictors retained on the pre-period.
+    x = s.data.iloc[: c.pre][list(s.controls)].to_numpy(float)
+    varying = np.ptp(x, axis=0) > 8 * np.finfo(float).eps * np.abs(x[0])
+    if c.pre <= (s.season or 1) + varying.sum():
+        c.flags.add("state_history")
 
 
 def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[str | None, int]:
