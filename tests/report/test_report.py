@@ -154,3 +154,23 @@ def test_five_specifications(monkeypatch):
     assert BAD not in html
     for fmt in ("md", "html", "json"):
         assert "private.csv" not in s.report(format=fmt)
+
+
+@pytest.mark.parametrize("fmt", ["md", "html", "json"])
+def test_nested_config_paths(fmt, monkeypatch):
+    monkeypatch.setitem(sys.modules, "matplotlib.figure", None)
+    p = lift.sim.panel(16, 7, start=4, treated=4, staggered=False).data
+    question = "Сравнить /public/example?"
+    s = lift.Study(p, question=question, assignment="staged")
+    s.declare("did.twfe")
+    s.run()
+    public = ["выручка/заказы", "1/2", "did.twfe", "https://example.org/reports/1"]
+    paths = ["(/tmp/private.csv)", "'/var/private.csv'", r"[\private.csv]", "file:///private.csv"]
+    paths.append("https://example.org/reports/1,(/tmp/private.csv)")
+    params = {"tests": [paths[0], {"[/private.csv]": paths[1:]}, *public]}
+    s.journal.append("refute", p, "did.twfe", params)
+    report = s.report(format=fmt)
+    assert "private.csv" not in report
+    assert question in report
+    assert all(item in report for item in public)
+    assert s.journal.events[-1]["params"] == params

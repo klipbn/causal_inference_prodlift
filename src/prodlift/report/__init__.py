@@ -78,7 +78,9 @@ def _safe_config(value: Any, association: bool) -> Any:
     if isinstance(value, (list, tuple)):
         return [_safe_config(item, association) for item in value]
     if isinstance(value, str):
-        if re.search(r"(?:^|[\s=:](?:file:)?)\/|[A-Za-z]:[\\/]|\\\\", value):
+        # Exempt only the URL scheme, so a later path in the same value is still checked.
+        probe = re.sub(r"\bhttps?://(?=\w)|</[\w-]+>", " ", value, flags=re.IGNORECASE)
+        if re.search(r"(?<!\w)/|\\", probe):
             return "…"
         if association:
             return re.sub("эффект|effect", "…", value, flags=re.IGNORECASE)
