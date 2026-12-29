@@ -52,11 +52,7 @@ class Table:
 
     def fingerprint(self) -> str:
         """Hash canonical rows independently of input order and index."""
-        df = self.data.sort_index(axis=1)
-        digest = sha256(repr(tuple(df.columns)).encode())
-        rows = pd.util.hash_pandas_object(df, index=False).to_numpy()
-        digest.update(np.sort(rows).tobytes())
-        return digest.hexdigest()
+        return fingerprint_frame(self.data)
 
     def _prepare(
         self,
@@ -179,3 +175,11 @@ def boundary(axis: pd.Series, value: Any) -> Any:
     if parsed.isna().any():
         raise invalid(axis.name)
     return parsed.iloc[0]
+
+
+def fingerprint_frame(data: pd.DataFrame) -> str:
+    df = data.sort_index(axis=1)
+    digest = sha256(repr(tuple(df.columns)).encode())
+    rows = pd.util.hash_pandas_object(df, index=False).to_numpy()
+    digest.update(np.sort(rows).tobytes())
+    return digest.hexdigest()

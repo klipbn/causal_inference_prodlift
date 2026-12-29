@@ -88,7 +88,7 @@ def _placebo_units(e: Effect, p: Panel) -> float:
 
 
 def _variants(name: str, e: Effect, p: Data) -> Iterator[Data]:
-    df = p.data
+    df = p.rows(name) if isinstance(p, Trial) else p.data
     if name == "window" and isinstance(p, (Panel, Series)):
         t = df[p.time]
         for edge in (t.min(), t.max()):

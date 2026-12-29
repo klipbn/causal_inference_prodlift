@@ -1,0 +1,216 @@
+"""Population moments for independent, disjoint sets of experimental units."""
+
+from collections.abc import Hashable, Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+from itertools import chain
+from math import fsum
+from typing import Self
+
+import numpy as np
+import pandas as pd
+from numpy.typing import NDArray
+
+from ._tables import invalid, pandas_frame
+
+Names = str | Sequence[str]
+Array = NDArray[np.float64]
+Key = tuple[Hashable, ...]
+
+
+def _names(value: Names) -> tuple[str, ...]:
+    names = (value,) if isinstance(value, str) else tuple(value)
+    if (
+        not names
+        or not all(isinstance(k, str) and k for k in names)
+        or len(set(names)) != len(names)
+    ):
+        raise invalid("columns")
+    return names
+
+
+def _fields(columns: tuple[str, ...]) -> list[str]:
+    return [
+        "n",
+        *[f"mean_{x}" for x in columns],
+        *[f"cov_{x}_{y}" for i, x in enumerate(columns) for y in columns[i:]],
+    ]
+
+
+def _numeric(df: pd.DataFrame, names: Sequence[str]) -> Array:
+    try:
+        values = df[list(names)].to_numpy(dtype=float)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise invalid(names) from exc
+    if not np.isfinite(values).all():
+        raise invalid(names)
+    return np.asarray(values, dtype=float)
+
+
+@dataclass(frozen=True)
+class Moments:
+    """Count, means and population covariance in declared column order."""
+
+    n: int
+    _totals: tuple[Fraction, ...]
+    cov: Array
+
+    @property
+    def means(self) -> Array:
+        """Round only once, even after many merges."""
+        return np.array([float(x / self.n) for x in self._totals])
+
+    @classmethod
+    def _frame(cls, values: Array) -> Self:
+        n = len(values)
+        # Canonical order stabilizes fingerprints. Preserve the residual even where
+        # longdouble has the same precision as double.
+        values = values[np.lexsort(values.T)]
+        sums = []
+        for x in values.T:
+            total = fsum(x)
+            residual = fsum(chain(x, [-total]))
+            sums.append(Fraction(total) + Fraction(residual))
+        totals = tuple(sums)
+        offsets = values - np.array([float(t / n) for t in totals])
+        offsets -= offsets.mean(axis=0)
+        return cls(n, totals, offsets.T @ offsets / n)
+
+    def _merge(self, other: "Moments") -> Self:
+        n = self.n + other.n
+        pairs = list(zip(self._totals, other._totals, strict=True))
+        delta = np.array([float(a / self.n - b / other.n) for a, b in pairs])
+        p, q = self.n / n, other.n / n
+        cov = p * self.cov + q * other.cov + p * q * np.outer(delta, delta)
+        return type(self)(n, tuple(a + b for a, b in pairs), cov)
+
+
+class Aggregates:
+    """One record per variant and optional stratum, from disjoint units.
+
+    Chan, Golub & LeVeque (1983), doi:10.1080/00031305.1983.10483115.
+    Population covariance combines within-group covariances and the outer
+    product of the difference of means weighted by both group shares.
+
+    Examples
+    --------
+    >>> df = pd.DataFrame(dict(v=[0,0], y=[1.,3.]))
+    >>> a = Aggregates.from_frame(df, "v", ["y"])
+    >>> (a+a).stats(0).cov.tolist()
+    [[1.0]]
+    >>> Aggregates.from_table(a.table, "v", ["y"]).stats(0).n
+    2
+    """
+
+    group_by: tuple[str, ...]
+    columns: tuple[str, ...]
+    _groups: dict[Key, Moments]
+
+    def __init__(self, table: pd.DataFrame, group_by: Names, columns: Names) -> None:
+        self._load(table, group_by, columns, True)
+
+    @classmethod
+    def from_frame(cls, df: pd.DataFrame, group_by: Names, columns: Names) -> Self:
+        """Summarize finite unit-level observations, one row per unit."""
+        obj = cls.__new__(cls)
+        obj._load(df, group_by, columns, False)
+        return obj
+
+    @classmethod
+    def from_table(cls, table: pd.DataFrame, group_by: Names, columns: Names) -> Self:
+        """Read keys, n, mean_X and upper triangle cov_X_Y (divisor n)."""
+        return cls(table, group_by, columns)
+
+    def _load(self, source: pd.DataFrame, group_by: Names, columns: Names, summary: bool) -> None:
+        self.group_by, self.columns = _names(group_by), _names(columns)
+        keys = list(self.group_by)
+        fields = _fields(self.columns)
+        schema = keys + fields
+        df = pandas_frame(source)
+        required = schema if summary else keys + list(self.columns)
+        if (
+            df.empty
+            or not df.columns.is_unique
+            or not set(required) <= set(df)
+            or len(set(schema)) != len(schema)
+            or set(keys) & set(self.columns)
+            or df[keys].isna().any().any()
+        ):
+            raise invalid("columns")
+        self._groups = {}
+        if summary:
+            if df.duplicated(keys).any() or set(df) != set(schema):
+                raise invalid(keys)
+            values = _numeric(df, fields[1:])
+            for key, n, row in zip(
+                df[keys].itertuples(index=False, name=None), df["n"], values, strict=True
+            ):
+                self._groups[key] = self._parse(n, row)
+        else:
+            raw = _numeric(df, self.columns)
+            for key, indices in df.groupby(keys, observed=True, sort=False).indices.items():
+                self._groups[(key,) if len(keys) == 1 else key] = Moments._frame(raw[indices])
+        self._validate()
+
+    def _parse(self, n: int, row: Array) -> Moments:
+        if (
+            isinstance(n, bool)
+            or not isinstance(n, (int, float, np.integer, np.floating))
+            or not 1 <= n <= 2**63 - 1
+            or int(n) != n
+        ):
+            raise invalid("n")
+        d = len(self.columns)
+        i, j = np.triu_indices(d)
+        cov = np.empty((d, d))
+        cov[i, j] = cov[j, i] = row[d:]
+        if np.any(cov.diagonal() < 0) or (n == 1 and cov.any()):
+            raise invalid("cov")
+        eigen = np.linalg.eigvalsh(cov)
+        if eigen[0] < -np.finfo(float).eps * d * max(eigen[-1], 0) * 10:
+            raise invalid("cov")
+        return Moments(int(n), tuple(Fraction(float(x)) * int(n) for x in row[:d]), cov)
+
+    def _validate(self) -> None:
+        for m in self._groups.values():
+            if m.n > 2**63 - 1 or not np.isfinite(m.cov).all():
+                raise invalid("moments")
+            m.cov.setflags(write=False)
+
+    @property
+    def table(self) -> pd.DataFrame:
+        """Export flat SQL-compatible records in canonical key order."""
+        triangle = np.triu_indices(len(self.columns))
+        rows = [(*k, m.n, *m.means, *m.cov[triangle]) for k, m in self._groups.items()]
+        df = pd.DataFrame(rows, columns=[*self.group_by, *_fields(self.columns)])
+        return df.sort_values(list(self.group_by), ignore_index=True)
+
+    def stats(self, *key: Hashable) -> Moments:
+        """Look up one group by its ordered key values."""
+        if key not in self._groups:
+            raise invalid(key)
+        return self._groups[key]
+
+    def by_variant(self, variant: Hashable) -> Moments:
+        """Pool all strata of a variant, including between-stratum variation."""
+        groups = [m for k, m in self._groups.items() if k[0] == variant]
+        if not groups:
+            raise invalid(variant)
+        pooled = groups[0]
+        for group in groups[1:]:
+            pooled = pooled._merge(group)
+        return pooled
+
+    def __add__(self, other: "Aggregates") -> Self:
+        if not isinstance(other, Aggregates) or (self.group_by, self.columns) != (
+            other.group_by,
+            other.columns,
+        ):
+            raise invalid("columns")
+        obj = type(self).__new__(type(self))
+        obj.group_by, obj.columns = self.group_by, self.columns
+        obj._groups = self._groups.copy()
+        for key, m in other._groups.items():
+            obj._groups[key] = obj._groups[key]._merge(m) if key in obj._groups else m
+        obj._validate()
+        return obj

@@ -25,6 +25,7 @@ _EXPORTS: dict[str, str] = {
     "PanelArrays": "core.contracts",
     "Series": "core.contracts",
     "CrossSection": "core.contracts",
+    "Aggregates": "core.aggregates",
     "Trial": "core.contracts",
     "Mean": "core.contracts",
     "Ratio": "core.contracts",

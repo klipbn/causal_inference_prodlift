@@ -1,0 +1,71 @@
+import pandas as pd
+import pytest
+
+from prodlift import Aggregates, DataProblem, Mean, Ratio, Trial
+
+
+def test_trial():
+    df = pd.DataFrame({"v": [0, 0, 1], "s": [1, 1, 2], "x": [1, 3, 5], "y": [3, 1, 2]})
+    a = Aggregates.from_frame(df, ["v", "s"], ["x", "y"])
+    b = Aggregates.from_table(a.table.iloc[::-1], a.group_by, a.columns)
+
+    def trial(data):
+        return Trial(data, "v", 0, (Mean("m", "x"), Ratio("r", "y", "x")), strata="s")
+
+    assert trial(a).fingerprint() == trial(b).fingerprint()
+    assert trial(a + a).fingerprint() != trial(a).fingerprint()
+    assert trial(a).aggregates().stats(0, 1).means.tolist() == [2, 2]
+    assert b.stats(0, 1).cov.tolist() == [[1, -1], [-1, 1]]
+    assert trial(df).rows().equals(df.astype({"x": float, "y": float}))
+    with pytest.raises(DataProblem, match="quantile"):
+        trial(a).rows("quantile")
+    for kwargs in [{"unit": "id"}, {"strata": None}]:
+        with pytest.raises(DataProblem):
+            Trial(a, "v", 0, (Mean("m", "x"),), **({"strata": "s"} | kwargs))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"n": 0},
+        {"n": 1.5},
+        {"n": True},
+        {"n": 1},
+        {"mean_x": float("inf")},
+        {"cov_x_x": -1},
+        {"cov_x_y": 2},
+        {"v": None},
+    ],
+)
+def test_invalid(bad):
+    row = {"v": 0, "n": 2, "mean_x": 1, "mean_y": 2, "cov_x_x": 1, "cov_x_y": 1, "cov_y_y": 1}
+    with pytest.raises(DataProblem):
+        Aggregates.from_table(pd.DataFrame([row | bad]), "v", ["x", "y"])
+
+
+def test_schema():
+    a = Aggregates.from_frame(pd.DataFrame({"v": [1], "x": [2]}), "v", "x")
+    for df in [pd.concat([a.table] * 2), a.table.drop(columns="mean_x")]:
+        with pytest.raises(DataProblem):
+            Aggregates.from_table(df, "v", "x")
+    with pytest.raises(DataProblem):
+        a + Aggregates.from_frame(pd.DataFrame({"v": [1], "y": [2]}), "v", "y")
+
+
+def test_variant_pooling_and_compensation():
+    df = pd.DataFrame({"v": [0, 0, 0, 1], "s": [1, 2, 2, 1], "x": [1e16, 1.0, -1e16, 4.0]})
+    t = Trial(df, "v", 0, (Mean("x", "x"),), strata="s")
+    a = t.aggregates()
+    pooled = a.by_variant(0)
+    assert pooled.n == 3
+    assert pooled.means[0] == 1 / 3
+    assert pooled.cov[0, 0] == pytest.approx(2e32 / 3)
+    with pytest.raises(DataProblem):
+        a.by_variant(3)
+
+
+def test_trial_aggregate_requirements():
+    a = Aggregates.from_frame(pd.DataFrame({"v": [0, 1], "x": [0, 1]}), "v", "x")
+    for metric in [Mean("m", "y"), Mean("m", "x", ("z",)), Ratio("r", "x", "x")]:
+        with pytest.raises(DataProblem):
+            Trial(a, "v", 0, (metric,))

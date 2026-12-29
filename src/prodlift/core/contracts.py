@@ -9,8 +9,9 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ._panel import PanelArrays, dense, exposure, scale
-from ._tables import Table, boundary, invalid
-from .errors import NotIdentified
+from ._tables import Table, boundary, fingerprint_frame, invalid
+from .aggregates import Aggregates
+from .errors import DataProblem, NotIdentified
 from .i18n import tr
 
 
@@ -241,6 +242,7 @@ class Trial(Table):
     [3.0, 5.0]
     """
 
+    data: pd.DataFrame | Aggregates
     variant: str
     control: Hashable
     metrics: tuple[Mean | Ratio | Quantile, ...]
@@ -267,6 +269,9 @@ class Trial(Table):
                 sums.add(m.column)
             if not isinstance(m, Quantile):
                 cov.update(m.covariates)
+        if isinstance(self.data, Aggregates):
+            self._validate_summary(sums | cov, den)
+            return
         fixed = [k for k in (self.variant, self.cluster, self.strata) if k]
         df = self._prepare(
             [self.unit, self.time, self.exposed, *fixed],
@@ -293,3 +298,42 @@ class Trial(Table):
                     agg[self.exposed] = "max"
                 df = groups.agg(agg).reset_index()
         self._store(df, [self.unit] if self.unit else [])
+
+    def _validate_summary(self, required: set[str], den: set[str]) -> None:
+        a = self.data
+        keys = (self.variant,) if self.strata is None else (self.variant, self.strata)
+        if a.group_by != keys or not required.issubset(a.columns) or self.on_bad_rows != "raise":
+            raise invalid("columns")
+        for field_name in ("unit", "cluster", "time", "exposed"):
+            if getattr(self, field_name) is not None:
+                self.rows(field_name)
+        for col in den:
+            if (a.table[f"mean_{col}"] <= 0).any():
+                raise invalid(col)
+
+    def rows(self, method: str = "Trial") -> pd.DataFrame:
+        """Return normalized unit rows or explain why the method cannot run."""
+        if isinstance(self.data, Aggregates):
+            raise DataProblem(tr("data.rows_required", method=method))
+        return self.data
+
+    def aggregates(self) -> Aggregates:
+        """Return population moments by variant and optional stratum."""
+        if isinstance(self.data, Aggregates):
+            return self.data
+        columns: list[str] = []
+        for metric in self.metrics:
+            if isinstance(metric, Ratio):
+                columns.extend([metric.numerator, metric.denominator])
+            else:
+                columns.append(metric.column)
+            if not isinstance(metric, Quantile):
+                columns.extend(metric.covariates)
+        keys = [self.variant] + ([self.strata] if self.strata else [])
+        return Aggregates.from_frame(self.data, keys, list(dict.fromkeys(columns)))
+
+    def fingerprint(self) -> str:
+        """Hash canonical aggregate records or the original normalized rows."""
+        if isinstance(self.data, Aggregates):
+            return fingerprint_frame(self.data.table)
+        return super().fingerprint()
