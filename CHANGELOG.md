@@ -12,3 +12,5 @@
 - Refit donor selection for placebo tests. Flag limited donor pools and treating an uncontrolled time series as a forecast.
 - Added a study protocol with a tamper-evident journal, historical checks of the complete selection procedure, refutations, net impact on related outcomes, decision simulations and standalone bilingual reports.
 - Analyze randomized experiments from rows or mergeable summaries, including ratio metrics, covariate adjustment, clustered assignment, exposure, sequential monitoring and multiple comparisons. Generate SQL for ClickHouse, DuckDB, PostgreSQL and YQL.
+- Plan and analyze switchbacks, geographical experiments, network spillovers and shared-budget experiments. Measure net impact after substitution and estimate effects under random rollout order.
+- Known limitation (T7.3) — with one market and 12 blocks, the carryover test has low power. Its experimental result cannot establish the absence of carryover.

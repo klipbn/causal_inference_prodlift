@@ -141,3 +141,11 @@
 ✅ T7.2 — Эффект switchback. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_switchback.py tests/golden/test_switchback.py tests/properties/test_switchback.py — 10 passed, make check.
 ✅ T7.5 — Много мелких гео. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_geo_methods.py tests/golden/test_geo_methods_numbers.py tests/properties/test_geo_pairs.py — 9 passed, make check.
 ⚠ T7.3 — Один рынок и 12 блоков — мощность переноса 8,65% / 0% вместо >50%. На шести рынках 64,25% / 67,65%. Оба ограничения видны в tests/coverage/test_switchback_randomization.py.
+
+## Итог фазы 7
+
+- В каталоге 48 из 83. Десять новых методов validated, проверка переноса switchback.randomization_test временно experimental из-за мощности на одном рынке (T7.3).
+- Чистый клон 6ac8fe1. make check — 911 за 96 с, golden — 108, coverage-quick — 116 и два ожидаемых отказа T7.3. Build, public и независимая приёмка остальных пунктов прошли.
+- docs/recipes/shared_budget.md — обычный A/B дал +9,81%, разделение бюджета +1,76%, правда +1,73%. Study допускает разделение бюджета или геодизайн, обычное сравнение получает критичный отказ.
+- uv run python examples/geo_experiment.py — план на 8 дней, iROAS 3,243, медиана чистого дохода 717,79. Человеку на M2 стоит проверить реалистичность плана на собственной истории.
+- [CI фазы 6](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52611958844) прошёл. Повторное суммирование в SDID стабилизировано на macOS.
