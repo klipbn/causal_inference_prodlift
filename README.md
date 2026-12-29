@@ -1,59 +1,87 @@
 # prodlift
 
-Библиотека причинного анализа на Python для продуктовой и рекламной аналитики. Отвечает на вопрос «что изменилось из-за нашего решения и стоит ли оно денег».
+[Русский](README.ru.md) · [Project plan](agent-plan/README.md)
 
-**Состояние:** исследование и план готовы, код библиотеки ещё не написан. Числа, с которыми он будет сверяться, посчитаны и воспроизводятся.
+Did a rollout change sales enough to cover its cost? prodlift helps you choose a comparison, test it on pre-launch history and report the effect, uncertainty and assumptions behind a decision.
 
-## Чем будет отличаться
+## Run from a checkout
 
-- **Ведёт до решения.** Вопрос → допустимые методы → проверка на своей истории → эффект → попытки опровергнуть → деньги и вердикт.
-- **Не обещает лишнего.** Если причинный вывод невозможен, отчёт говорит это первой строкой.
-- **Доказывает методы.** У каждого есть контрольное число или проверка покрытия, уровень доказанности виден пользователю.
-- **Закрывает рекламные случаи:** общий бюджет, каннибализация, задержка конверсий, гео и switchback.
-- **Ставится легко.** Ядру нужны только numpy, pandas и scipy.
+The first release (0.9.0) is in preparation. From the repository root with uv and Python 3.11–3.15, install the locked dependencies and local package. The first example downloads a checksum-verified public CSV.
 
-## Что в репозитории
+```sh
+uv sync --locked --no-default-groups
+uv run --no-sync python examples/quickstart.py
+uv run --no-sync python examples/geo_launch.py
+```
 
-| Папка | Содержание |
-|---|---|
-| [research/](research/01-landscape-and-triz.md) | [аналоги и что из них берём](research/01-landscape-and-triz.md), [каталог методов](research/02-methods.md), [книги и статьи](research/03-literature.md), [контрольные числа и ловушки](research/04-golden-and-traps.md) |
-| [research/golden/](research/golden/golden.json) | эталонные результаты на 12 открытых наборах данных и скрипт, который их строит |
-| [research/prototypes/](research/prototypes/simulations.py) | проверенные расчёты и симуляции типичных ошибок |
-| [agent-plan/](agent-plan/00-AGENT-RULES.md) | [запуск целиком](agent-plan/RUN.md), [правила агента](agent-plan/00-AGENT-RULES.md), [спецификация](agent-plan/design.md), 14 фаз, [релиз](agent-plan/release.md) |
+## Did cigarette sales change after California's Proposition 99?
 
-## Как строить библиотеку с агентом
+The [quickstart](examples/quickstart.py) compares annual packs per capita in California with a weighted combination of other states. The first affected year is 1989. Zero marks untreated states.
 
-**Всё сразу.** Передай агенту [agent-plan/RUN.md](agent-plan/RUN.md): он раздаст задачи субагентам, пройдёт 14 фаз и остановится перед релизом. Что вставить и какие права это даёт, написано в начале файла.
+```python
+import prodlift as lift
 
-**По одной фазе**, с твоей проверкой после каждой:
+df = lift.data.load("prop99")
+df["start"] = (df.State == "California").astype(int) * 1989
+panel = lift.Panel(df, "State", "Year", "PacksPerCapita", cohort="start")
+study = lift.Study(panel, question="California Proposition 99", assignment="single_event")
+study.plan()
+study.declare("synth.sdid")
+result = study.run()
+study.refute()
+study.report("report.html", format="html")
+```
 
-1. Проверь `git config user.email`: этот адрес попадёт в публичную историю.
-2. Открой файл фазы, скопируй «Промпт для запуска» в новую сессию Claude Code, Codex или OpenCode.
-3. Дождись итога в `agent-plan/STATUS.md`, пройди «Проверку человеком» из файла фазы.
-4. Ответь на вопросы в `agent-plan/QUESTIONS.md` и запускай следующую фазу.
-5. Релиз — отдельный промпт из [release.md](agent-plan/release.md).
+Open `report.html`. The interval includes zero. The comparison assumes weighted trends would have remained parallel without the policy. A California-specific shock could invalidate it. Ten historical runs give only a rough check of false positives.
 
-Где агент сейчас и что осталось: `python3 agent-plan/progress.py`.
+[Geo launch](examples/geo_launch.py) writes a Russian report to `geo_launch.html`. In this simulated staged rollout the extra orders do not cover the assumed cost of 9 million RUB over 26 weeks. Changing the margin or horizon can change that decision.
 
-| Фаза | Что появится | Точка |
-|---|---|---|
-| [1](agent-plan/01-bootstrap.md) · [2](agent-plan/02-engine.md) | каркас, контракты данных, симуляторы, статистическое ядро | |
-| [3](agent-plan/03-did.md) · [4](agent-plan/04-synth-series.md) | разность разностей, синтетический контроль, ряды | |
-| [5](agent-plan/05-study.md) | исследование, деньги, отчёт | **M1**, 0.1.0 |
-| [6](agent-plan/06-experiments.md) · [7](agent-plan/07-switchback-geo-budget.md) | A/B и SQL; switchback, гео, общий бюджет | **M2**, 0.2.0 |
-| [8](agent-plan/08-observational.md) · [9](agent-plan/09-rdd-iv.md) | наблюдательные данные, порог, инструмент | 0.3.0 |
-| [10](agent-plan/10-uplift.md) · [11](agent-plan/11-longterm-explain.md) | uplift, долгий срок, объяснение изменений | **M3**, 0.4.0 |
-| [12](agent-plan/12-graph-bridges.md) · [13](agent-plan/13-docs-agents.md) | граф, мосты, сайт, навык и MCP | 0.5.0 |
-| [14](agent-plan/14-audit-1.0.md) | аудит, закреплённый интерфейс | **M4**, 1.0.0 |
+## Registered methods
 
-После любой фазы можно остановиться: каждая оставляет работающую библиотеку.
+Tiers describe test evidence. Coverage simulations support validated methods. Certified methods also have reference comparisons. Treat experimental results as exploratory. Even a certified method needs a credible comparison group where required.
 
-## Что агент сам не сделает
+<!-- methods -->
+| Method | Input | Tier |
+| --- | --- | --- |
+| `decide.money` | Effect | validated |
+| `decide.verdict` | Effect | validated |
+| `design.backtest` | Panel | validated |
+| `did.att_gt` | Panel | certified |
+| `did.bacon` | Panel | certified |
+| `did.continuous` | Panel | experimental |
+| `did.etwfe` | Panel | certified |
+| `did.honest` | Effect | certified |
+| `did.imputation` | Panel | certified |
+| `did.interaction_weighted` | Panel | certified |
+| `did.lp` | Panel | validated |
+| `did.pretrend_power` | Effect | validated |
+| `did.stacked` | Panel | certified |
+| `did.switchers` | Panel | validated |
+| `did.triple` | Panel | validated |
+| `did.twfe` | Panel | certified |
+| `did.two_by_two` | Panel | certified |
+| `refute.run` | Effect | validated |
+| `series.counterfactual` | Series | validated |
+| `series.its` | Series | certified |
+| `series.structural` | Series | certified |
+| `sim.coverage` | Simulated | validated |
+| `sim.cross_section` | CrossSection | experimental |
+| `sim.market` | Trial | experimental |
+| `sim.panel` | Panel | experimental |
+| `sim.series` | Series | experimental |
+| `sim.threshold` | CrossSection | experimental |
+| `sim.trial` | Trial | experimental |
+| `synth.augmented` | Panel | validated |
+| `synth.factor` | Panel | validated |
+| `synth.forward` | Panel | validated |
+| `synth.matrix_completion` | Panel | validated |
+| `synth.multi_outcome` | Panel | validated |
+| `synth.penalized` | Panel | validated |
+| `synth.robust` | Panel | validated |
+| `synth.sc` | Panel | certified |
+| `synth.sdid` | Panel | certified |
+| `synth.staggered` | Panel | validated |
+| `synth.trop` | Panel | experimental |
+<!-- /methods -->
 
-- Не сольёт код в `main` и не опубликует версию без отдельной команды. В режиме «всё сразу» он отправляет на GitHub только свою ветку и черновик PR.
-- Не заведёт издателя на PyPI и не подтвердит публикацию: это [четыре шага руками](agent-plan/release.md#2-один-раз-руками-человека).
-- Не решит за тебя, правдоподобно ли допущение: библиотека его назовёт, проверит что можно и покажет цену ошибки.
-
-## Ограничения
-
-Библиотека не заменяет эксперимент. Для наблюдательных данных и одиночных рядов она показывает, насколько сильной должна быть скрытая причина, но доказать её отсутствие не может.
+Refresh both tables after registry changes with `uv run --no-sync python tools/update_readme.py`.
