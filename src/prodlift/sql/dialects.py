@@ -12,6 +12,7 @@ class Dialect:
     quote: str
     number: str
     covariance: str
+    isolate_filter: bool = False
 
     def ident(self, name: str) -> str:
         if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name):
@@ -25,6 +26,10 @@ class Dialect:
         unique(keys + values)
         sums = ", ".join(f"SUM(CAST({x} AS {self.number})) AS {x}" for x in columns)
         clause = "" if where is None else f"\nWHERE {where}"
+        if self.isolate_filter and where is not None:
+            # ClickHouse resolves SUM(x) AS x in WHERE within the same query block.
+            table = f"(SELECT * FROM {table}{clause}\n) AS filtered"
+            clause = ""
         return f"SELECT {group}, {sums}\nFROM {table}{clause}\nGROUP BY {group}"
 
 
@@ -35,7 +40,7 @@ def unique(names: list[str]) -> None:
 
 def resolve(name: str) -> Dialect:
     choices = {
-        "clickhouse": Dialect("`", "Float64", "covarPopStable"),
+        "clickhouse": Dialect("`", "Float64", "covarPopStable", isolate_filter=True),
         "duckdb": Dialect('"', "DOUBLE", "covar_pop"),
         "postgres": Dialect('"', "DOUBLE PRECISION", "covar_pop"),
         "yql": Dialect("`", "Double", "COVAR_POP"),

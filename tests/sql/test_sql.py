@@ -115,3 +115,19 @@ def test_ten_million():
     assert agg.stats(0).n == agg.stats(1).n == 2500000
     trial = lift.Trial(agg, "v", 0, (lift.Mean("m", "y"),))
     assert experiment.mean(trial, metric="m").absolute.value == pytest.approx(2, abs=1e-9)
+
+
+@pytest.mark.sql
+@pytest.mark.parametrize("kind", ["panel", "moments"])
+def test_clickhouse_metric_filter(kind: str) -> None:
+    import chdb
+
+    source = "WITH events AS (SELECT 1 AS u, 1 AS v, arrayJoin([1, 2, 3]) AS y) "
+    if kind == "panel":
+        query = sql.panel("events", unit="u", time="v", outcome="y", where="y > 1")
+        field = "y"
+    else:
+        query = sql.moments("events", unit="u", variant="v", metrics="y", where="y > 1")
+        field = "mean_y"
+    result = chdb.query(source + query, "DataFrame")
+    assert result[field].tolist() == [5.0]
