@@ -1,4 +1,5 @@
 from dataclasses import replace
+from math import fsum
 
 import numpy as np
 from scipy.stats import t
@@ -30,6 +31,19 @@ def _prediction(y: np.ndarray, x: np.ndarray, n: int, level: str) -> tuple[float
             exposure = np.r_[exposure, (h + 1) / 2]
         # Innovation j enters h-j+1 forecasts. The drift enters every step.
         base, weight = y[n - 1], (h + 1) * (2 * h + 1) / (6 * h)
+    if design.shape[1] == 1 and np.any(design):
+        # A one-column least-squares projection needs no SVD. Summing in a
+        # fixed order makes the interval independent of BLAS alignment.
+        column = design[:, 0]
+        norm = float(np.max(np.abs(column)))
+        z = column / norm
+        ss = fsum(z * z)
+        slope = fsum(z * target) / ss
+        residual = target - z * slope
+        df = len(target) - 1
+        offset = float(exposure[0]) / norm
+        variance = fsum(residual * residual) / df * (weight + offset * offset / ss)
+        return float(base + offset * slope), float(np.sqrt(variance)), df
     inverse = np.linalg.pinv(design)
     beta = inverse @ target
     residual = target - design @ beta
