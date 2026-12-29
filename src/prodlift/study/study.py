@@ -105,10 +105,6 @@ class Study:
         """Return an independent snapshot of the last run."""
         return deepcopy(self._result)
 
-    @result.setter
-    def result(self, value: StudyResult | None) -> None:
-        self._result = deepcopy(value)
-
     def plan(self) -> PlanReport:
         """Screen estimators, reusing history only for identical inputs."""
         key = (

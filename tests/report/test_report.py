@@ -54,7 +54,7 @@ def test_snapshot(study, lang, code, monkeypatch, tmp_path):
     assert verdict.code == code
     monkeypatch.setattr(study, "decision", decision)
     monkeypatch.setattr(
-        study, "result", replace(study.result, effect=e, money=money, verdict=verdict)
+        study, "_result", replace(study.result, effect=e, money=money, verdict=verdict)
     )
     monkeypatch.setitem(sys.modules, "matplotlib.figure", None)
     path = tmp_path / "out.html"
@@ -80,7 +80,7 @@ def test_real_report(study, monkeypatch):
     path = pd.DataFrame({"time": [1, 2], "observed": [1, 3], "counterfactual": [1, 1]})
     event = pd.DataFrame({"event": [0, 1], "att": [1, 2], "low": [0, 1], "high": [2, 3]})
     e = replace(e, outcome=BAD, meta={"params": {BAD: BAD}}, tables={"path": path, "event": event})
-    monkeypatch.setattr(study, "result", replace(study.result, effect=e))
+    monkeypatch.setattr(study, "_result", replace(study.result, effect=e))
     html = study.report(format="html")
     assert BAD not in html and html.count("&lt;script&gt;") >= 4
     from importlib.util import find_spec

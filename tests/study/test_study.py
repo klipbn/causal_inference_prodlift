@@ -223,3 +223,16 @@ def test_result_snapshot(source: str) -> None:
     assert not s.result.effect.meta["params"]["unit_weights"]
     assert s.run().plan.table.set_index("method").at[name, "size"] == 0.2
     assert s.plan().table.set_index("method").at[name, "size"] == 0
+
+
+def test_result_is_read_only() -> None:
+    p = lift.sim.panel(24, 16, start=12, treated=1, staggered=False, seed=2).data
+    s = lift.Study(p, question="Change?", assignment="single_event")
+    s.declare("synth.sdid", unit_weights=False, time_weights=False)
+    r = s.run()
+    r.protocol.params["unit_weights"] = True
+    r.plan.table.loc[r.plan.table.method == "synth.sdid", "size"] = 0
+    with pytest.raises(AttributeError):
+        s.result = r
+    assert not s.result.protocol.params["unit_weights"]
+    assert s.result.plan.table.set_index("method").loc["synth.sdid", "size"] == 0.2
