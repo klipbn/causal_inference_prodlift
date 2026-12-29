@@ -1,0 +1,239 @@
+"""Study orchestration and protocol audit trail."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from copy import deepcopy
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any
+
+from ..core import registry
+from ..core._tables import Table
+from ..core.checks import Check
+from ..core.effect import Effect, EffectTable
+from ..core.errors import DataProblem
+from ..core.i18n import language, tr
+from ..core.journal import Journal, verify
+from ..decide import Decision, Money, Verdict
+from ..refute import RefutationReport
+from .plan import PlanReport, _Context, _input, _options, build
+
+
+@dataclass(frozen=True)
+class Protocol:
+    """Declared primary specification and observed launch provenance."""
+
+    method: str
+    params: Mapping[str, Any]
+    robustness: tuple[str, ...]
+    fingerprint: str
+    start: Any
+    source: str | None
+    before_run: bool
+
+
+@dataclass(frozen=True)
+class StudyResult:
+    """Results linked to the plan evaluated on the current input."""
+
+    effect: Effect | None
+    robustness: EffectTable
+    money: Money | None
+    verdict: Verdict | None
+    protocol: Protocol | None
+    exploratory: bool
+    plan: PlanReport
+
+
+class Study:
+    """Screen, declare and audit a study under the stated assignment mechanism.
+
+    Examples
+    --------
+    >>> from prodlift import sim
+    >>> s = Study(sim.panel(12, 5, start=3).data, question="Change?", assignment="staged")
+    >>> s.run().exploratory
+    True
+    """
+
+    verify = staticmethod(verify)
+
+    def __init__(
+        self,
+        data: Table,
+        *,
+        question: str,
+        assignment: str,
+        primary: str | None = None,
+        decision: Decision | None = None,
+        shared_budget: bool | None = None,
+        graph: Any = None,
+        journal: Journal | str | Path | None = None,
+        lang: str | None = None,
+    ) -> None:
+        self.data = data
+        self.question = question
+        self.assignment = assignment
+        self.primary = primary
+        self.decision = decision
+        self.shared_budget = shared_budget
+        self.graph = graph
+        self.lang = language(lang)
+        self.journal = journal if isinstance(journal, Journal) else Journal(journal)
+        self.journal.append(
+            "create", data, params={"assignment": assignment, "shared_budget": shared_budget}
+        )
+        self.protocol: Protocol | None = None
+        self.result: StudyResult | None = None
+        self.refutations: RefutationReport | None = None
+        self._result_key: tuple[Any, ...] | None = None
+        self._key: tuple[Any, ...] | None = None
+        self._plan: PlanReport
+        self._context: _Context
+
+    def plan(self) -> PlanReport:
+        """Screen estimators, reusing history only for identical inputs."""
+        key = (
+            self.data.fingerprint(),
+            id(self.data),
+            self.assignment,
+            self.shared_budget,
+            self.lang,
+        )
+        if key != self._key:
+            self._plan, self._context = build(
+                self.data,
+                self.assignment,
+                bool(self.shared_budget and self.assignment == "random"),
+                self.lang,
+            )
+            self._key = key
+        return deepcopy(self._plan)
+
+    def declare(self, method: str, *, robustness: Iterable[str] = (), **params: Any) -> Protocol:
+        """Record the primary specification before estimation."""
+        plan = self.plan()
+        alternatives = tuple(robustness)
+        for name in (method, *alternatives):
+            if registry.lookup(name).kind != "estimator":
+                raise DataProblem(tr("registry.replay", self.lang, id=name))
+        options = {**_options(method, self._context), **params}
+        protocol = Protocol(
+            method,
+            deepcopy(options),
+            alternatives,
+            self.data.fingerprint(),
+            plan.start,
+            plan.source,
+            self.journal.specifications == 0,
+        )
+        self.journal.append(
+            "declare",
+            self.data,
+            method,
+            {
+                "params": options,
+                "robustness": alternatives,
+                "start": None if plan.start is None else str(plan.start),
+                "source": plan.source,
+            },
+        )
+        self.protocol = protocol
+        return deepcopy(protocol)
+
+    def _estimate(self, name: str, params: Mapping[str, Any], exploring: bool) -> Effect:
+        spec = registry.lookup(name)
+        if spec.kind != "estimator":
+            raise DataProblem(tr("registry.replay", self.lang, id=name))
+        row = self._plan.table.set_index("method").loc[name]
+        data = _input(name, self._context, self.data)
+        if not isinstance(data, spec.needs):
+            raise DataProblem(tr("study.input", self.lang))
+        effect = registry._functions[name](data, **params)
+        if not isinstance(effect, Effect):
+            raise DataProblem(tr("registry.replay", self.lang, id=name))
+        checks = list(self._plan.checks)
+        if row.status == "excluded":
+            checks.append(Check("study." + row.reason_key, "fail", critical=True))
+        if row.status == "possible":
+            checks.append(Check("study.size", "warn", statistic=row["size"], threshold=0.10))
+        if exploring:
+            checks.append(Check("study.exploratory", "warn"))
+        current = self.data.fingerprint()
+        if self.protocol and self.protocol.fingerprint != current:
+            checks.append(
+                Check(
+                    "journal.changed",
+                    "warn",
+                    params={"recorded": self.protocol.fingerprint, "current": current},
+                )
+            )
+        # Registry metadata normalizes explicit and implicit defaults alike.
+        effective = dict(effect.meta.get("params", params))
+        if "seed" in effect.meta:
+            effective["seed"] = effect.meta["seed"]
+        self.journal.append("explore" if exploring else "run", self.data, name, effective)
+        return effect.with_checks(*checks)
+
+    def run(self) -> StudyResult:
+        """Execute the declaration or record an exploratory specification."""
+        plan = self.plan()
+        d = self.protocol
+        name = d.method if d else self.primary or plan.recommended
+        self.refutations = None
+        if not name:
+            self.result = StudyResult(
+                None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
+            )
+            self.journal.append("run", self.data)
+            return self.result
+        options = d.params if d else _options(name, self._context)
+        effect = self._estimate(name, options, False)
+        if not d or not d.before_run:
+            effect = effect.with_checks(Check("study.exploratory", "warn"))
+        alternatives = EffectTable(
+            self._estimate(m, _options(m, self._context), False)
+            for m in (d.robustness if d else ())
+        )
+        money = verdict = None
+        if self.decision:
+            money = registry._functions["decide.money"](effect, self.decision)
+            verdict = registry._functions["decide.verdict"](effect, money, self.decision)
+        self._result_key = self._key
+        self.result = StudyResult(
+            effect, alternatives, money, verdict, deepcopy(d), not d or not d.before_run, plan
+        )
+        return self.result
+
+    def explore(self, method: str, **params: Any) -> Effect:
+        """Record another specification without replacing the primary result."""
+        self.plan()
+        return self._estimate(method, {**_options(method, self._context), **params}, True)
+
+    def refute(self, tests: Iterable[str] | None = None) -> RefutationReport:
+        """Replay diagnostics on the last primary result."""
+        if (
+            not self.result
+            or self.result.effect is None
+            or self._key is None
+            or self._key != self._result_key
+            or self._key[1] != id(self.data)
+            or self._key[0] != self.data.fingerprint()
+        ):
+            raise DataProblem(tr("study.run", self.lang))
+        effect = self.result.effect
+        names = None if tests is None else tuple(tests)
+        report: RefutationReport = registry._functions["refute.run"](
+            effect, _input(effect.method, self._context, self.data), names
+        )
+        self.journal.append("refute", self.data, effect.method, {"tests": names})
+        checked = effect.with_checks(*report.checks)
+        verdict = self.result.verdict
+        if self.decision and self.result.money:
+            verdict = registry._functions["decide.verdict"](
+                checked, self.result.money, self.decision
+            )
+        self.result = replace(self.result, effect=checked, verdict=verdict)
+        self.refutations = report
+        return report

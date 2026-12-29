@@ -1,0 +1,262 @@
+"""Registry-driven eligibility and bounded historical screening."""
+
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
+from inspect import signature
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from ..core import registry
+from ..core._tables import Table
+from ..core.checks import Check
+from ..core.contracts import Panel, Series
+from ..core.errors import ProdliftError
+from ..core.i18n import tr
+
+
+@dataclass(frozen=True)
+class PlanReport:
+    """Ordered alternatives, diagnostics and evidence for the recommendation."""
+
+    table: pd.DataFrame
+    recommended: str | None
+    checks: tuple[Check, ...]
+    missing: tuple[str, ...]
+    start: Any
+    source: str | None
+
+
+# First applicable exclusion wins. Priority is independent of the registry order.
+_EXCLUDE = (
+    ("budget", "experiment.*", "budget", "experiment.budget_split"),
+    ("none", "*", "none", ""),
+    ("alone", "*", "alone", "series.*"),
+    ("single", "did.*", "single", ""),
+    ("short", "synth.*", "short", ""),
+    ("baseline", "*", "baseline", "did.two_by_two"),
+    ("few", "synth.sdid", "few", ""),
+    ("many", "synth.sc", "one_only", ""),
+    ("many", "synth.augmented", "one_only", ""),
+    ("many", "synth.penalized", "one_only", ""),
+    ("many", "synth.forward", "one_only", ""),
+    ("multi", "did.two_by_two", "two", ""),
+    ("panel", "synth.multi_outcome", "multiple", ""),
+    ("weak_its", "series.its", "weak_its", ""),
+    ("weak_series", "series.*", "weak_series", ""),
+)
+_PRIORITY = {
+    "budget": ("experiment.budget_split",),
+    "single": ("synth.sc", "synth.sdid"),
+    "large": ("did.att_gt",),
+    "small": ("synth.sdid", "synth.staggered", "did.att_gt"),
+    "series": ("series.its", "series.structural"),
+    "controls": ("series.structural", "series.its"),
+}
+
+
+def _rule(name: str, flags: set[str]) -> tuple[str | None, int]:
+    for flag, pattern, key, exception in _EXCLUDE:
+        if flag in flags and fnmatchcase(name, pattern) and not fnmatchcase(name, exception):
+            return key, 100
+    for flag, order in _PRIORITY.items():
+        if flag in flags and name in order:
+            return None, order.index(name)
+    return None, 10
+
+
+@dataclass
+class _Context:
+    data: Table
+    flags: set[str]
+    checks: list[Check]
+    start: Any = None
+    source: str | None = None
+    treated: int = 0
+    pre: int = 0
+    post: int = 0
+
+
+def _context(data: Table, budget: bool) -> _Context:
+    c = _Context(data, {"budget"} if budget else set(), [])
+    if isinstance(data, Panel):
+        _panel_context(data, c)
+    if isinstance(c.data, Series):
+        _series_context(c.data, c)
+    return c
+
+
+def _panel_context(data: Panel, c: _Context) -> None:
+    a = data.arrays()
+    exposed = a.D == 1
+    c.treated = k = int(exposed.any(axis=1).sum())
+    donors = len(a.units) - k
+    c.flags.add("panel")
+    if not data.related:
+        c.checks.append(Check("study.related", "warn"))
+    if not k:
+        c.flags.add("none")
+        return
+    dates = data.data[data.time].drop_duplicates().sort_values().tolist()
+    c.pre = int(exposed.any(axis=0).argmax())
+    c.post = len(dates) - c.pre
+    c.start, c.source = dates[c.pre], data.cohort or data.treated
+    available = int((a.D[:, c.pre] == 0).sum())
+    c.flags.update(
+        key
+        for key, test in {
+            "single": k == 1,
+            "many": k > 1,
+            "small": 2 <= k <= 9,
+            "large": k >= 10 and available >= 10,
+            "few": donors < 2,
+            "alone": not donors,
+            "short": c.pre < 5,
+            "baseline": c.pre < 2,
+            "multi": c.pre != 1 or data.cohort_meaning == "includes_launch",
+            "limited": donors < 19,
+            "pool": donors <= k,
+        }.items()
+        if test
+    )
+    if donors and donors < 19:
+        c.checks.append(Check("study.donors", "warn", statistic=donors))
+    if c.pre == 1:
+        c.checks.append(Check("study.trend", "skip"))
+        if c.post > 1 and donors:
+            c.checks.append(Check("study.first", "warn"))
+    if not donors and c.pre and data.cohort_meaning != "includes_launch":
+        # A cross-unit mean has no independent control series.
+        # Contract weights include the denominator for ratio outcomes.
+        valid = np.isfinite(a.Y) & np.isfinite(a.weights)
+        weights = np.where(valid, a.weights, 0.0)
+        mean = np.sum(np.where(valid, a.Y, 0.0) * weights, axis=0) / weights.sum(axis=0)
+        frame = pd.DataFrame({data.time: dates, data.outcome: mean})
+        c.data = Series(frame, data.time, data.outcome, c.start)
+
+
+def _series_context(s: Series, c: _Context) -> None:
+    if c.source is None:
+        c.source, c.start = "start", s.start
+    c.pre = int((s.data[s.time] < s.start).sum())
+    c.post = len(s.data) - c.pre
+    c.flags.add("controls" if s.controls else "series")
+    if not c.post:
+        c.flags.add("none")
+    if c.post < 2 or len(s.data) <= 4:
+        c.flags.add("weak_its")
+    if c.pre < 2:
+        c.flags.add("weak_series")
+
+
+def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[str | None, int]:
+    key, rank = _rule(spec.id, c.flags)
+    if key:
+        return key, rank
+    if spec.tier == "experimental":
+        return "tier", rank
+    if not isinstance(c.data, spec.needs):
+        return "input", rank
+    design = "single_event" if "alone" in c.flags and assignment == "staged" else assignment
+    if design not in spec.designs:
+        return "design", rank
+    try:
+        signature(registry._functions[spec.id]).bind(c.data)
+    except TypeError:
+        return "params", rank
+    return None, rank
+
+
+def _options(name: str, c: _Context) -> dict[str, Any]:
+    if name == "synth.sc" and "limited" in c.flags:
+        return {"inference": "conformal"}
+    if name == "synth.sdid" and c.flags.intersection({"limited", "pool"}):
+        return {"inference": "bootstrap"}
+    return {}
+
+
+def _input(name: str, c: _Context, original: Table) -> Table:
+    data = c.data if isinstance(c.data, registry.lookup(name).needs) else original
+    if name == "did.two_by_two" and isinstance(data, Panel) and c.pre == 1:
+        return data.window(data.data[data.time].min(), c.start)
+    return data
+
+
+def _screen(name: str, c: _Context) -> tuple[float | None, float | None, int]:
+    if not isinstance(c.data, Panel) or c.pre < 3:
+        return None, None, 0
+    registry.lookup("design.backtest")
+    synthetic = name.startswith("synth.")
+    minimum = 5 if synthetic else 2
+    if c.pre <= minimum:
+        return None, None, 0
+    # Nested cross-validation refits every donor. Bound these pilots to
+    # one null window, keeping the estimator and donor pool unchanged.
+    nested = name in {"synth.matrix_completion", "synth.penalized"}
+    runs = 3 if synthetic and name not in {"synth.sc", "synth.sdid"} else 10
+    if name == "synth.sdid" and c.treated > 1:
+        runs = 3
+    try:
+        result = registry._functions["design.backtest"](
+            c.data,
+            name,
+            1 if nested else min(c.post, c.pre - minimum),
+            step=c.pre if nested else 1,
+            n_treated=c.treated,
+            min_pre=minimum,
+            max_runs=1 if nested else runs,
+            params=_options(name, c),
+            effects=(0,) if nested else (0, 0.05),
+        )
+    except (ProdliftError, np.linalg.LinAlgError):
+        return None, None, 0
+    return result.size, result.mde, int((result.runs.effect == 0).sum())
+
+
+def _recommend(table: pd.DataFrame) -> str | None:
+    ok = table[(table.status == "eligible") & ~(table["size"] > 0.10)]
+    return str(ok.method.iloc[0]) if len(ok) else None
+
+
+def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanReport, _Context]:
+    """Evaluate the decision table without fitting on post-launch outcomes."""
+    c = _context(data, budget)
+    rows = []
+    for spec in registry.methods().query("kind == 'estimator'").id.map(registry.lookup):
+        key, rank = _exclude(spec, c, assignment)
+        status = "excluded" if key else "eligible"
+        size = mde = None
+        runs = 0
+        if not key:
+            size, mde, runs = _screen(spec.id, c)
+            if size is not None and size > 0.10:
+                status, key = "possible", "size"
+            elif size is None:
+                key = "unavailable"
+            else:
+                key = "screen"
+        rows.append(
+            {
+                "method": spec.id,
+                "status": status,
+                "reason": tr("study." + key, lang),
+                "tier": spec.tier,
+                "size": size,
+                "mde": mde,
+                "runs": runs,
+                "rank": rank,
+                "reason_key": key,
+            }
+        )
+    t = (
+        pd.DataFrame(rows)
+        .sort_values(["rank", "method"])
+        .drop(columns="rank")
+        .reset_index(drop=True)
+    )
+    recommended = _recommend(t)
+    missing = () if recommended else tuple(dict.fromkeys(t.reason))
+    if budget and not recommended:
+        missing = (tr("study.budget", lang), *missing)
+    return PlanReport(t, recommended, tuple(c.checks), missing, c.start, c.source), c

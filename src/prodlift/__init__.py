@@ -7,6 +7,10 @@ from typing import Any
 __version__ = "0.1.0.dev0"
 
 _EXPORTS: dict[str, str] = {
+    "Study": "study",
+    "StudyResult": "study",
+    "Protocol": "study",
+    "PlanReport": "study",
     "Decision": "decide",
     "Money": "decide",
     "Normal": "decide",
