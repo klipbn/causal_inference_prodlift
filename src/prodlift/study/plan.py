@@ -17,6 +17,7 @@ from ..core.contracts import Panel, Series, Trial
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
 from ..stats import logit
+from ._trial import trial_exclusion
 
 
 @dataclass(frozen=True)
@@ -276,6 +277,8 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
     design = "single_event" if "alone" in c.flags and assignment == "staged" else assignment
     if design not in spec.designs:
         return "design", rank
+    if isinstance(c.data, Trial) and (reason := trial_exclusion(c.data, spec.id)):
+        return reason, rank
     options = _options(spec.id, c)
     if (
         "limited" in c.flags
@@ -291,7 +294,7 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
 
 
 def _options(name: str, c: _Context) -> dict[str, Any]:
-    if name == "experiment.budget_split" and isinstance(c.data, Trial) and len(c.data.metrics) == 1:
+    if name.startswith("experiment.") and isinstance(c.data, Trial) and len(c.data.metrics) == 1:
         return {"metric": c.data.metrics[0].name}
     if name == "synth.sc" and "limited" in c.flags:
         return {"inference": "conformal"}

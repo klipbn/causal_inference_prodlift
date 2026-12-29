@@ -1,4 +1,12 @@
 {
+  "method.experiment.mean": "Разность средних (Уэлч)",
+  "method.experiment.ratio": "Разность отношений сумм",
+  "method.experiment.quantile": "Разность квантилей",
+  "experiment.metric": "Укажите метрику типа {kind} из Trial вместо {name}.",
+  "experiment.control": "Контрольной группы нет в данных. Проверьте Trial.control.",
+  "experiment.variant": "Укажите в variant одну из тестовых групп.",
+  "experiment.draws": "Задайте целое число повторов бутстрэпа от двух.",
+  "experiment.small": "Нужны хотя бы две независимые единицы в каждой группе.",
   "study.first": "Для сравнения взяты базовый период и только первый период после запуска.",
   "study.budget_unavailable": "В этой версии нет оценивателя experiment.budget_split. Рекомендация касается только дизайна эксперимента.",
   "study.budget": "При общем бюджете нужны раздельное выделение средств и experiment.budget_split.",

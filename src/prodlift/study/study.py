@@ -162,7 +162,11 @@ class Study:
     ) -> PlanReport:
         table = plan.table
         index = table.index[table.method == name][0]
-        if table.at[index, "status"] == "excluded" or params == _options(name, self._context):
+        if table.at[index, "status"] == "excluded" and not (
+            name.startswith("experiment.") and table.at[index, "reason_key"] == "params"
+        ):
+            return plan
+        if params == _options(name, self._context):
             return plan
         history = self._declared_history if declared else None
         if history is None:

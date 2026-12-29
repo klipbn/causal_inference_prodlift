@@ -43,3 +43,9 @@ def test_fieller_welch_float64(dataset: Callable[[str], pd.DataFrame]) -> None:
     result = relative(treated - control, control, [[va + vb, -vb], [-vb, vb]], level=0.95, df=df)
     assert result is not None
     assert result[1:] == pytest.approx(expected, rel=1e-12, abs=0)
+    from prodlift import Mean, Trial, experiment
+
+    trial = Trial(frame, "treat", 0, (Mean("income", "re78"),))
+    public = experiment.mean(trial, metric="income")
+    assert public.relative is not None
+    assert public.relative[1:] == pytest.approx(expected, rel=1e-12, abs=0)

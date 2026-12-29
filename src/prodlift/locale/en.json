@@ -1,4 +1,12 @@
 {
+  "method.experiment.mean": "Difference in means (Welch)",
+  "method.experiment.ratio": "Difference in ratios of sums",
+  "method.experiment.quantile": "Difference in quantiles",
+  "experiment.metric": "Choose a {kind} metric defined in Trial instead of {name}.",
+  "experiment.control": "Control group missing. Check Trial.control.",
+  "experiment.variant": "Specify one observed non-control variant.",
+  "experiment.draws": "Use at least two bootstrap draws.",
+  "experiment.small": "Collect at least two independent units in each arm.",
   "study.first": "The comparison uses the baseline and only the first follow-up period.",
   "study.budget_unavailable": "The experiment.budget_split estimator is unavailable in this version. The recommendation applies only to the experiment design.",
   "study.budget": "Shared spending requires experiment.budget_split and independently allocated budgets.",
