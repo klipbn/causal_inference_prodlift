@@ -86,14 +86,30 @@ class Study:
         self.journal.append(
             "create", data, params={"assignment": assignment, "shared_budget": shared_budget}
         )
-        self.protocol: Protocol | None = None
-        self.result: StudyResult | None = None
+        self._protocol: Protocol | None = None
+        self._result: StudyResult | None = None
         self.refutations: RefutationReport | None = None
         self._result_key: tuple[Any, ...] | None = None
         self._key: tuple[Any, ...] | None = None
         self._declared_history: dict[str, Any] | None = None
         self._plan: PlanReport
         self._context: _Context
+
+    @property
+    def protocol(self) -> Protocol | None:
+        """Return a snapshot of the declaration used for historical screening."""
+        return deepcopy(self._protocol)
+
+    @property
+    def result(self) -> StudyResult | None:
+        """Expose the last result with an independent protocol snapshot."""
+        if self._result is None:
+            return None
+        return replace(self._result, protocol=deepcopy(self._result.protocol))
+
+    @result.setter
+    def result(self, value: StudyResult | None) -> None:
+        self._result = replace(value, protocol=deepcopy(value.protocol)) if value else None
 
     def plan(self) -> PlanReport:
         """Screen estimators, reusing history only for identical inputs."""
@@ -144,7 +160,7 @@ class Study:
             },
         )
         self._declared_history = None
-        self.protocol = protocol
+        self._protocol = protocol
         return deepcopy(protocol)
 
     def _procedure_plan(
@@ -188,12 +204,12 @@ class Study:
         if exploring:
             checks.append(Check("study.exploratory", "warn"))
         current = self.data.fingerprint()
-        if self.protocol and self.protocol.fingerprint != current:
+        if self._protocol and self._protocol.fingerprint != current:
             checks.append(
                 Check(
                     "journal.changed",
                     "warn",
-                    params={"recorded": self.protocol.fingerprint, "current": current},
+                    params={"recorded": self._protocol.fingerprint, "current": current},
                 )
             )
         # Registry metadata normalizes explicit and implicit defaults alike.
@@ -216,11 +232,11 @@ class Study:
         name = d.method if d else self.primary or plan.recommended
         self.refutations = None
         if not name or (not d and not self.primary and not plan.executable):
-            self.result = StudyResult(
+            self._result = StudyResult(
                 None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
             )
             self.journal.append("run", self.data)
-            return self.result
+            return self._result
         options = d.params if d else _options(name, self._context)
         if d:
             plan = self._procedure_plan(plan, name, options, declared=True)
@@ -243,10 +259,10 @@ class Study:
                 name,
                 {**options, "status": "no_claim", "reason": "study.unidentified"},
             )
-            self.result = StudyResult(
+            self._result = StudyResult(
                 None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
             )
-            return self.result
+            return self._result
         if not d or not d.before_run:
             effect = effect.with_checks(Check("study.exploratory", "warn"))
         alternatives = EffectTable(
@@ -255,17 +271,17 @@ class Study:
         )
         money, verdict = self._decision(effect)
         self._result_key = self._key
-        self.result = StudyResult(
+        self._result = StudyResult(
             effect,
             alternatives,
             money,
             verdict,
-            deepcopy(d),
+            self._protocol,
             not d or not d.before_run,
             plan,
             _neighbours(self.data, effect, options),
         )
-        return self.result
+        return replace(self._result, protocol=d)
 
     def explore(self, method: str, **params: Any) -> Effect:
         """Record another specification without replacing the primary result."""
@@ -278,27 +294,27 @@ class Study:
     def refute(self, tests: Iterable[str] | None = None) -> RefutationReport:
         """Replay diagnostics on the last primary result."""
         if (
-            not self.result
-            or self.result.effect is None
+            not self._result
+            or self._result.effect is None
             or self._key is None
             or self._key != self._result_key
             or self._key[1] != id(self.data)
             or self._key[0] != self.data.fingerprint()
         ):
             raise DataProblem(tr("study.run", self.lang))
-        effect = self.result.effect
+        effect = self._result.effect
         names = None if tests is None else tuple(tests)
         report: RefutationReport = registry._functions["refute.run"](
             effect, _input(effect.method, self._context, self.data), names
         )
         self.journal.append("refute", self.data, effect.method, {"tests": names})
         checked = effect.with_checks(*report.checks)
-        verdict = self.result.verdict
-        if self.decision and self.result.money:
+        verdict = self._result.verdict
+        if self.decision and self._result.money:
             verdict = registry._functions["decide.verdict"](
-                checked, self.result.money, self.decision
+                checked, self._result.money, self.decision
             )
-        self.result = replace(self.result, effect=checked, verdict=verdict)
+        self._result = replace(self._result, effect=checked, verdict=verdict)
         self.refutations = report
         return report
 
@@ -317,9 +333,9 @@ class Study:
         """
         from ..report import render
 
-        if self.result is None:
+        if self._result is None:
             raise DataProblem(tr("study.run", lang or self.lang))
-        text = render(self, self.result, format, language(lang or self.lang))
+        text = render(self, self._result, format, language(lang or self.lang))
         if path is not None:
             Path(path).write_text(text, encoding="utf-8")
         return text

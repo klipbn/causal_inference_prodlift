@@ -159,3 +159,43 @@ def test_declared_history_without_resolvable_test() -> None:
     assert row.runs == 10 and pd.isna(row["size"]) and pd.isna(row.mde)
     assert row.reason_key == "unavailable" and result.plan.recommended != "synth.sdid"
     assert any(c.id == "study.unavailable" for c in result.effect.checks)
+
+
+def test_protocol_snapshot_and_redeclaration() -> None:
+    p = lift.sim.panel(24, 16, start=12, treated=1, staggered=False, seed=2).data
+    s = lift.Study(p, question="?", assignment="single_event", lang="en")
+    name = "synth.sdid"
+    weighted = {"unit_weights": True, "time_weights": True}
+    plain = {"unit_weights": False, "time_weights": False}
+    declared = s.declare(name, **weighted)
+    first = s.run()
+    declared.params.update(plain)
+    first.protocol.params.update(plain)
+    s.protocol.params.update(plain)
+    assert s.protocol.params == weighted
+    assert s.result.protocol.params == weighted
+    again = s.run()
+    assert again.protocol.before_run and not again.exploratory
+    assert again.effect.absolute.value == first.effect.absolute.value
+    row = again.plan.table.set_index("method").loc[name]
+    assert row["size"] == 0 and row.status == "eligible"
+    assert not any(c.id == "study.size" for c in again.effect.checks)
+
+    assert not s.declare(name, **plain).before_run
+    changed = s.run()
+    assert changed.exploratory and not changed.protocol.before_run
+    row = changed.plan.table.set_index("method").loc[name]
+    assert row["size"] == 0.2 and row.status == "possible"
+    assert any(c.id == "study.size" for c in changed.effect.checks)
+    assert "Historical false positive rate (10 runs) · 0.2" in s.report()
+
+
+def test_nested_declaration_snapshot() -> None:
+    p = lift.sim.panel(16, 7, start=4, treated=4, staggered=False).data
+    s = lift.Study(p, question="?", assignment="staged")
+    options = {"groups": [1, 2]}
+    declared = s.declare("did.att_gt", options=options)
+    options["groups"].append(3)
+    declared.params["options"]["groups"].append(4)
+    s.protocol.params["options"]["groups"].append(5)
+    assert s.protocol.params["options"]["groups"] == [1, 2]
