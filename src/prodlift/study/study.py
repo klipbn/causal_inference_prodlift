@@ -259,3 +259,25 @@ class Study:
         self.result = replace(self.result, effect=checked, verdict=verdict)
         self.refutations = report
         return report
+
+    def report(
+        self, path: str | Path | None = None, *, format: str = "md", lang: str | None = None
+    ) -> str:
+        """Render the last run, optionally saving UTF-8 text.
+
+        Examples
+        --------
+        >>> from prodlift import sim
+        >>> s = Study(sim.panel(12, 5, start=3).data, question="Change?", assignment="staged")
+        >>> result = s.run()
+        >>> s.report(format="html").startswith("<!doctype html>")
+        True
+        """
+        from ..report import render
+
+        if self.result is None:
+            raise DataProblem(tr("study.run", lang or self.lang))
+        text = render(self, self.result, format, language(lang or self.lang))
+        if path is not None:
+            Path(path).write_text(text, encoding="utf-8")
+        return text

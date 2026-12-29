@@ -1,0 +1,137 @@
+"""Localized reports of completed studies."""
+
+import json
+import math
+from dataclasses import replace
+from typing import Any
+
+from .. import __version__
+from ..core.effect import Effect, Interval, _number
+from ..core.errors import DataProblem
+from ..core.i18n import messages, tr
+from ..study import Study, StudyResult
+
+
+def _interval(x: Interval | None, lang: str, se: float | None = None) -> str:
+    if x is None:
+        return "—"
+    width = se or (x.high - x.low) / 2
+    digits = 1 - math.floor(math.log10(width)) if width > 0 and math.isfinite(width) else None
+    value, lo, hi = (_number(v, digits, lang) for v in x)
+    return f"{value} [{lo} – {hi}]"
+
+
+def _evidence(r: StudyResult, lang: str, original: str) -> list[str]:
+    e = r.effect
+    if not e:
+        keys = {v: k for k, v in messages(original).items() if k.startswith("study.")}
+        reasons = [tr(keys.get(reason, reason), lang) for reason in r.plan.missing]
+        reasons.extend(check.text(lang) for check in r.plan.checks)
+        return list(dict.fromkeys(reasons))
+    label = "unproven" if e.claim == "association" else e.claim
+    lines = [tr("report." + label, lang), *[tr(a, lang) for a in e.assumptions]]
+    for check in e.checks:
+        if e.claim == "association" and "report." + check.id in messages(lang):
+            check = replace(check, id="report." + check.id)
+        lines.append(f"{tr('report.' + check.status, lang)} · {check.text(lang)}")
+    for row in r.plan.table.itertuples():
+        if row.method == e.method:
+            size = (
+                _number(row.size, None, lang)
+                if row.size is not None and math.isfinite(row.size)
+                else "—"
+            )
+            lines.append(f"{tr('report.history', lang, n=row.runs)} · {size}")
+            if not any(c.id == "study." + row.reason_key for c in e.checks):
+                lines.append(tr("study." + row.reason_key, lang))
+    for alt in r.robustness:
+        lines.append(f"{alt.method} · {alt.claim.value} · {_interval(alt.absolute, lang, alt.se)}")
+    return list(dict.fromkeys(lines))
+
+
+def _scale(e: Effect, lang: str) -> list[str]:
+    def number(v: float | None) -> str:
+        return "—" if v is None else _number(v, None, lang)
+
+    return [
+        f"{e.outcome} · {e.estimand}",
+        *[
+            f"{tr('report.' + key, lang)} · {value}"
+            for key, value in (
+                ("observed", number(e.observed)),
+                ("counter", number(e.counterfactual)),
+                ("absolute", _interval(e.absolute, lang, e.se)),
+                ("relative", _interval(e.relative, lang)),
+                ("total", _interval(e.total, lang)),
+            )
+        ],
+    ]
+
+
+def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
+    def t(k: str) -> str:
+        return tr("report." + k, lang)
+
+    e, v, m = r.effect, r.verdict, r.money
+    code = v.code if v else None
+    title = t(code) if code else ""
+    sections: dict[str, list[str]] = {}
+    if e:
+        claim = t("association") if e.claim == "association" else tr("claim." + e.claim, lang)
+        title = " · ".join(
+            filter(
+                None,
+                [
+                    title,
+                    claim + " " + _interval(e.absolute, lang, e.se),
+                    f"{e.level:.1%}".replace(".0%", "%"),
+                ],
+            )
+        )
+        sections[t("scale")] = [s.question, *_scale(e, lang)]
+    if m and s.decision:
+        spread = (m.p90 - m.p10) / 2
+        places = (
+            1 - math.floor(math.log10(spread)) if spread > 0 and math.isfinite(spread) else None
+        )
+        sections[t("money")] = [
+            f"P{q} · {_number(getattr(m, 'p' + q), places, lang)} {s.decision.currency}"
+            for q in ("10", "50", "90")
+        ]
+        if code == "no_claim":
+            sections[t("money")].insert(0, t("scenario"))
+        sections[t("money")].append(t("break") + " · " + _number(m.breakeven_effect, None, lang))
+    sections[t("trust")] = _evidence(r, lang, s.lang)
+    sections[t("near")] = [t("unchecked")]
+    step = v.summary(lang) if v else t("review")
+    sections[t("next")] = [t("repair") if code == "no_claim" else step]
+    meta = e.meta if e else {}
+    params = dict(meta.get("params", {}))
+    if "seed" in meta:
+        params["seed"] = meta["seed"]
+    fingerprint = next(x["fingerprint"] for x in reversed(s.journal.events) if x["event"] == "run")
+    sections[t("method")] = [
+        e.method if e else "—",
+        t("params") + " · " + json.dumps(params, ensure_ascii=False, default=str),
+        f"{t('spec')} · {s.journal.specifications}",
+        t("declared") + " · " + t("no" if r.exploratory else "yes"),
+        t("version") + " · " + meta.get("version", __version__),
+        t("hash") + " · " + fingerprint,
+    ]
+    return {"summary": title + ".", "verdict": code, "lang": lang, "sections": sections}
+
+
+def render(s: Study, r: StudyResult, format: str, lang: str) -> str:
+    """Format the last run without performing another fit."""
+    doc = _document(s, r, lang)
+    if format == "json":
+        return json.dumps(doc, ensure_ascii=False, indent=2)
+    if format == "html":
+        from .html import page
+
+        return page(doc, r)
+    if format == "md":
+        from .markdown import markdown
+
+        return markdown(doc, r)
+    raise DataProblem(tr("report.format", lang))
