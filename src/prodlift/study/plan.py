@@ -43,9 +43,13 @@ _EXCLUDE = (
     ("none", "*", "none", ""),
     ("reversal", "*", "reversal", "did.switchers"),
     ("alone", "*", "alone", "series.*"),
+    ("window_single", "did.two_by_two", "single", ""),
     ("single", "did.*", "single", ""),
     ("few", "did.*", "did_donors", ""),
+    ("clusters", "did.*", "clusters", ""),
     ("pairs", "did.*", "pairs", ""),
+    ("flat", "did.*", "flat", ""),
+    ("flat", "series.*", "flat", ""),
     ("overlap", "did.att_gt", "overlap", ""),
     ("overlap", "did.two_by_two", "overlap", ""),
     ("short", "synth.*", "short", ""),
@@ -125,9 +129,14 @@ def _panel_context(data: Panel, c: _Context) -> None:
         return
     if (np.maximum.accumulate(exposed, axis=1) & (a.D == 0)).any():
         c.flags.add("reversal")
+    # Check degeneracy only, without comparing outcomes between arms.
+    end = 2 if c.pre == 1 and donors else len(a.periods)
+    if np.all(a.Y[:, :end] == a.Y.flat[0]):
+        c.flags.add("flat")
+        c.checks.append(Check("study.flat", "warn"))
     if donors:
         if k >= 2 and donors >= 2 and c.pre:
-            _did_support(a, c)
+            _did_support(a, c, end)
         history = a.Y[:, : c.pre]
         if c.pre >= 2 and np.all(history == history.flat[0]):
             c.flags.add("constant")
@@ -162,21 +171,22 @@ def _panel_context(data: Panel, c: _Context) -> None:
         c.data = Series(frame, data.time, data.outcome, post.iloc[0])
 
 
-def _did_support(a: PanelArrays, c: _Context) -> None:
-    # With a single baseline, only the first follow-up enters two_by_two.
-    end = 2 if c.pre == 1 else len(a.periods)
-    if (
-        not np.isfinite(a.Y[:, :end]).all()
-        or not np.isfinite(a.D[:, :end]).all()
-        or len(pd.unique(a.clusters)) < 2
-    ):
+def _did_support(a: PanelArrays, c: _Context, end: int) -> None:
+    if not np.isfinite(a.Y[:, :end]).all() or not np.isfinite(a.D[:, :end]).all():
         c.flags.add("pairs")
+        return
+    exposed = a.D[:, :end] == 1
+    treated_units = exposed.any(axis=1)
+    if c.pre == 1 and treated_units.sum() < 2:
+        c.flags.add("window_single")
+        return
+    if any(len(pd.unique(a.clusters[arm])) < 2 for arm in (treated_units, ~treated_units)):
+        c.flags.add("clusters")
         return
     if not a.covariates.shape[2] or "reversal" in c.flags:
         return
     # Mirror the default not-yet-treated risk sets and varying bases.
     # Only assignment, baseline covariates and exposure weights enter the fit.
-    exposed = a.D[:, :end] == 1
     onset = np.where(exposed.any(axis=1), exposed.argmax(axis=1), end)
     for start in np.unique(onset[onset < end]):
         treated = onset == start

@@ -283,3 +283,40 @@ def test_no_overlap(pre: int, method: str) -> None:
         assert s.run().effect.method == plan.recommended
     else:
         assert s.run().verdict.code == "no_claim"
+
+
+def test_first_followup_single_exposed() -> None:
+    p = lift.sim.panel(4, 5, start=1, treated=2, staggered=False, seed=2).data
+    unit = p.data.loc[p.data.g == 1, p.unit].iloc[0]
+    p.data.loc[p.data[p.unit] == unit, "g"] = 3
+    s = lift.Study(p, question="Change?", assignment="staged")
+    plan = s.plan()
+    assert plan.table.set_index("method").loc["did.two_by_two", "reason_key"] == "single"
+    assert plan.recommended is None and s.run().verdict.code == "no_claim"
+
+
+@pytest.mark.parametrize("pre", [1, 2, 5])
+def test_constant_panel(pre: int) -> None:
+    p = lift.sim.panel(4, pre + 3, start=pre, treated=2, staggered=False, seed=2).data
+    p.data[p.outcome] = 7.0
+    s = lift.Study(p, question="Change?", assignment="staged")
+    plan = s.plan()
+    assert any(c.id == "study.flat" and c.status == "warn" for c in plan.checks)
+    assert plan.recommended is None and s.run().verdict.code == "no_claim"
+
+
+@pytest.mark.parametrize("pre", [1, 2])
+@pytest.mark.parametrize("treated", [True, False])
+def test_single_cluster_in_arm(pre: int, treated: bool) -> None:
+    p = lift.sim.panel(4, pre + 3, start=pre, treated=2, staggered=False, seed=2).data
+    p.data["group"] = p.data[p.unit].mask((p.data.g == pre) == treated, -1)
+    s = lift.Study(replace(p, cluster="group"), question="Change?", assignment="staged")
+    assert s.plan().recommended is None and s.run().verdict.code == "no_claim"
+
+
+def test_later_variation_cannot_rescue_flat_pair() -> None:
+    p = lift.sim.panel(4, 5, start=1, treated=2, staggered=False, seed=2).data
+    p.data.loc[p.data[p.time] <= 1, p.outcome] = 7.0
+    s = lift.Study(p, question="Change?", assignment="staged")
+    assert s.plan().table.set_index("method").loc["did.two_by_two", "reason_key"] == "flat"
+    assert s.run().verdict.code == "no_claim"

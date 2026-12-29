@@ -13,6 +13,8 @@
   "study.incomplete": "Supply observations for every unit and period.",
   "study.weights": "SDID requires equal observation weights.",
   "study.did_donors": "Provide at least two untreated donors for DiD.",
+  "study.flat": "The outcome is constant in the analysis window. Supply observations with variation to assess uncertainty.",
+  "study.clusters": "DiD requires at least two independent clusters in each arm. Add exposed or control clusters.",
   "study.pairs": "DiD needs complete baseline and follow-up pairs and at least two independent clusters.",
   "study.overlap": "Assignment probabilities reach zero or one. Check covariate overlap.",
   "study.unidentified": "The available data do not identify this contrast.",
