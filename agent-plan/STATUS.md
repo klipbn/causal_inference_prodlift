@@ -79,3 +79,11 @@
 ✅ T4.5 — Низкий ранг. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_low_rank.py tests/golden/test_low_rank.py tests/properties/test_low_rank.py — 13 passed, make check.
 ✅ T4.6 — Прямой отбор доноров. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_forward.py tests/golden/test_forward_ols.py tests/properties/test_forward.py — 3 passed, make check.
 ✅ T4.8 — Покрытие и тексты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_synth.py tests/properties/test_synth_reporting.py tests/test_budgets.py — 22 passed, make check.
+
+## Итог фазы 4
+
+- Синтетический контроль и временные ряды — 14 методов. Четыре certified, девять validated и экспериментальный TROP.
+- Чистый клон c562d99. make check (467, 43 с), golden (65), coverage-quick (69), build, public и повторная независимая приёмка прошли.
+- uv run python tools/compare_prop99.py — DiD −27,349, SC −19,514, SDID −15,605, MC −19,991. Плацебо SC 3/39, перебор за 0,0042 с.
+- Исправлены ложные отклонения на константах и одинаковой сезонности. Повторная подгонка семи методов и параметр confidence описаны в DECISIONS.md.
+- [CI фазы 3](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52391843403) прошёл после исправления размерности индексов NumPy 2.0.0 для ETWFE.

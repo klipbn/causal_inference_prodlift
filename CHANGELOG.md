@@ -8,3 +8,5 @@
 - Added weighted regression, instrumental variables, fixed effects, logistic regression, simplex optimization, resampling, sequential inference and state-space forecasting.
 - Known limitation (T2.1) — extremely different scales of absorbed effects and within-group variation can affect numerical rank. Regression diagnostics flag the risk.
 - Estimate staggered changes with 11 difference-in-differences estimators. Inspect cohort composition, pre-trend power, comparison weights and Honest DiD sensitivity intervals.
+- Added synthetic controls, synthetic difference-in-differences, low-rank panels, interrupted time series and forecast checks. Reports include the inference method and the smallest attainable p-value.
+- Refit donor selection for placebo tests. Flag limited donor pools and treating an uncontrolled time series as a forecast.
