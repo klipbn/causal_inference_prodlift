@@ -215,7 +215,13 @@ def _series_context(s: Series, c: _Context) -> None:
 
 
 def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[str | None, int]:
-    key, rank = _rule(spec.id, c.flags)
+    if spec.id == "switchback.effect":
+        if "reversal" not in c.flags:
+            return "design", 100
+        # Neither an untreated donor nor a shared baseline is required.
+        key, rank = _rule(spec.id, c.flags - {"reversal", "alone", "baseline"})
+    else:
+        key, rank = _rule(spec.id, c.flags)
     if spec.id == "geo.lift" and not key:
         # The default geo lift delegates to SDID with the same donor requirements.
         key, _ = _rule("synth.sdid", c.flags)
@@ -272,7 +278,11 @@ def _input(name: str, c: _Context, original: Table) -> Table:
 def _screen(
     name: str, c: _Context, params: Mapping[str, Any]
 ) -> tuple[float | None, float | None, int]:
-    if name == "did.staggered_random" or not isinstance(c.data, Panel) or c.pre < 3:
+    if (
+        name in {"did.staggered_random", "switchback.effect"}
+        or not isinstance(c.data, Panel)
+        or c.pre < 3
+    ):
         return None, None, 0
     registry.lookup("design.backtest")
     synthetic = name.startswith("synth.")

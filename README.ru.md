@@ -96,6 +96,7 @@ study.report("report.html", format="html")
 | `sim.threshold` | CrossSection | experimental |
 | `sim.trial` | Trial | experimental |
 | `switchback.design` | Panel | validated |
+| `switchback.effect` | Panel | validated |
 | `synth.augmented` | Panel | validated |
 | `synth.factor` | Panel | validated |
 | `synth.forward` | Panel | validated |

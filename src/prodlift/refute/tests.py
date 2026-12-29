@@ -17,7 +17,14 @@ from ..core.registry import method, rerun
 Data = Panel | Series | CrossSection | Trial
 _SIGN = ("placebo_units", "leave_one_out", "window")
 _TIME = ("placebo_time", "window", "inject")
-_ALL = (*_TIME, "placebo_units", "leave_one_out", "placebo_outcome", "noise_covariate")
+_ALL = (
+    "switchback.carryover",
+    *_TIME,
+    "placebo_units",
+    "leave_one_out",
+    "placebo_outcome",
+    "noise_covariate",
+)
 
 
 @dataclass(frozen=True)
@@ -235,6 +242,15 @@ def _interval(name: str, e: Effect, p: Data, outcome: str | None, count: int) ->
 
 
 def _check(name: str, e: Effect, p: Data, outcome: str | None, count: int) -> Check:
+    if name == "switchback.carryover":
+        if e.method != "switchback.effect" or not isinstance(p, Panel):
+            raise _Skip("unsupported")
+        longer = rerun(e, p, carryover=e.meta["params"]["carryover"] + 2)
+        delta = longer.absolute.value - e.absolute.value
+        # Require disjoint intervals before a critical downgrade.
+        left, right = (e.absolute, longer.absolute) if delta >= 0 else (longer.absolute, e.absolute)
+        limit = (left.high - left.value) + (right.value - right.low)
+        return Check(name, "fail" if abs(delta) > limit else "warn", True, delta, limit)
     if name in _SIGN and e.absolute.low <= 0 <= e.absolute.high:
         raise _Skip("null")
     if name == "placebo_units":
@@ -265,6 +281,8 @@ def _check(name: str, e: Effect, p: Data, outcome: str | None, count: int) -> Ch
 
 def _defaults(e: Effect) -> tuple[str, ...]:
     family = e.method.partition(".")[0]
+    if family == "switchback":
+        return ("switchback.carryover",)
     if family == "synth":
         return (*_TIME, "leave_one_out", "placebo_units", "placebo_outcome")
     if family == "did":

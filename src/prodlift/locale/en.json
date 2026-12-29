@@ -1,4 +1,7 @@
 {
+  "method.switchback.effect": "Switchback effect",
+  "switchback.input": "Check block boundaries, assignment, washout, confidence level and complete cluster data.",
+  "switchback.carryover": "Change after two extra washout periods: {statistic}.",
   "method.switchback.design": "Switchback schedule and detectable effect",
   "switchback.grid": "Use positive integer cluster and period counts, nonnegative integer carryover and enough periods for two blocks plus boundary washout.",
   "switchback.history": "Use a complete baseline Panel with matching clusters, constant positive weights and at least three periods.",
