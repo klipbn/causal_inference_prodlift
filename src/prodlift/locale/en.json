@@ -151,5 +151,10 @@
   "method.synth.forward": "Forward donor selection",
   "forward.parallel": "Untreated outcomes move in parallel with the selected unaffected donors.",
   "forward.exchangeable": "Treatment assignment is exchangeable across units.",
-  "forward.periods": "Supply at least two pre-launch periods and one full post-launch period."
+  "forward.periods": "Supply at least two pre-launch periods and one full post-launch period.",
+  "journal.invalid": "Journal or checkpoint is inconsistent. Restore the matching pair.",
+  "journal.config": "Use a known event and JSON method settings without data rows.",
+  "journal.write": "Cannot save journal. Check directory permissions and the checkpoint.",
+  "journal.changed": "Latest data fingerprint {recorded} differs from current {current}. Check the input.",
+  "journal.valid": "Journal chain, checkpoint and latest data fingerprint agree."
 }
