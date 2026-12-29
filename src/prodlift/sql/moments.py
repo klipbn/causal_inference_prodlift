@@ -37,12 +37,15 @@ def moments(
         raise DataProblem(tr("sql.columns"))
     inner = d.sums(source, [*keys, unit], values, where)
     group = ", ".join(map(d.ident, keys))
+    # Qualify inputs so ClickHouse cannot substitute output aliases inside aggregates.
+    prefix = "units." if dialect == "clickhouse" else ""
+    columns = {x: prefix + d.ident(x) for x in values}
     fields = {"n": "COUNT(*)"}
     pairs = [(x, y) for i, x in enumerate(values) for y in values[i:]]
     unique([*keys, "n", *[f"mean_{x}" for x in values], *[f"cov_{x}_{y}" for x, y in pairs]])
     for x in values:
-        fields[f"mean_{x}"] = f"AVG({d.ident(x)})"
+        fields[f"mean_{x}"] = f"AVG({columns[x]})"
     for x, y in pairs:
-        fields[f"cov_{x}_{y}"] = f"{d.covariance}({d.ident(x)}, {d.ident(y)})"
+        fields[f"cov_{x}_{y}"] = f"{d.covariance}({columns[x]}, {columns[y]})"
     output = ", ".join(f"{expr} AS {d.ident(alias)}" for alias, expr in fields.items())
     return f"SELECT {group}, {output}\nFROM (\n{inner}\n) AS units\nGROUP BY {group}"

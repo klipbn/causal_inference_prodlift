@@ -131,3 +131,24 @@ def test_clickhouse_metric_filter(kind: str) -> None:
         field = "mean_y"
     result = chdb.query(source + query, "DataFrame")
     assert result[field].tolist() == [5.0]
+
+
+@pytest.mark.sql
+@pytest.mark.parametrize("metrics", ["n", ["y", "mean_y"], ["y", "cov_y_y"]])
+def test_clickhouse_metric_matches_output_alias(metrics: str | list[str]) -> None:
+    import chdb
+
+    source = (
+        "WITH events AS (SELECT arrayJoin([1, 2]) AS u, 0 AS v, "
+        "2 * u + 1 AS n, u AS y, 2 * u AS mean_y, 2 * u AS cov_y_y) "
+    )
+    query = sql.moments("events", unit="u", variant="v", metrics=metrics)
+    table = chdb.query(source + query, "DataFrame")
+    stats = lift.Aggregates.from_table(table, "v", metrics).stats(0)
+    assert stats.n == 2
+    if metrics == "n":
+        np.testing.assert_array_equal(stats.means, [4])
+        np.testing.assert_array_equal(stats.cov, [[1]])
+    else:
+        np.testing.assert_array_equal(stats.means, [1.5, 3])
+        np.testing.assert_array_equal(stats.cov, [[0.25, 0.5], [0.5, 1]])
