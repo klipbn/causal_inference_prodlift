@@ -24,3 +24,55 @@ def test_hand_contrasts():
         e = fn(t, metric="m", **kwargs)
         assert e.absolute.value == pytest.approx(value, abs=1e-9)
         assert lift.rerun(e, t).to_json() == e.to_json()
+
+
+# Generated clusters and contacts on NSW check arithmetic only.
+@pytest.mark.parametrize("width", [5, 6])
+def test_cluster_nsw(dataset, golden, width):
+    from statsmodels.api import OLS, add_constant
+
+    df = dataset("nsw_mixtape").astype({"re78": "float64", "treat": "int64"})
+    df["group"] = 2 * (df.groupby("treat").cumcount() // width) + df.treat
+    sizes = df.groupby("group").size()
+    assert sizes.min() > 1 and (sizes.nunique() > 1) == (width == 6)
+    trial = lift.Trial(df, "treat", 0, (lift.Mean("m", "re78"),), cluster="group")
+    effect = lift.experiment.cluster(trial, metric="m")
+    fit = OLS(df.re78, add_constant(df.treat)).fit(
+        cov_type="cluster", cov_kwds={"groups": df.group, "use_correction": True}
+    )
+    means = df.groupby("treat").re78.mean()
+    diff = means[1] - means[0]
+    assert diff == pytest.approx(golden("experiments.mean.effect_size"), rel=1e-6, abs=0)
+    assert abs(effect.absolute.value - diff) < 1e-9
+    assert abs(effect.absolute.value - fit.params["treat"]) < 1e-9
+    assert abs(effect.se - fit.bse["treat"]) < 1e-9
+    print(width, len(sizes), diff, effect.se)
+
+
+@pytest.mark.parametrize("full", [True, False])
+def test_cace_nsw(dataset, golden, full):
+    from linearmodels.iv import IV2SLS
+
+    df = dataset("nsw_mixtape").astype({"re78": "float64", "treat": "int64"})
+    rank = df.groupby("treat").cumcount()
+    df["contact"] = df.treat if full else (rank % 5 <= 2 * df.treat).astype(int)
+    trial = lift.Trial(df, "treat", 0, (lift.Mean("m", "re78"),), exposed="contact")
+    effect = lift.experiment.cace(trial, metric="m")
+    itt = golden("experiments.mean.effect_size")
+    rates = df.groupby("treat").contact.mean()
+    assert tuple(rates) == ((0, 1) if full else (0.2, 0.6))
+    first = rates[1] - rates[0]
+    assert effect.meta["itt"] == pytest.approx(itt, rel=1e-6, abs=0)
+    assert abs(effect.meta["first_stage"] - first) < 1e-12
+    beta = itt / first
+    assert abs(effect.absolute.value - beta) < 1e-9
+    if not full:
+        fit = IV2SLS.from_formula("re78 ~ 1 + [contact ~ treat]", df).fit()
+        assert abs(effect.absolute.value - fit.params["contact"]) < 1e-9
+    variance = sum(
+        (arm.re78.var() + beta**2 * arm.contact.var() - 2 * beta * arm.re78.cov(arm.contact))
+        / len(arm)
+        for _, arm in df.groupby("treat")
+    )
+    assert abs(effect.se - variance**0.5 / first) < 1e-9
+    print(full, itt, first, beta, effect.se)

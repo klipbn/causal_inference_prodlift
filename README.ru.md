@@ -64,8 +64,8 @@ study.report("report.html", format="html")
 | `did.triple` | Panel | validated |
 | `did.twfe` | Panel | certified |
 | `did.two_by_two` | Panel | certified |
-| `experiment.cace` | Trial | validated |
-| `experiment.cluster` | Trial | validated |
+| `experiment.cace` | Trial | certified |
+| `experiment.cluster` | Trial | certified |
 | `experiment.cupac` | Trial | validated |
 | `experiment.cuped` | Trial | certified |
 | `experiment.interaction` | Trial | validated |

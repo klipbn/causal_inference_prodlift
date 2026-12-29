@@ -21,7 +21,8 @@ from ._randomized import binary, result, units
     estimands=("CACE",),
     assumptions=(*ASSUMPTIONS, "exclusion", "monotonicity", "relevance"),
     references=("doi:10.2307/2951620", "doi:10.1509/jmr.15.0297"),
-    tier="validated",
+    tier="certified",
+    golden=("experiments.mean.effect_size",),
     coverage=("test_factorial.py::test_randomized",),
     inference="wald",
 )

@@ -73,7 +73,8 @@ def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Inte
     estimands=("ATE",),
     assumptions=("random_assignment", "no_interference", "independent_clusters"),
     references=("arXiv:2205.03285", "arXiv:1710.02926"),
-    tier="validated",
+    tier="certified",
+    golden=("experiments.mean.effect_size",),
     coverage=("test_factorial.py::test_randomized",),
     inference="cluster",
 )
