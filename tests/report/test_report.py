@@ -167,6 +167,7 @@ def test_nested_config_paths(fmt, monkeypatch):
     public = ["выручка/заказы", "1/2", "did.twfe", "https://example.org/reports/1"]
     paths = ["(/tmp/private.csv)", "'/var/private.csv'", r"[\private.csv]", "file:///private.csv"]
     paths.append("https://example.org/reports/1,(/tmp/private.csv)")
+    paths.extend(["-o/tmp/private.csv", "-I/var/private.csv", "--output=/tmp/private.csv"])
     params = {"tests": [paths[0], {"[/private.csv]": paths[1:]}, *public]}
     s.journal.append("refute", p, "did.twfe", params)
     report = s.report(format=fmt)

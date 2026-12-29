@@ -78,9 +78,10 @@ def _safe_config(value: Any, association: bool) -> Any:
     if isinstance(value, (list, tuple)):
         return [_safe_config(item, association) for item in value]
     if isinstance(value, str):
-        # Exempt only the URL scheme, so a later path in the same value is still checked.
-        probe = re.sub(r"\bhttps?://(?=\w)|</[\w-]+>", " ", value, flags=re.IGNORECASE)
-        if re.search(r"(?<!\w)/|\\", probe):
+        # Slashes in ratios and standalone public links are useful in reports.
+        probe = re.sub(r"</[\w-]+>", "", value)
+        public = re.fullmatch(r"\w+/\w+|https?://[\w.-]+(?:/[\w.~%-]*)*", probe, re.I)
+        if not public and ("/" in probe or "\\" in probe):
             return "…"
         if association:
             return re.sub("эффект|effect", "…", value, flags=re.IGNORECASE)
