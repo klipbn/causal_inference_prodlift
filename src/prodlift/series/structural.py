@@ -10,7 +10,7 @@ from prodlift.core.errors import invalid_data
 from prodlift.core.registry import method
 from prodlift.stats import kalman
 
-from ._common import estimate, flat_history, result
+from ._common import estimate, flat_history, result, varying
 
 
 def _prediction(y: np.ndarray, x: np.ndarray, n: int, level: str) -> tuple[float, float, int]:
@@ -107,7 +107,7 @@ def structural(
 
     def run(y: np.ndarray, x: np.ndarray, n: int) -> Effect:
         h = len(y) - n
-        x = x[:, np.ptp(x[:n], axis=0) > 0]
+        x = varying(x, n)
         if flat_history(y, n):
             # With no innovations the likelihood has no positive variance maximum.
             season = series.season
@@ -118,7 +118,13 @@ def structural(
             if n <= (season or 1) + int(level == "trend") + x.shape[1]:
                 raise invalid_data("y, X, season")
             e = result(
-                series, "structural", y, np.full(h, y[0]), 0.0, "constant", confidence=confidence
+                series,
+                "structural",
+                y,
+                np.full(h, y[n - 1]),
+                0.0,
+                "constant",
+                confidence=confidence,
             )
             e.tables["forecast"]["se"] = 0.0
             return e

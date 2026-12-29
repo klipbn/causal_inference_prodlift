@@ -157,3 +157,64 @@ def test_flat_history(name: str, n: int, length: int, shift: float) -> None:
     (warning,) = [c for c in e.checks if c.id == "series.flat"]
     assert warning.status == "warn" and warning.text("ru") != warning.text("en")
     assert e.claim == "forecast"
+
+
+@pytest.mark.parametrize("shift", [0.0, 0.73])
+@pytest.mark.parametrize("name", ["its", "structural", "counterfactual"])
+def test_flat_with_control_jump(name: str, shift: float) -> None:
+    from prodlift.stats.linear import Ridge
+
+    t = np.arange(25)
+    frame = pd.DataFrame({"t": t, "y": 7.3 + shift * (t >= 22), "x": 7.3 + 0.73 * (t >= 22)})
+    s = Series(frame, "t", "y", 22, ("x",))
+    kwargs = {"model": Ridge()} if name == "counterfactual" else {}
+    e = getattr(series, name)(s, **kwargs)
+    assert e.absolute.value == pytest.approx(shift)
+    assert any(c.id == "series.shift" and c.status == "warn" for c in e.checks)
+    assert any(c.id == "series.flat" for c in e.checks)
+    if not shift:
+        assert e.p_value == 1 and e.absolute.low <= 0 <= e.absolute.high
+
+
+def test_placebo_selects_controls_at_origin() -> None:
+    from prodlift.stats.linear import Ridge
+
+    t = np.arange(25)
+    frame = pd.DataFrame({"t": t, "y": np.sin(t), "x": 7.3 + 0.73 * (t >= 13)})
+
+    def errors(cols):
+        s = Series(frame, "t", "y", 22, cols)
+        return series.counterfactual(s, model=Ridge()).tables["placebo"].set_index("origin").error
+
+    assert errors(("x",)).loc[13] == pytest.approx(errors(()).loc[13])
+
+
+def test_flat_target_ignores_varying_features() -> None:
+    class Echo(Biased):
+        def predict(self, x):
+            return x[:, 0]
+
+    t = np.arange(25)
+    s = Series(pd.DataFrame({"t": t, "y": 7.3, "x": t**2}), "t", "y", 22, ("x",))
+    e = series.counterfactual(s, model=Echo())
+    assert e.absolute.value == e.se == 0 and e.p_value == 1
+
+
+@pytest.mark.parametrize("level", ["local", "trend", "fixed", "counterfactual"])
+def test_ignore_flat_regressor_only(level: str) -> None:
+    from prodlift.stats.linear import Ridge
+
+    t = np.arange(25)
+    x = 7.3 + np.spacing(7.3) * (t % 2) + 0.73 * (t >= 22)
+    frame = pd.DataFrame({"t": t, "y": np.sin(t), "x": x, "z": np.cos(t)})
+
+    def fit(cols):
+        s = Series(frame, "t", "y", 22, cols)
+        if level == "counterfactual":
+            return series.counterfactual(s, model=Ridge())
+        return series.structural(s, level=level)
+
+    actual = fit(("x", "z"))
+    expected = fit(("z",))
+    assert actual.absolute == expected.absolute
+    assert any(c.id == "series.shift" and c.params["control"] == "x" for c in actual.checks)

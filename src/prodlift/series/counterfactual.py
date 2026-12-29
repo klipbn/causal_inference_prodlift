@@ -9,7 +9,7 @@ from prodlift.core.effect import Effect
 from prodlift.core.errors import invalid_data
 from prodlift.core.registry import method
 
-from ._common import estimate, result
+from ._common import estimate, flat_history, result, varying
 
 
 @method(
@@ -28,7 +28,9 @@ def counterfactual(
 ) -> Effect:
     """Subtract mean rolling-origin forecast error from the observed gap.
 
-    Fit a fresh model on controls (time index if absent) at each origin.
+    At each origin fit on controls varying in training, or time if none vary.
+    For flat history carry forward the last value. Placebo errors then
+    describe model bias at unchanged inputs and do not adjust the forecast.
     Student prediction limits assume independent normal horizon-average
     errors of stable mean and variance across non-overlapping test windows.
 
@@ -44,13 +46,17 @@ def counterfactual(
         h = len(y) - n
         if not isinstance(windows, int) or windows < 2 or n < 2 * h + 2:
             raise invalid_data("windows, start")
-        if not x.shape[1]:
-            x = np.arange(len(y), dtype=float)[:, None]
 
         def forecast(i: int) -> np.ndarray:
+            features = varying(x, i)
+            if not features.shape[1]:
+                features = np.arange(len(y), dtype=float)[:, None]
+            future = features[i : i + h].copy()
+            if flat_history(y, i):
+                future[:] = features[i - 1]
             fitted = deepcopy(model)
-            fitted.fit(x[:i].copy(), y[:i].copy())
-            pred = np.asarray(fitted.predict(x[i : i + h].copy()), float).reshape(-1)
+            fitted.fit(features[:i].copy(), y[:i].copy())
+            pred = np.asarray(fitted.predict(future), float).reshape(-1)
             if len(pred) != h or not np.isfinite(pred).all():
                 raise invalid_data("model.predict")
             return pred
@@ -61,13 +67,14 @@ def counterfactual(
         bias = float(errors.mean())
         se = float(errors.std(ddof=1) * np.sqrt(1 + 1 / k))
         table = pd.DataFrame({"origin": origins, "error": errors})
+        flat = flat_history(y, n)
         return result(
             series,
             "counterfactual",
             y,
-            forecast(n) + bias,
-            se,
-            "placebo-t",
+            np.full(h, y[n - 1]) if flat else forecast(n) + bias,
+            0.0 if flat else se,
+            "constant" if flat else "placebo-t",
             k - 1,
             {"placebo": table},
             confidence=level,

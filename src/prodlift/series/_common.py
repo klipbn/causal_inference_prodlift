@@ -17,12 +17,17 @@ def flat_history(y: np.ndarray, n: int) -> bool:
     return n > 0 and bool(np.ptp(y[:n]) <= 8 * np.finfo(float).eps * abs(y[0]))
 
 
+def varying(x: np.ndarray, n: int) -> np.ndarray:
+    """Keep only predictors with identifiable variation at this origin."""
+    return x[:, [j for j in range(x.shape[1]) if not flat_history(x[:, j], n)]]
+
+
 def estimate(s: Series, run: Callable[..., Effect]) -> Effect:
     n = int((s.data[s.time] < s.start).sum())
     if n >= len(s.data) or s.outcome in s.controls:
         raise invalid_data("start, controls")
 
-    usable = [c for c in s.controls if s.data[c].iloc[:n].nunique() > 1]
+    usable = any(not flat_history(s.data[c].to_numpy(float), n) for c in s.controls)
 
     def one(name: str) -> Effect:
         # A shifted sibling must not contaminate the control's forecast.
