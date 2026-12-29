@@ -85,3 +85,32 @@ def test_paired_precision():
     a, b = f.groupby("d").split.apply(np.array)
     e = ex.budget_split(t, metric="split")
     assert e.se == pytest.approx((b - a).std(ddof=1) / np.sqrt(len(a)), rel=1e-9, abs=0)
+
+
+@pytest.mark.parametrize(("lang", "source"), [("en", "g"), ("ru", "d")])
+def test_shared_budget_panel(lang: str, source: str) -> None:
+    p = lift.sim.panel(60, 30, start=24, treated=10, staggered=False, seed=93).data
+    if source == "d":
+        p = lift.Panel(p.data, "unit", "t", "y", treated="d", covariates=("x",))
+    s = lift.Study(p, question="Lift?", assignment="random", shared_budget=True, lang=lang)
+    plan = s.plan()
+    assert plan.source == source and plan.start == 24
+    rows = plan.table.set_index("method")
+    assert plan.recommended == "geo.lift" and plan.executable
+    assert rows.at["experiment.mean", "status"] == "excluded"
+    assert rows.at["experiment.mean", "reason_key"] == "budget"
+    assert rows.at["experiment.mean", "reason"]
+    assert rows.at["experiment.budget_split", "status"] == "excluded"
+    assert s.run().effect.claim == "association"
+    s.declare("geo.lift", spend=120)
+    e = s.run().effect
+    assert e.absolute == lift.geo.lift(p, 120).absolute
+    assert e.claim == "association"
+    assert any(c.id == "study.geo_budget" and c.critical and c.status == "fail" for c in e.checks)
+
+
+def test_shared_budget_panel_without_donors() -> None:
+    p = lift.sim.panel(60, 30, start=24, treated=60, staggered=False, seed=93).data
+    s = study(p)
+    assert not s.plan().executable
+    assert s.run().verdict.code == "no_claim"

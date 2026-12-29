@@ -88,6 +88,8 @@ def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
     if not measured.size or np.all(measured == measured[0]):
         c.flags.add("flat")
         c.checks.append(Check("study.flat", "warn"))
+    if "budget" in c.flags and donors and exposed[exposed.any(axis=1), c.pre].all():
+        c.flags.add("geo_budget")
     if assignment == "random" and random_waves(a):
         return
     c.flags.add("no_waves")
@@ -215,7 +217,11 @@ def _series_context(s: Series, c: _Context) -> None:
 
 
 def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[str | None, int]:
-    if spec.id == "switchback.effect":
+    if spec.id == "geo.lift" and "geo_budget" in c.flags:
+        # Random assignment and a common launch date describe different design axes.
+        assignment = "single_event"
+        key, rank = _rule(spec.id, c.flags - {"budget"})
+    elif spec.id == "switchback.effect":
         if "reversal" not in c.flags:
             return "design", 100
         # Neither an untreated donor nor a shared baseline is required.
@@ -237,7 +243,7 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
             return "tbr", rank
     if spec.id == "geo.lift" and not key:
         # The default geo lift delegates to SDID with the same donor requirements.
-        key, _ = _rule("synth.sdid", c.flags)
+        key, _ = _rule("synth.sdid", c.flags - {"budget"})
     if key:
         return key, rank
     if spec.tier == "experimental":
@@ -361,6 +367,8 @@ def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanRe
     """Evaluate the decision table without fitting on post-launch outcomes."""
     budget = budget or (isinstance(data, Trial) and market_rows(data))
     c = _context(data, budget, assignment)
+    if budget and isinstance(data, Panel):
+        c.checks.append(Check("study.geo_budget", "fail", critical=True))
     rows = []
     for spec in registry.methods().query("kind == 'estimator'").id.map(registry.lookup):
         key, rank = _exclude(spec, c, assignment)
