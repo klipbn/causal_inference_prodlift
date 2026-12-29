@@ -162,11 +162,14 @@ def design(
     n_blocks
         Optional fixed randomization budget. Default follows Theorem 2 of
         arXiv:2009.00148, distributing leftover periods across blocks.
-        If one of several markets has a majority of volume and shared
-        shocks, assume at most 20 independent blocks by default. This is
-        a fixed planning scenario for comparing horizons,
-        not a bound implied by market sizes. Specify the actual budget
-        when known.
+        With shared shocks and severe imbalance (loss of at least one
+        effective market, J - 1/sum(volume_share**2) >= 1), default to
+        a fixed-assignment comparison across horizons. Budget ceil(J / J_eff)
+        pairs of blocks, limited by feasibility. With equal exposure and
+        homogeneous shared variance this offsets the 1+CV² penalty relative
+        to one pair in equal markets. This reference precision is a planning
+        convention, not a bound on independent days from the paper. Specify
+        n_blocks for the expected number of independent assignments.
 
     Notes
     -----
@@ -185,13 +188,16 @@ def design(
     """
     starts = _starts(periods, clusters, carryover, n_blocks, lang)
     components = None if history is None else _components(history, clusters, lang)
-    capped = False
-    if components is not None and n_blocks is None and clusters > 1 and len(starts) > 20:
+    sensitivity = False
+    if components is not None and n_blocks is None:
         mass, macro, _ = components
-        largest = int(np.argmax(mass))
-        if mass[largest] > mass.sum() / 2 and macro[largest] > 0:
-            starts = _starts(periods, clusters, carryover, 20, lang)
-            capped = True
+        shares = mass / mass.sum()
+        effective = 1 / np.sum(shares**2)
+        if clusters - effective >= 1 and np.any(macro > 0):
+            pairs = int(np.ceil(clusters / effective))
+            count = 2 * min(pairs, len(starts) // 2)
+            starts = _starts(periods, clusters, carryover, count, lang)
+            sensitivity = True
     k = len(starts)
     if assignment not in ("balanced", "random") or not 0 < level < 1:
         raise DataProblem(tr("switchback.options", lang))
@@ -205,7 +211,7 @@ def design(
     power: tuple[float | None, float | None, str | None] = (None, None, None)
     if components is not None:
         power = _power(components, schedule, starts, carryover, level, lang)
-        if capped and power[0] is not None:
+        if sensitivity and power[0] is not None:
             power = power[0], power[1], tr("switchback.budget", lang)
     block = (periods - 2 * carryover) // k
     return SwitchbackDesign(schedule, block, power[0], power[1], k, starts, assignment, power[2])
