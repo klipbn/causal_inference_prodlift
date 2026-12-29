@@ -182,7 +182,7 @@ class Study:
         d = self.protocol
         name = d.method if d else self.primary or plan.recommended
         self.refutations = None
-        if not name:
+        if not name or (not d and not self.primary and not plan.executable):
             self.result = StudyResult(
                 None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
             )

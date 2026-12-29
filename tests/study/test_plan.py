@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pandas as pd
 import pytest
 
@@ -57,7 +59,11 @@ def test_budget() -> None:
     trial = lift.sim.trial().data
     s = lift.Study(trial, question="Revenue?", assignment="random", shared_budget=True)
     p = s.plan()
-    assert p.recommended == "experiment.budget_split" or any("budget_split" in x for x in p.missing)
+    assert p.recommended == "experiment.budget_split"
+    assert _rule("experiment.mean", {"budget"})[0] == "budget"
+    assert p.executable == (p.recommended in lift.methods().id.values)
+    if not p.executable:
+        assert p.missing and s.run().verdict.code == "no_claim"
 
 
 def test_screen() -> None:
@@ -82,3 +88,28 @@ def test_first_followup() -> None:
     s = study(4, 16, 1, 4)
     assert s.plan().recommended == "did.two_by_two"
     assert any(c.id == "study.first" for c in s.run().effect.checks)
+
+
+def test_small_pool_after_demotion() -> None:
+    s = study(2, 12, 6)
+    p = s.plan()
+    assert p.recommended and p.executable
+    assert s.run().effect.inference not in {"placebo", "refit_placebo"}
+    assert p.table.set_index("method").loc["synth.staggered", "status"] == "excluded"
+
+
+def test_no_controls_partial_launch() -> None:
+    panel = replace(
+        lift.sim.panel(6, 11, start=6, treated=6, staggered=False).data,
+        cohort_meaning="includes_launch",
+    )
+    s = lift.Study(panel, question="Change?", assignment="staged")
+    assert s.plan().recommended == "series.its"
+    assert s.declare("series.its").start == 6
+    e = s.run().effect
+    frame = panel.data.groupby(panel.time, as_index=False)[panel.outcome].mean()
+    direct = lift.series.its(
+        lift.Series(frame[frame[panel.time] != 6], panel.time, panel.outcome, 7)
+    )
+    assert e.claim == lift.Claim.FORECAST
+    assert e.absolute.value == pytest.approx(direct.absolute.value)

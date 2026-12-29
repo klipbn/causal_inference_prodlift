@@ -11,7 +11,7 @@ import pandas as pd
 from ..core import registry
 from ..core._tables import Table
 from ..core.checks import Check
-from ..core.contracts import Panel, Series
+from ..core.contracts import Panel, Series, Trial
 from ..core.errors import ProdliftError
 from ..core.i18n import tr
 
@@ -27,10 +27,17 @@ class PlanReport:
     start: Any
     source: str | None
 
+    @property
+    def executable(self) -> bool:
+        """Whether the recommendation has an eligible registered estimator."""
+        return bool(
+            ((self.table.method == self.recommended) & (self.table.status == "eligible")).any()
+        )
+
 
 # First applicable exclusion wins. Priority is independent of the registry order.
 _EXCLUDE = (
-    ("budget", "experiment.*", "budget", "experiment.budget_split"),
+    ("budget", "*", "budget", "experiment.budget_split"),
     ("none", "*", "none", ""),
     ("alone", "*", "alone", "series.*"),
     ("single", "did.*", "single", ""),
@@ -126,14 +133,21 @@ def _panel_context(data: Panel, c: _Context) -> None:
         c.checks.append(Check("study.trend", "skip"))
         if c.post > 1 and donors:
             c.checks.append(Check("study.first", "warn"))
-    if not donors and c.pre and data.cohort_meaning != "includes_launch":
+    if not donors and c.pre:
         # A cross-unit mean has no independent control series.
         # Contract weights include the denominator for ratio outcomes.
         valid = np.isfinite(a.Y) & np.isfinite(a.weights)
         weights = np.where(valid, a.weights, 0.0)
         mean = np.sum(np.where(valid, a.Y, 0.0) * weights, axis=0) / weights.sum(axis=0)
         frame = pd.DataFrame({data.time: dates, data.outcome: mean})
-        c.data = Series(frame, data.time, data.outcome, c.start)
+        # Preserve the actual launch date in the protocol, but fit only
+        # complete periods, including for staggered partial launches.
+        frame = frame.loc[~a.launch.any(axis=0)]
+        post = frame.loc[frame[data.time] >= c.start, data.time]
+        if post.empty:
+            c.flags.add("none")
+            return
+        c.data = Series(frame, data.time, data.outcome, post.iloc[0])
 
 
 def _series_context(s: Series, c: _Context) -> None:
@@ -161,14 +175,23 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
     design = "single_event" if "alone" in c.flags and assignment == "staged" else assignment
     if design not in spec.designs:
         return "design", rank
+    options = _options(spec.id, c)
+    if (
+        "limited" in c.flags
+        and spec.inference in {"placebo", "refit_placebo"}
+        and "inference" not in options
+    ):
+        return "donors", rank
     try:
-        signature(registry._functions[spec.id]).bind(c.data)
+        signature(registry._functions[spec.id]).bind(c.data, **options)
     except TypeError:
         return "params", rank
     return None, rank
 
 
 def _options(name: str, c: _Context) -> dict[str, Any]:
+    if name == "experiment.budget_split" and isinstance(c.data, Trial) and len(c.data.metrics) == 1:
+        return {"metric": c.data.metrics[0].name}
     if name == "synth.sc" and "limited" in c.flags:
         return {"inference": "conformal"}
     if name == "synth.sdid" and c.flags.intersection({"limited", "pool"}):
@@ -258,5 +281,9 @@ def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanRe
     recommended = _recommend(t)
     missing = () if recommended else tuple(dict.fromkeys(t.reason))
     if budget and not recommended:
-        missing = (tr("study.budget", lang), *missing)
+        missing = tuple(dict.fromkeys((tr("study.budget", lang), *missing)))
+        # Recommend the required design even before its estimator is installed.
+        if isinstance(data, Trial) and "experiment.budget_split" not in t.method.values:
+            recommended = "experiment.budget_split"
+            missing = (tr("study.budget_unavailable", lang), *missing)
     return PlanReport(t, recommended, tuple(c.checks), missing, c.start, c.source), c
