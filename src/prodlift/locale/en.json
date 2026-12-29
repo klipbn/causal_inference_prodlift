@@ -100,6 +100,7 @@
   "registry.duplicate": "Duplicate method {id}. Choose a unique ID.",
   "registry.replay": "Cannot replay {id}. Check the stored parameters and overrides.",
   "data.rows_required": "{method} requires individual rows. Pass a Trial with unit-level data.",
+  "data.key_types": "Incompatible identifier types in {field}. Convert the column explicitly to a single type before grouping.",
   "data.invalid": "Check column or argument {field} for missing or invalid values.",
   "data.bad": "Invalid metrics or denominators in {count} rows of {field}. Correct or drop these rows.",
   "data.drop": "Dropped {count} rows with invalid metrics or denominators.",

@@ -100,3 +100,35 @@ def test_mixed_variant_fingerprint():
     pd.testing.assert_frame_equal(agg.table, restored.table)
     assert restored.stats("B").means.tolist() == [3.0]
     assert digest == Trial(restored, "v", 0, metrics).fingerprint()
+
+
+@pytest.mark.parametrize("summary", [False, True])
+def test_typed_fingerprint(summary):
+    def digest(x):
+        df = pd.DataFrame({"v": [0, "0"], "x": x})
+        data = Aggregates.from_frame(df, "v", "x") if summary else df
+        return Trial(data, "v", 0, (Mean("x", "x"),)).fingerprint()
+
+    assert digest([1, 2]) != digest([2, 1])
+
+
+@pytest.mark.parametrize("ids", [[2**53 + 1, float(2**53)], [1, 1.0], [0, False]])
+def test_incompatible_keys(ids):
+    df = pd.DataFrame({"v": pd.Series(ids, dtype=object), "x": [1, 2]})
+    table = df.rename(columns={"x": "mean_x"}).assign(n=1, cov_x_x=0)
+    for load, frame in [(Aggregates.from_frame, df), (Aggregates.from_table, table)]:
+        with pytest.raises(DataProblem, match="v"):
+            load(frame, "v", "x")
+        left, right = (load(frame.iloc[[i]], "v", "x") for i in range(2))
+        with pytest.raises(DataProblem, match="v"):
+            left + right
+
+
+def test_exact_integer_strata():
+    ids = [-1, 2**63 + 1, 2**63 + 2, 2**100, "0", 0]
+    df = pd.DataFrame({"v": 0, "s": pd.Series(ids, dtype=object), "x": range(len(ids))})
+    a = Aggregates.from_frame(df, ["v", "s"], "x")
+    b = Aggregates.from_table(a.table, a.group_by, "x")
+    assert set(b.table.s) == set(ids)
+    for i, key in enumerate(ids):
+        assert (a + b).stats(0, key).means.tolist() == [i]

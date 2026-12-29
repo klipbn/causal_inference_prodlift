@@ -13,10 +13,30 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ._tables import invalid, pandas_frame
+from .errors import DataProblem
+from .i18n import tr
 
 Names = str | Sequence[str]
 Array = NDArray[np.float64]
 Key = tuple[Hashable, ...]
+
+
+def _kind(value: Hashable) -> type:
+    if isinstance(value, (bool, np.bool_)):
+        return bool
+    if isinstance(value, (int, np.integer)):
+        return int
+    if isinstance(value, (float, np.floating)):
+        return float
+    if isinstance(value, str):
+        return str
+    return type(value)
+
+
+def _check_types(name: str, kinds: set[type]) -> None:
+    # Text labels may coexist with numbers. Python equates 0, False and 0.0.
+    if len(kinds - {str}) > 1:
+        raise DataProblem(tr("data.key_types", field=name))
 
 
 def _names(value: Names) -> tuple[str, ...]:
@@ -105,6 +125,7 @@ class Aggregates:
 
     group_by: tuple[str, ...]
     columns: tuple[str, ...]
+    _types: dict[str, set[type]]
     _groups: dict[Key, Moments]
 
     def __init__(self, table: pd.DataFrame, group_by: Names, columns: Names) -> None:
@@ -143,22 +164,30 @@ class Aggregates:
             or df[keys].isna().any().any()
         ):
             raise invalid("columns")
+        self._types = {k: {_kind(x) for x in df[k]} for k in keys}
+        for name, kinds in self._types.items():
+            _check_types(name, kinds)
+        labels = df[keys].itertuples(index=False, name=None)
         self._groups = {}
         if summary:
             if set(df) == set(schema + errors):
                 fields.extend(errors)
                 schema.extend(errors)
-            if df.duplicated(keys).any() or set(df) != set(schema):
+            if set(df) != set(schema):
                 raise invalid(keys)
             values = _numeric(df, fields[1:])
-            for key, n, row in zip(
-                df[keys].itertuples(index=False, name=None), df["n"], values, strict=True
-            ):
+            for key, n, row in zip(labels, df["n"], values, strict=True):
+                if key in self._groups:
+                    raise invalid(keys)
                 self._groups[key] = self._parse(n, row)
         else:
             raw = _numeric(df, self.columns)
-            for key, indices in df.groupby(keys, observed=True, sort=False).indices.items():
-                self._groups[(key,) if len(keys) == 1 else key] = Moments._frame(raw[indices])
+            # Pandas may infer a floating index for object-valued integer keys.
+            positions: dict[Key, list[int]] = {}
+            for index, key in enumerate(labels):
+                positions.setdefault(key, []).append(index)
+            for key, indices in positions.items():
+                self._groups[key] = Moments._frame(raw[indices])
         self._validate()
 
     def _parse(self, n: int, row: Array) -> Moments:
@@ -200,16 +229,22 @@ class Aggregates:
         triangle = np.triu_indices(len(self.columns))
         rows = []
         errors = []
-        for key, m in self._groups.items():
+        for m in self._groups.values():
             means = m.means
-            rows.append((*key, m.n, *means, *m.cov[triangle]))
+            rows.append((m.n, *means, *m.cov[triangle]))
             errors.append(
                 [
                     float(total - Fraction(float(mean)) * m.n)
                     for total, mean in zip(m._totals, means, strict=True)
                 ]
             )
-        df = pd.DataFrame(rows, columns=[*self.group_by, *_fields(self.columns)])
+        df = pd.DataFrame(rows, columns=_fields(self.columns))
+        for i, name in enumerate(self.group_by):
+            labels = [key[i] for key in self._groups]
+            exact = int in self._types[name] and any(
+                isinstance(x, (int, np.integer)) and not -(2**63) <= int(x) < 2**63 for x in labels
+            )
+            df.insert(i, name, pd.Series(labels, dtype=object if exact else None))
         if np.any(errors):
             df[[f"sum_error_{x}" for x in self.columns]] = errors
         keys = list(self.group_by)
@@ -247,6 +282,9 @@ class Aggregates:
             raise invalid("columns")
         obj = type(self).__new__(type(self))
         obj.group_by, obj.columns = self.group_by, self.columns
+        obj._types = {k: self._types[k] | other._types[k] for k in self.group_by}
+        for name, kinds in obj._types.items():
+            _check_types(name, kinds)
         obj._groups = self._groups.copy()
         for key, m in other._groups.items():
             obj._groups[key] = obj._groups[key]._merge(m) if key in obj._groups else m
