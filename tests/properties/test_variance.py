@@ -109,6 +109,8 @@ def test_fixed_weights():
 
 def test_weak_balance():
     t = lift.Trial(sample(), "v", 0, (lift.Mean("m", "y", ("x",)),))
-    check = experiment.cuped(t, metric="m").checks[0]
+    checks = experiment.cuped(t, metric="m").checks
+    assert any(c.id == "design.srm" for c in checks)
+    check = next(c for c in checks if c.id == "experiment.balance")
     assert check.status == "warn" and check.params["weak"]
     assert check.text("en") != check.text("ru")
