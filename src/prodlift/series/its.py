@@ -14,6 +14,7 @@ from ._common import estimate, result
     id="series.its",
     tier="certified",
     needs=Series,
+    inference="HAC",
     estimands=("ATT",),
     designs=("single_event",),
     assumptions=("series.trend",),
@@ -21,7 +22,9 @@ from ._common import estimate, result
     golden=("timeseries.segmented_ols_hac2",),
     coverage=("test_series_coverage.py::test_series_null",),
 )
-def its(series: Series, hac_lags: int | str = "auto") -> Effect:
+def its(
+    series: Series, *, hac_lags: int | str = "auto", level: float = 0.95, seed: int = 0
+) -> Effect:
     """Estimate the average level plus slope change assuming a continuing linear trend.
 
     Controls are diagnostic only. Bartlett HAC follows segmented OLS.
@@ -73,7 +76,15 @@ def its(series: Series, hac_lags: int | str = "auto") -> Effect:
         )
         pred = fit.coef[0] + fit.coef[1] * t[n:]
         return result(
-            series, "its", y, pred, se, f"HAC:{lag}", df=df, tables={"coefficients": table}
+            series,
+            "its",
+            y,
+            pred,
+            se,
+            f"HAC:{lag}",
+            df=df,
+            confidence=level,
+            tables={"coefficients": table},
         )
 
     return estimate(series, run)

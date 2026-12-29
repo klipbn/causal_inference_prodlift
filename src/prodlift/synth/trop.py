@@ -11,6 +11,7 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ._fit import Float, Mask
 from ._low_rank import ASSUMPTIONS, COVERAGE, result, sample
+from ._refit import refit
 from .matrix_completion import complete
 
 
@@ -26,13 +27,15 @@ def predict(y: Float, mask: Mask, i: int, t: int, params: tuple[float, float, fl
 @method(
     id="synth.trop",
     needs=Panel,
+    inference="refit_placebo",
     estimands=("ATT",),
     designs=("single_event", "staged"),
-    assumptions=ASSUMPTIONS,
-    references=("arXiv:2508.21536",),
-    coverage=COVERAGE,
+    assumptions=(*ASSUMPTIONS, "refit_placebo"),
+    references=("arXiv:2508.21536", "arXiv:1812.09970"),
+    coverage=(*COVERAGE, "test_synth.py::test_refits"),
     tier="experimental",
 )
+@refit
 def trop(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
     """Fit exponentially weighted matrix completion per treated cell.
 
@@ -40,6 +43,8 @@ def trop(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
     unit RMS distance decay and nuclear penalty by holding out up to
     three target history cells individually. Assume stable latent factors
     and representative validation periods.
+
+    Rank ATT against retuned donor placebos assuming exchangeable errors.
 
     Examples
     --------

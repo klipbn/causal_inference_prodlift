@@ -8,6 +8,7 @@ from ..core.registry import method
 from ..stats.simplex import solve
 from ._adjust import estimate, history, optimize, tune
 from ._fit import Float, prepare
+from ._refit import refit
 
 ASSUMPTIONS = ("sc.stability", "sc.support")
 
@@ -15,18 +16,24 @@ ASSUMPTIONS = ("sc.stability", "sc.support")
 @method(
     id="synth.penalized",
     needs=Panel,
+    inference="refit_placebo",
     estimands=("ATT",),
     designs=("single_event",),
-    assumptions=ASSUMPTIONS,
-    references=("doi:10.1080/01621459.2021.1971535",),
+    assumptions=(*ASSUMPTIONS, "refit_placebo"),
+    references=("doi:10.1080/01621459.2021.1971535", "arXiv:1812.09970"),
     tier="validated",
-    coverage=("test_synth_factors.py::test_shared_factors",),
+    coverage=("test_synth_factors.py::test_shared_factors", "test_synth.py::test_refits"),
 )
-def penalized(panel: Panel, penalty: str | float = "cv") -> Effect:
+@refit
+def penalized(
+    panel: Panel, *, penalty: str | float = "cv", level: float = 0.95, seed: int = 0
+) -> Effect:
     """Add penalty times weighted individual squared distances to SC loss.
 
     Requires stable interpolation and unaffected donors (Abadie and L'Hour).
-    CV holds out each pre-period. Returns a point estimate.
+    CV holds out each pre-period.
+
+    Rank ATT against retuned donor placebos assuming exchangeable errors.
 
     Examples
     --------

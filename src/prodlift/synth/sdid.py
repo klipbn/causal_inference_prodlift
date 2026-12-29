@@ -160,6 +160,7 @@ def _inference(
 @method(
     id="synth.sdid",
     needs=Panel,
+    inference="placebo",
     estimands=("ATT",),
     designs=("single_event", "staged"),
     assumptions=_ASSUMPTIONS,

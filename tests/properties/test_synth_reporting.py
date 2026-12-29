@@ -32,24 +32,67 @@ def test_inference_summary(name: str) -> None:
     panel = lift.Panel(df, "i", "t", "y", cohort="g")
     if name in lift.series.__all__:
         s = lift.Series(pd.DataFrame({"t": range(110), "y": rng.normal(size=110)}), "t", "y", 106)
-        results = [getattr(lift.series, name)(s, *([Mean()] if name == "counterfactual" else []))]
+        results = [
+            getattr(lift.series, name)(s, **({"model": Mean()} if name == "counterfactual" else {}))
+        ]
     elif name == "multi_outcome":
         results = list(lift.synth.multi_outcome([panel, panel]))
     else:
         results = [getattr(lift.synth, name)(panel)]
     for e in results:
         floor = {"sc": 1 / 12, "sdid": 1 / 12, "forward": 1 / 12, "factor": 0.001}.get(
-            name, 0.0 if name in lift.series.__all__ else None
+            name, 0.0 if name in lift.series.__all__ else 1 / 12
         )
         assert e.meta["min_p_value"] == floor
-        if floor is None:
-            assert e.inference == "none" and e.p_value is None
-            assert "Point estimate only" in e.summary("en")
-            assert "Только точечная" in e.summary("ru")
-        else:
-            assert e.inference != "none" and floor <= e.p_value <= 1
-            assert f"Minimum p-value {floor:.5g}" in e.summary("en")
-            assert f"Минимальное p-значение {floor:.5g}" in e.summary("ru")
+        assert lift.method(e.method).inference == e.inference.partition(":")[0]
+        assert e.inference != "none" and floor <= e.p_value <= 1
+        assert f"Minimum p-value {floor:.5g}" in e.summary("en")
+        assert f"Минимальное p-значение {floor:.5g}" in e.summary("ru")
+        if name in REFITS:
+            assert e.absolute.low <= e.absolute.value <= e.absolute.high
+            assert e.inference == "refit_placebo"
+            assert "refit_placebo" in lift.method(e.method).assumptions
+            assert "refit" in e.summary("en")
+            assert "плацебо" in e.summary("ru")
+            assert e.checks[-1].statistic == floor
+            assert f"p = {e.p_value:.5g}" in e.summary("en")
+            assert "p < 0,05" in e.summary("ru")
+            assert e.meta["tier"] == lift.method(e.method).tier
+
+
+REFITS = (
+    "augmented",
+    "penalized",
+    "multi_outcome",
+    "staggered",
+    "matrix_completion",
+    "trop",
+    "robust",
+)
+
+
+@pytest.mark.parametrize("name", REFITS)
+def test_refit_api(name: str) -> None:
+    from inspect import Parameter, signature
+
+    fn = getattr(lift.synth, name)
+    args = list(signature(fn).parameters.values())[1:]
+    assert all(x.kind == Parameter.KEYWORD_ONLY for x in args)
+    i, t = np.indices((7, 6)).reshape(2, -1)
+    df = pd.DataFrame(
+        {
+            "i": i,
+            "t": t,
+            "y": np.random.default_rng(17).normal(size=i.size),
+            "g": np.where(i == 0, 4, 0),
+        }
+    )
+    panel = lift.Panel(df, "i", "t", "y", cohort="g")
+    r = fn([panel, panel] if name == "multi_outcome" else panel, level=0.8, seed=3)
+    e = r[0] if name == "multi_outcome" else r
+    assert e.level == 0.8 and np.isfinite([e.absolute.low, e.absolute.high]).all()
+    assert e.meta["min_p_value"] == 1 / 7
+    assert (e.p_value < 0.2) == (not e.absolute.low <= 0 <= e.absolute.high)
 
 
 def test_alternative_inference() -> None:
@@ -79,10 +122,10 @@ def test_alternative_inference() -> None:
 def test_structural_warning() -> None:
     df = pd.DataFrame({"t": range(40), "y": np.random.default_rng(23).normal(size=40)})
     s = lift.Series(df, "t", "y", 30)
-    e = lift.series.structural(s, "trend")
+    e = lift.series.structural(s, level="trend")
     assert "unverified" in e.summary("en")
     assert "не подтверждено" in e.summary("ru")
-    assert "Student" in lift.series.structural(s, "fixed").summary("en")
+    assert "Student" in lift.series.structural(s, level="fixed").summary("en")
 
 
 def test_placebo_boundary() -> None:
@@ -93,3 +136,83 @@ def test_placebo_boundary() -> None:
     assert p == 0.05 and interval.low <= 0
     interval, _, p, _ = _inference(39.5, scores, "placebo", 0.95)
     assert p < 0.05 and interval.low > 0
+
+
+@pytest.mark.parametrize("family", ["synth", "series"])
+def test_signatures(family: str) -> None:
+    from inspect import Parameter, signature
+
+    module = getattr(lift, family)
+    for name in module.__all__:
+        params = signature(getattr(module, name)).parameters
+        assert all(p.kind == Parameter.KEYWORD_ONLY for p in list(params.values())[1:]), name
+        assert params["seed"].default == 0
+        assert params["level"].default == ("local" if name == "structural" else 0.95)
+
+
+def test_joint_placebo_and_missing() -> None:
+    i, t = np.indices((6, 6)).reshape(2, -1)
+    rng = np.random.default_rng(43)
+    df = pd.DataFrame(
+        {
+            "i": i,
+            "t": t,
+            "y": rng.normal(size=i.size),
+            "z": rng.normal(size=i.size),
+            "g": np.where(i == 0, 4, 0),
+        }
+    )
+    panels = [lift.Panel(df, "i", "t", key, cohort="g") for key in ("y", "z")]
+    joint = lift.synth.multi_outcome(panels)
+    donor = df[df.i > 0].assign(g=lambda d: np.where(d.i == 1, 4, 0))
+    trial = lift.synth.multi_outcome(
+        [lift.Panel(donor, "i", "t", key, cohort="g") for key in ("y", "z")]
+    )
+    for e, r in zip(joint, trial, strict=True):
+        assert e.tables["placebos"].att.iloc[0] == pytest.approx(r.absolute.value)
+    holes = df[~((i == 2) & (t == 1))]
+    r = lift.synth.robust(lift.Panel(holes, "i", "t", "y", cohort="g"))
+    assert r.meta["min_p_value"] == 1 / 5
+    sparse = df[~((i > 1) & (t == 1))]
+    r = lift.synth.robust(lift.Panel(sparse, "i", "t", "y", cohort="g"))
+    assert r.claim == "association" and r.p_value is None
+    assert r.checks[0].id == "refit.short"
+
+
+def test_registry_inference() -> None:
+    for name in REFITS:
+        assert lift.method("synth." + name).inference == "refit_placebo"
+
+
+def test_series_confidence() -> None:
+    df = pd.DataFrame({"t": np.arange(30), "y": np.random.default_rng(17).normal(size=30)})
+    s = lift.Series(df, "t", "y", 25)
+    for fn, options in [
+        (lift.series.its, {}),
+        (lift.series.counterfactual, {"model": Mean()}),
+        (lift.series.structural, {"level": "fixed"}),
+    ]:
+        key = "confidence" if fn == lift.series.structural else "level"
+        e = fn(s, **options)
+        narrow = fn(s, **options, **{key: 0.8})
+        assert narrow.level == 0.8 and e.absolute.high > narrow.absolute.high
+
+
+def test_staged_placebo_uses_launch_mask() -> None:
+    i, t = np.indices((8, 10)).reshape(2, -1)
+    g = np.where(i == 0, 4, np.where(i == 1, 6, 0))
+    y = np.random.default_rng(229).normal(size=i.size)
+    frame = pd.DataFrame({"i": i, "t": t, "g": g, "y": y})
+
+    def estimate(y: np.ndarray) -> lift.Effect:
+        panel = lift.Panel(
+            frame.assign(y=y), "i", "t", "y", cohort="g", cohort_meaning="includes_launch"
+        )
+        return lift.synth.robust(panel, rank=1, seed=18, level=0.8)
+
+    e = estimate(y)
+    shifted = estimate(y + 100 * ((i < 2) & (t == g)) + 3 * ((i < 2) & (t > g)))
+    assert shifted.absolute.value == pytest.approx(e.absolute.value + 3)
+    assert shifted.absolute.low == pytest.approx(e.absolute.low + 3)
+    assert shifted.meta["min_p_value"] == 1 / 7
+    pd.testing.assert_frame_equal(e.tables["placebos"], shifted.tables["placebos"])

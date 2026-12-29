@@ -21,7 +21,7 @@ from typing import Any, Literal, TypeVar, cast
 import pandas as pd
 
 from .. import __version__
-from .effect import Effect
+from .effect import Effect, EffectTable
 from .errors import DataProblem
 from .i18n import tr
 
@@ -33,6 +33,8 @@ F = TypeVar("F", bound=Callable[..., Any])
 @dataclass(frozen=True)
 class MethodSpec:
     """Describe an analysis and the evidence supporting its tier.
+
+    Inference names the default procedure when the design supports it.
 
     Examples
     --------
@@ -50,6 +52,7 @@ class MethodSpec:
     golden: tuple[str, ...] = ()
     coverage: tuple[str, ...] = ()
     kind: Kind = "estimator"
+    inference: str = ""
 
 
 _specs: dict[str, MethodSpec] = {}
@@ -126,12 +129,17 @@ def _record(fn: F, spec: MethodSpec) -> F:
                 params[name] = value
         params = deepcopy(params)
         result = fn(*args, **kwargs)
-        if not isinstance(result, Effect):
-            return result
-        meta = {**result.meta, "params": params, "tier": spec.tier, "version": __version__}
-        if "seed" in params:
-            meta["seed"] = params.pop("seed")
-        return replace(result, method=spec.id, meta=meta)
+
+        def record(e: Effect) -> Effect:
+            options = params.copy()
+            meta = {**e.meta, "params": options, "tier": spec.tier, "version": __version__}
+            if "seed" in options:
+                meta["seed"] = options.pop("seed")
+            return replace(e, method=spec.id, meta=meta)
+
+        if isinstance(result, EffectTable) and all(e.method == spec.id for e in result):
+            return EffectTable(record(e) for e in result)
+        return record(result) if isinstance(result, Effect) else result
 
     return cast(F, call)
 
@@ -148,6 +156,7 @@ def method(
     golden: tuple[str, ...] = (),
     coverage: tuple[str, ...] = (),
     kind: Kind = "estimator",
+    inference: str = "",
 ) -> Callable[[F], F]:
     """Register a function without changing model or diagnostic signatures.
 
@@ -157,7 +166,17 @@ def method(
     True
     """
     spec = MethodSpec(
-        id, needs, estimands, designs, assumptions, references, tier, golden, coverage, kind
+        id,
+        needs,
+        estimands,
+        designs,
+        assumptions,
+        references,
+        tier,
+        golden,
+        coverage,
+        kind,
+        inference,
     )
 
     def register(fn: F) -> F:

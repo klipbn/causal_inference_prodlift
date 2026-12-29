@@ -10,6 +10,7 @@ from ..core.registry import method
 from ..stats.simplex import solve
 from ._adjust import estimate, history, optimize, tune
 from ._fit import Fit, Float, fit
+from ._refit import refit
 from .augmented import correct
 
 ASSUMPTIONS = ("sc.stability", "sc.linear")
@@ -18,19 +19,25 @@ ASSUMPTIONS = ("sc.stability", "sc.linear")
 @method(
     id="synth.staggered",
     needs=Panel,
+    inference="refit_placebo",
     estimands=("ATT",),
     designs=("staged",),
-    assumptions=ASSUMPTIONS,
-    references=("arXiv:1912.03290",),
+    assumptions=(*ASSUMPTIONS, "refit_placebo"),
+    references=("arXiv:1912.03290", "arXiv:1812.09970"),
     tier="validated",
-    coverage=("test_synth_factors.py::test_shared_factors",),
+    coverage=("test_synth_factors.py::test_shared_factors", "test_synth.py::test_refits"),
 )
-def staggered(panel: Panel, pooling: str | float = "cv") -> Effect:
+@refit
+def staggered(
+    panel: Panel, *, pooling: str | float = "cv", level: float = 0.95, seed: int = 0
+) -> Effect:
     """Blend separate and pooled event-time losses (arXiv:1912.03290).
 
     Use common pre-lags and never-treated donors under stable linear
     extrapolation. CV holds out a lag across cohorts. Ridge-correct each
-    cohort and average full post cells by target weight. Point estimate only.
+    cohort and average full post cells by target weight.
+
+    Rank ATT against retuned donor placebos assuming exchangeable errors.
 
     Examples
     --------

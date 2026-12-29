@@ -73,6 +73,7 @@ _ASSUMPTIONS = (*ASSUMPTIONS, "lr.gaussian")
 @method(
     id="synth.factor",
     needs=Panel,
+    inference="parametric_bootstrap",
     estimands=("ATT",),
     designs=("single_event", "staged"),
     assumptions=_ASSUMPTIONS,

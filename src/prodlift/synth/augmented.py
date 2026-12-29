@@ -8,6 +8,7 @@ from ..core.registry import method
 from ..stats.simplex import solve
 from ._adjust import estimate, history, tune
 from ._fit import Float, prepare
+from ._refit import refit
 
 ASSUMPTIONS = ("sc.stability", "sc.linear")
 
@@ -15,18 +16,24 @@ ASSUMPTIONS = ("sc.stability", "sc.linear")
 @method(
     id="synth.augmented",
     needs=Panel,
+    inference="refit_placebo",
     estimands=("ATT",),
     designs=("single_event",),
-    assumptions=ASSUMPTIONS,
-    references=("arXiv:1811.04170",),
+    assumptions=(*ASSUMPTIONS, "refit_placebo"),
+    references=("arXiv:1811.04170", "arXiv:1812.09970"),
     tier="validated",
-    coverage=("test_synth_factors.py::test_shared_factors",),
+    coverage=("test_synth_factors.py::test_shared_factors", "test_synth.py::test_refits"),
 )
-def augmented(panel: Panel, ridge: str | float = "cv") -> Effect:
+@refit
+def augmented(
+    panel: Panel, *, ridge: str | float = "cv", level: float = 0.95, seed: int = 0
+) -> Effect:
     """Correct convex weights by centered ridge regression (arXiv:1811.04170).
 
     Assumes stable linear extrapolation. CV holds out each pre-period.
-    Weights may be negative. Returns a point estimate.
+    Weights may be negative.
+
+    Rank ATT against retuned donor placebos assuming exchangeable errors.
 
     Examples
     --------

@@ -66,13 +66,16 @@ def result(
     inference: str,
     df: float = np.inf,
     tables: dict[str, pd.DataFrame] | None = None,
+    confidence: float = 0.95,
     **meta: Any,
 ) -> Effect:
+    if not 0 < confidence < 1:
+        raise invalid_data("level")
     h = len(pred)
     observed = y[-h:]
     diff = observed - pred
     value = float(diff.mean())
-    radius = float(t.ppf(0.975, df)) * se
+    radius = float(t.ppf((1 + confidence) / 2, df)) * se
     p = float(2 * t.sf(abs(value) / se, df)) if se else float(value == 0)
     forecast = pd.DataFrame(
         {
@@ -89,6 +92,7 @@ def result(
         s.outcome,
         "ATT",
         interval,
+        level=confidence,
         total=Interval(*(v * h for v in interval)),
         observed=float(observed.mean()),
         counterfactual=float(pred.mean()),

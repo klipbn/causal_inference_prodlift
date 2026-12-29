@@ -7,7 +7,7 @@ from ..core._panel import PanelArrays
 from ..core.checks import Check
 from ..core.contracts import Panel
 from ..core.effect import Effect, Interval, decide_claim
-from ..core.errors import DataProblem, NotIdentified
+from ..core.errors import DataProblem, NotIdentified, invalid_field
 from ..core.i18n import tr
 from ..core.registry import method
 from ._fit import Float, Mask
@@ -84,6 +84,7 @@ def _design(a: PanelArrays) -> tuple[int, Mask, Mask]:
 @method(
     id="synth.forward",
     needs=Panel,
+    inference="placebo",
     estimands=("ATT",),
     designs=("single_event",),
     assumptions=_ASSUMPTIONS,
@@ -91,7 +92,7 @@ def _design(a: PanelArrays) -> tuple[int, Mask, Mask]:
     tier="validated",
     coverage=("test_forward.py::test_forward_null",),
 )
-def forward(panel: Panel) -> Effect:
+def forward(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
     """Select the largest positive pre-launch R² gain at each step.
 
     Fit an intercept and unrestricted slopes using each candidate target's
@@ -106,6 +107,8 @@ def forward(panel: Panel) -> Effect:
     >>> round(forward(Panel(df,"i","t","y",cohort="g")).absolute.value, 6)
     2.0
     """
+    if not 0 < level < 1:
+        raise invalid_field("level")
     a = panel.arrays()
     n = len(a.Y)
     i, pre, post = _design(a)
@@ -136,6 +139,7 @@ def forward(panel: Panel) -> Effect:
         observed=float(np.average(a.Y[i, post], weights=a.weights[i, post])),
         counterfactual=float(np.average(pred[post], weights=a.weights[i, post])),
         p_value=p,
+        level=level,
         inference="placebo",
         checks=checks,
         claim=decide_claim("synth.forward", "single_event", checks),

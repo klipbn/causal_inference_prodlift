@@ -37,3 +37,23 @@ def test_prop99_cv() -> None:
         result.absolute.value
         == synth.penalized(panel, penalty=result.meta["penalty"]).absolute.value
     )
+
+
+def test_refit_rank() -> None:
+    # Identical histories imply uniform minimum-norm weights. Leaving one
+    # donor out gives errors -4, -8/3, 0, 20/3 for post values 0, 1, 3, 8.
+    df = pd.DataFrame(
+        {
+            "i": [0, 0, 1, 1, 2, 2, 3, 3, 4, 4],
+            "t": [1, 2] * 5,
+            "g": [2, 2] + [0] * 8,
+            "y": [0, 8, 0, 0, 0, 1, 0, 3, 0, 8],
+        }
+    )
+    p = lift.Panel(df, "i", "t", "y", cohort="g")
+    e = synth.augmented(p, ridge=1, level=0.6)
+    assert e.absolute.value == pytest.approx(5)
+    assert e.tables["placebos"].att.tolist() == pytest.approx([-4, -8 / 3, 0, 20 / 3])
+    assert e.p_value == 2 / 5 and e.meta["min_p_value"] == 1 / 5
+    assert e.absolute.low == pytest.approx(5 - 20 / 3)
+    assert e.absolute.high == pytest.approx(5 + 20 / 3)

@@ -8,6 +8,7 @@ from ..core.errors import NotIdentified, invalid_field
 from ..core.i18n import tr
 from ..core.registry import method
 from ._low_rank import ASSUMPTIONS, COVERAGE, result, sample
+from ._refit import refit
 
 _ASSUMPTIONS = (*ASSUMPTIONS, "lr.missing")
 
@@ -15,19 +16,23 @@ _ASSUMPTIONS = (*ASSUMPTIONS, "lr.missing")
 @method(
     id="synth.robust",
     needs=Panel,
+    inference="refit_placebo",
     estimands=("ATT",),
     designs=("single_event", "staged"),
-    assumptions=_ASSUMPTIONS,
-    references=("arXiv:1711.06940", "doi:10.1109/TIT.2014.2323359"),
+    assumptions=(*_ASSUMPTIONS, "refit_placebo"),
+    references=("arXiv:1711.06940", "doi:10.1109/TIT.2014.2323359", "arXiv:1812.09970"),
     tier="validated",
-    coverage=COVERAGE,
+    coverage=(*COVERAGE, "test_synth.py::test_refits"),
 )
+@refit
 def robust(panel: Panel, *, rank: int | str = "auto", level: float = 0.95, seed: int = 0) -> Effect:
     """Truncate the donor SVD and regress targets on retained time components.
 
     Zero-fill missing-at-random donor cells. The inverse observation rate
     cancels in least squares. Auto uses the Gavish-Donoho median threshold
     with at least one component. Target loadings must be stable.
+
+    Rank ATT against retuned donor placebos assuming exchangeable errors.
 
     Examples
     --------

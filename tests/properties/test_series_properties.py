@@ -17,14 +17,14 @@ def test_bias():
     s = Series(
         pd.DataFrame({"t": range(230), "y": np.repeat([100.0, 107.0], [220, 10])}), "t", "y", 220
     )
-    e = series.counterfactual(s, Biased())
+    e = series.counterfactual(s, model=Biased())
     assert e.absolute.value == pytest.approx(7)
     assert e.meta["bias"] == pytest.approx(5)
     assert e.claim == "forecast"
 
 
 @pytest.mark.parametrize(
-    "fn", [series.its, series.structural, lambda s: series.counterfactual(s, Biased())]
+    "fn", [series.its, series.structural, lambda s: series.counterfactual(s, model=Biased())]
 )
 def test_shift(fn):
     t = np.arange(550)
@@ -39,7 +39,7 @@ def test_shift(fn):
 def test_fixed_mean_and_joint_variance():
     y = np.arange(12.0)
     s = Series(pd.DataFrame({"t": range(12), "y": y}), "t", "y", 8)
-    e = series.structural(s, "fixed")
+    e = series.structural(s, level="fixed")
     assert e.counterfactual == pytest.approx(y[:8].mean())
     assert e.se**2 == pytest.approx(y[:8].var(ddof=1) * (1 / 8 + 1 / 4))
     assert series.its(s).absolute.value == pytest.approx(0, abs=1e-10)
@@ -60,7 +60,7 @@ def test_constant_its_control(shift: int, status: str) -> None:
 def test_constant_structural_control(level: str, shift: int, status: str) -> None:
     t = np.arange(230)
     frame = pd.DataFrame({"t": t, "x": 100 + shift * (t >= 220), "y": np.sin(t)})
-    effect = series.structural(Series(frame, "t", "y", 220, ("x",)), level)
+    effect = series.structural(Series(frame, "t", "y", 220, ("x",)), level=level)
     (check,) = [c for c in effect.checks if c.params.get("control") == "x"]
     assert check.status == status
     assert check.statistic == pytest.approx(shift)
@@ -84,7 +84,7 @@ def test_fixed_student_prediction() -> None:
 
     y = np.random.default_rng(42).normal(size=15)
     s = Series(pd.DataFrame({"t": range(15), "y": y}), "t", "y", 5)
-    e = series.structural(s, "fixed")
+    e = series.structural(s, level="fixed")
     se = y[:5].std(ddof=1) * np.sqrt(1 / 5 + 1 / 10)
     assert e.absolute.high == pytest.approx(e.absolute.value + t.ppf(0.975, 4) * se)
 
@@ -95,7 +95,7 @@ def test_walk_regression_prediction(level: str) -> None:
 
     x, y = np.random.default_rng(42).normal(size=(2, 31)).cumsum(axis=1)
     s = Series(pd.DataFrame({"t": range(31), "x": x, "y": y}), "t", "y", 19, ("x",))
-    e = series.structural(s, level)
+    e = series.structural(s, level=level)
     design = np.diff(x[:19])[:, None]
     exposure = np.array([x[19:].mean() - x[18]])
     if level == "trend":
@@ -125,7 +125,7 @@ def test_fixed_regressor_uncertainty() -> None:
 
     x, y = np.random.default_rng(42).normal(size=(2, 15)) + 100
     s = Series(pd.DataFrame({"t": range(15), "x": x, "y": y}), "t", "y", 5, ("x",))
-    e = series.structural(s, "fixed")
+    e = series.structural(s, level="fixed")
     centered = x[:5] - x[:5].mean()
     slope = centered @ (y[:5] - y[:5].mean()) / (centered @ centered)
     residual = y[:5] - y[:5].mean() - slope * centered

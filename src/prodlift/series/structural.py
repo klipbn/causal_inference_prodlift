@@ -51,7 +51,7 @@ def _protect(e: Effect, y: np.ndarray, x: np.ndarray, n: int, level: str) -> Eff
     """Take the hull of prediction intervals and require both tests to reject."""
     center, se, df = _prediction(y, x, n, level)
     gap = float(y[n:].mean() - center)
-    radius = float(t.ppf(0.975, df) * se)
+    radius = float(t.ppf((1 + e.level) / 2, df) * se)
     p = float(2 * t.sf(abs(gap) / se, df)) if se else float(gap == 0)
     a = e.absolute
     interval = Interval(a.value, min(a.low, gap - radius), max(a.high, gap + radius))
@@ -71,6 +71,7 @@ def _protect(e: Effect, y: np.ndarray, x: np.ndarray, n: int, level: str) -> Eff
     id="series.structural",
     tier="certified",
     needs=Series,
+    inference="kalman+walk-t",
     estimands=("ATT",),
     designs=("single_event",),
     assumptions=("series.exogenous",),
@@ -82,9 +83,12 @@ def _protect(e: Effect, y: np.ndarray, x: np.ndarray, n: int, level: str) -> Eff
         "test_series_coverage.py::test_short_prediction",
     ),
 )
-def structural(series: Series, level: str = "local") -> Effect:
+def structural(
+    series: Series, *, level: str = "local", confidence: float = 0.95, seed: int = 0
+) -> Effect:
     """Forecast with a Gaussian state model and unaffected predictors.
 
+    Use level for the state model and confidence for interval coverage.
     Fixed levels use Gaussian regression with a Student prediction interval.
     For nonseasonal stochastic levels, retain the Kalman point and conditional
     SE, but include the prediction interval for a random walk with regression
@@ -117,6 +121,7 @@ def structural(series: Series, level: str = "local") -> Effect:
             se,
             "regression-t" if fixed else "kalman",
             df,
+            confidence=confidence,
             kalman=fit.params,
             loglike=fit.loglike,
         )

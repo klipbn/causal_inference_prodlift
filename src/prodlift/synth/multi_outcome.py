@@ -10,6 +10,7 @@ from ..core.registry import method
 from ..stats.simplex import solve
 from ._adjust import estimate, history
 from ._fit import prepare
+from ._refit import refit
 
 ASSUMPTIONS = ("sc.stability", "sc.shared")
 
@@ -17,18 +18,22 @@ ASSUMPTIONS = ("sc.stability", "sc.shared")
 @method(
     id="synth.multi_outcome",
     needs=Panel,
+    inference="refit_placebo",
     estimands=("ATT",),
     designs=("single_event",),
-    assumptions=ASSUMPTIONS,
-    references=("arXiv:2311.16260",),
+    assumptions=(*ASSUMPTIONS, "refit_placebo"),
+    references=("arXiv:2311.16260", "arXiv:1812.09970"),
     tier="validated",
-    coverage=("test_synth_factors.py::test_shared_factors",),
+    coverage=("test_synth_factors.py::test_shared_factors", "test_synth.py::test_refits"),
 )
-def multi_outcome(panels: Sequence[Panel]) -> EffectTable:
+@refit
+def multi_outcome(panels: Sequence[Panel], *, level: float = 0.95, seed: int = 0) -> EffectTable:
     """Fit one simplex on stacked pre-period gaps (arXiv:2311.16260).
 
     Requires aligned panels with common latent factors and comparable scales.
-    Returns point estimates in input order.
+    Returns marginal results in input order.
+
+    Rank ATT against retuned donor placebos assuming exchangeable errors.
 
     Examples
     --------

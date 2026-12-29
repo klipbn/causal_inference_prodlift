@@ -30,7 +30,7 @@ def test_series_null(name):
             pd.DataFrame({"t": range(len(x)), "x": x + 100, "y": y + 100}), "t", "y", 500, ("x",)
         )
         estimates.append(
-            getattr(series, name)(s, *([Baseline()] if name == "counterfactual" else []))
+            getattr(series, name)(s, **({"model": Baseline()} if name == "counterfactual" else {}))
         )
     coverage = np.mean([e.absolute.low <= 0 <= e.absolute.high for e in estimates])
     size = np.mean([e.p_value < 0.05 for e in estimates])
@@ -55,7 +55,7 @@ def test_mixed_controls(name: str) -> None:
         frame = pd.DataFrame({"t": range(550), "x": x, "z": z, "y": y})
         s = Series(frame, "t", "y", 530, ("z", "x"))
         e = (
-            series.counterfactual(s, Baseline())
+            series.counterfactual(s, model=Baseline())
             if name == "counterfactual"
             else getattr(series, name)(s)
         )
@@ -105,7 +105,7 @@ def test_short_prediction(level: str) -> None:
         data = rng.normal(size=(2, m))
         x, y = (data if level == "fixed" else data.cumsum(axis=1)) + 100
         frame = pd.DataFrame({"t": range(m), "x": x, "y": y})
-        e = series.structural(Series(frame, "t", "y", n, ("x",)), level)
+        e = series.structural(Series(frame, "t", "y", n, ("x",)), level=level)
         warnings += any(c.status == "warn" and c.params.get("control") == "x" for c in e.checks)
         rejections += e.p_value < 0.05
         misses += not e.absolute.low <= 0 <= e.absolute.high

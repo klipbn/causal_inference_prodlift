@@ -16,13 +16,16 @@ from ._common import estimate, result
     id="series.counterfactual",
     tier="validated",
     needs=Series,
+    inference="placebo-t",
     estimands=("ATT",),
     designs=("single_event",),
     assumptions=("series.exchangeable",),
     references=("https://otexts.com/fpp3/tscv.html",),
     coverage=("test_series_coverage.py::test_series_null",),
 )
-def counterfactual(series: Series, model: Any, windows: int = 20) -> Effect:
+def counterfactual(
+    series: Series, *, model: Any, windows: int = 20, level: float = 0.95, seed: int = 0
+) -> Effect:
     """Subtract mean rolling-origin forecast error from the observed gap.
 
     Fit a fresh model on controls (time index if absent) at each origin.
@@ -33,7 +36,7 @@ def counterfactual(series: Series, model: Any, windows: int = 20) -> Effect:
     --------
     >>> from prodlift.stats.linear import Ridge
     >>> s=Series(pd.DataFrame(dict(t=range(20),y=np.arange(20.)**2)),"t","y",18)
-    >>> counterfactual(s,Ridge()).claim.value
+    >>> counterfactual(s,model=Ridge()).claim.value
     'forecast'
     """
 
@@ -67,6 +70,7 @@ def counterfactual(series: Series, model: Any, windows: int = 20) -> Effect:
             "placebo-t",
             k - 1,
             {"placebo": table},
+            confidence=level,
             bias=bias,
         )
 

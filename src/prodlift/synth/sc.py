@@ -81,6 +81,7 @@ def _effect(
 @method(
     id="synth.sc",
     needs=Panel,
+    inference="placebo",
     estimands=("ATT",),
     designs=("single_event",),
     assumptions=_ASSUMPTIONS,

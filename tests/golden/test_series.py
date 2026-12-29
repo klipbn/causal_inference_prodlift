@@ -9,7 +9,7 @@ def test_series_reference(dataset, golden):
     d["x"] = d.drop(columns="California").mean(axis=1)
     s = Series(d.reset_index(), "Year", "California", 1989, ("x",))
     ref = golden("timeseries.segmented_ols_hac2")
-    table = series.its(s, 2).tables["coefficients"]
+    table = series.its(s, hac_lags=2).tables["coefficients"]
     assert list(table.term) == ref["columns"]
     for key in ("coef", "se"):
         np.testing.assert_allclose(table[key], ref[key], atol=0, rtol=1e-6)

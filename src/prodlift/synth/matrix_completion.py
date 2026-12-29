@@ -7,6 +7,7 @@ from ..core.effect import Effect
 from ..core.registry import method
 from ._fit import Float, Mask
 from ._low_rank import ASSUMPTIONS, COVERAGE, result, sample
+from ._refit import refit
 
 
 def complete(y: Float, w: Float, penalty: float) -> Float:
@@ -61,20 +62,24 @@ def select(y: Float, mask: Mask, seed: int) -> float:
 @method(
     id="synth.matrix_completion",
     needs=Panel,
+    inference="refit_placebo",
     estimands=("ATT",),
     designs=("single_event", "staged"),
-    assumptions=ASSUMPTIONS,
-    references=("arXiv:1710.10251",),
+    assumptions=(*ASSUMPTIONS, "refit_placebo"),
+    references=("arXiv:1710.10251", "arXiv:1812.09970"),
     tier="validated",
-    coverage=COVERAGE,
+    coverage=(*COVERAGE, "test_synth.py::test_refits"),
     golden=("synth.published_sdid_paper_table1.MC",),
 )
+@refit
 def matrix_completion(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
     """Fit additive effects plus a low-rank matrix on untreated cells.
 
     Minimize half squared error plus lambda times the nuclear norm.
     Five random validation splits select lambda under stable latent structure.
     Panel weights apply to aggregation of treated cells only.
+
+    Rank ATT against retuned donor placebos assuming exchangeable errors.
 
     Examples
     --------
