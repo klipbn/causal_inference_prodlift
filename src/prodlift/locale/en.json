@@ -353,5 +353,15 @@
   "method.geo.lift": "Geographic lift and incremental return on ad spend",
   "geo.donors": "Donor regions are unaffected by the campaign.",
   "geo.weak": "Incremental spend is indistinguishable from zero. Report total lift instead.",
-  "geo.no_se": "With uncertain spend, the Fieller interval requires an effect standard error. Report total lift instead."
+  "geo.no_se": "With uncertain spend, the Fieller interval requires an effect standard error. Report total lift instead.",
+  "method.interference.exposure": "Network exposure contrast",
+  "method.interference.two_stage": "Randomized saturation contrasts",
+  "interference.local_exposure": "Assignments are independent and the exposure map captures all local interference.",
+  "interference.random": "Both stages are randomized and spillovers stay within clusters.",
+  "interference.input": "Use unweighted binary treatment, two distinct labels, nonnegative draws and probabilities strictly between zero and one.",
+  "interference.graph": "List distinct neighbor row positions per unit, excluding itself.",
+  "interference.variance": "Unstable network variance. Collect more independent neighborhoods.",
+  "interference.draws": "For large neighborhoods specify positive simulation draws.",
+  "interference.support": "Check both labels have positive probability and at least two observations each. Increase draws if simulating.",
+  "interference.saturation": "Specify clusters and two assigned fractions below one matching actual shares, with replication per fraction."
 }
