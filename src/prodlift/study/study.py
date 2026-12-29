@@ -12,7 +12,7 @@ from ..core import registry
 from ..core._tables import Table
 from ..core.checks import Check
 from ..core.effect import Effect, EffectTable
-from ..core.errors import DataProblem
+from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import language, tr
 from ..core.journal import Journal, verify
 from ..decide import Decision, Money, Verdict
@@ -189,7 +189,29 @@ class Study:
             self.journal.append("run", self.data)
             return self.result
         options = d.params if d else _options(name, self._context)
-        effect = self._estimate(name, options, False)
+        try:
+            effect = self._estimate(name, options, False)
+        except NotIdentified as exc:
+            if d or self.primary:
+                raise
+            reason = f"{name} — {tr('study.unidentified', self.lang)} {exc}"
+            plan.table.loc[plan.table.method == name, ["status", "reason", "reason_key"]] = [
+                "excluded",
+                reason,
+                "unidentified",
+            ]
+            plan = replace(plan, recommended=None, missing=(reason,))
+            self._plan = deepcopy(plan)
+            self.journal.append(
+                "run",
+                self.data,
+                name,
+                {**options, "status": "no_claim", "reason": "study.unidentified"},
+            )
+            self.result = StudyResult(
+                None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
+            )
+            return self.result
         if not d or not d.before_run:
             effect = effect.with_checks(Check("study.exploratory", "warn"))
         alternatives = EffectTable(

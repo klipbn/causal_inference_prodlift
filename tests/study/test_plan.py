@@ -221,3 +221,65 @@ def test_screen_propagates_internal_error(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setitem(registry._functions, "design.backtest", broken)
     with pytest.raises(lift.DataProblem, match="unexpected input"):
         study(1, 4, 6).plan()
+
+
+@pytest.mark.parametrize("donors", [1, 2, 3])
+@pytest.mark.parametrize("pre", [1, 3, 5])
+def test_did_support(donors: int, pre: int) -> None:
+    p = lift.sim.panel(donors + 2, pre + 3, start=pre, treated=2, staggered=False, seed=2).data
+    s = lift.Study(p, question="Change?", assignment="staged")
+    plan = s.plan()
+    if donors == 1:
+        assert (
+            plan.table.loc[plan.table.method.str.startswith("did."), "status"] == "excluded"
+        ).all()
+        assert not plan.executable and plan.recommended is None
+        assert s.run().verdict.code == "no_claim"
+    else:
+        assert plan.executable and s.run().effect.method == plan.recommended
+
+
+@pytest.mark.parametrize(("pre", "missing"), [(1, 0), (1, 1), (3, 2), (3, 4)])
+def test_did_missing_pair(pre: int, missing: int) -> None:
+    p = lift.sim.panel(4, pre + 3, start=pre, treated=2, staggered=False, seed=1).data
+    frame = p.data.drop(p.data.index[p.data[p.time] == missing][0])
+    s = lift.Study(replace(p, data=frame), question="Change?", assignment="staged")
+    plan = s.plan()
+    assert plan.recommended is None and not plan.executable
+    assert s.run().verdict.code == "no_claim" and plan.missing
+
+
+def test_automatic_identification_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    from prodlift.core import registry
+
+    s = study(3, 15, 1)
+    name = "did.two_by_two"
+    assert s.plan().recommended == name
+    calls = []
+
+    def fail(panel: lift.Panel) -> None:
+        calls.append(panel)
+        raise lift.NotIdentified("Insufficient overlap")
+
+    monkeypatch.setitem(registry._functions, name, fail)
+    r = s.run()
+    assert r.verdict.code == "no_claim" and r.exploratory and r.effect is None
+    assert not r.plan.executable and "Insufficient overlap" in r.plan.missing[0]
+    event = s.journal.events[-1]
+    assert event["method"] == name and event["params"]["status"] == "no_claim"
+    assert len(calls) == 1 and s.verify(s.journal, s.data).status == "pass"
+    s.declare(name)
+    with pytest.raises(lift.NotIdentified):
+        s.run()
+
+
+@pytest.mark.parametrize(("pre", "method"), [(1, "did.two_by_two"), (2, "did.att_gt")])
+def test_no_overlap(pre: int, method: str) -> None:
+    p = lift.sim.panel(4, pre + 3, start=pre, treated=2, staggered=False, seed=3).data
+    s = lift.Study(p, question="Change?", assignment="staged")
+    plan = s.plan()
+    assert plan.table.set_index("method").loc[method, "status"] == "excluded"
+    if plan.recommended:
+        assert s.run().effect.method == plan.recommended
+    else:
+        assert s.run().verdict.code == "no_claim"

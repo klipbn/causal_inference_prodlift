@@ -9,11 +9,13 @@ import numpy as np
 import pandas as pd
 
 from ..core import registry
+from ..core._panel import PanelArrays
 from ..core._tables import Table
 from ..core.checks import Check
 from ..core.contracts import Panel, Series, Trial
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
+from ..stats import logit
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,10 @@ _EXCLUDE = (
     ("reversal", "*", "reversal", "did.switchers"),
     ("alone", "*", "alone", "series.*"),
     ("single", "did.*", "single", ""),
+    ("few", "did.*", "did_donors", ""),
+    ("pairs", "did.*", "pairs", ""),
+    ("overlap", "did.att_gt", "overlap", ""),
+    ("overlap", "did.two_by_two", "overlap", ""),
     ("short", "synth.*", "short", ""),
     ("baseline", "*", "baseline", "did.two_by_two"),
     ("constant", "synth.*", "constant", ""),
@@ -120,6 +126,8 @@ def _panel_context(data: Panel, c: _Context) -> None:
     if (np.maximum.accumulate(exposed, axis=1) & (a.D == 0)).any():
         c.flags.add("reversal")
     if donors:
+        if k >= 2 and donors >= 2 and c.pre:
+            _did_support(a, c)
         history = a.Y[:, : c.pre]
         if c.pre >= 2 and np.all(history == history.flat[0]):
             c.flags.add("constant")
@@ -152,6 +160,38 @@ def _panel_context(data: Panel, c: _Context) -> None:
             c.flags.add("none")
             return
         c.data = Series(frame, data.time, data.outcome, post.iloc[0])
+
+
+def _did_support(a: PanelArrays, c: _Context) -> None:
+    # With a single baseline, only the first follow-up enters two_by_two.
+    end = 2 if c.pre == 1 else len(a.periods)
+    if (
+        not np.isfinite(a.Y[:, :end]).all()
+        or not np.isfinite(a.D[:, :end]).all()
+        or len(pd.unique(a.clusters)) < 2
+    ):
+        c.flags.add("pairs")
+        return
+    if not a.covariates.shape[2] or "reversal" in c.flags:
+        return
+    # Mirror the default not-yet-treated risk sets and varying bases.
+    # Only assignment, baseline covariates and exposure weights enter the fit.
+    exposed = a.D[:, :end] == 1
+    onset = np.where(exposed.any(axis=1), exposed.argmax(axis=1), end)
+    for start in np.unique(onset[onset < end]):
+        treated = onset == start
+        for j in range(1, end):
+            base = min(j, start) - 1
+            use = treated | (onset > j)
+            x = np.column_stack((np.ones(use.sum()), a.covariates[use, base]))
+            for t in (j, base):
+                w = a.weights[use, t]
+                if t == base and np.array_equal(w, a.weights[use, j]):
+                    continue
+                prob = logit.fit(treated[use], x, weights=w).predict(x)
+                if np.any((prob <= 0) | (prob >= 1)):
+                    c.flags.add("overlap")
+                    return
 
 
 def _size_flags(data: Panel, c: _Context, donors: int, available: int) -> None:
