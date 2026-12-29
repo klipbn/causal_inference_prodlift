@@ -120,9 +120,13 @@ def test_single_assignment(metric):
 @pytest.mark.parametrize("g", [4, 6, 29, 30, 31, 40])
 @pytest.mark.parametrize("control", [0, 1])
 @pytest.mark.parametrize("metric", [lift.Mean("m", "y"), lift.Ratio("m", "y", "d")])
-def test_constant_cluster_outcome(g, control, metric):
+@pytest.mark.parametrize("spread", [False, True])
+def test_constant_cluster_outcome(g, control, metric, spread):
     c = np.arange(g)
-    df = pd.DataFrame({"c": c, "z": c % 2, "y": 1.0, "d": 1})
+    if spread:
+        c = np.repeat(c, 2 * np.where(c % 2, 6, 1 + c % 3))
+    y = np.resize([0.0, 0.2], len(c)) if spread else 1.0
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": y, "d": 1})
     t = lift.Trial(df, "z", control, (metric,), cluster="c")
     ratio = isinstance(metric, lift.Ratio)
     fn = lift.experiment.ratio if ratio else lift.experiment.mean
@@ -204,4 +208,16 @@ def test_near_proportional_ratio():
     df = pd.DataFrame({"c": c, "z": c % 2, "y": y, "d": 49})
     e = lift.experiment.cluster(replace(trial(), data=df), metric="m")
     assert e.absolute.value == np.spacing(1.0) / (40 * 49)
+    assert e.se > 0
+
+
+@pytest.mark.parametrize("g", [4, 6, 29, 30, 40])
+def test_distinct_cluster_means_below_one_ulp(g):
+    c = np.repeat(np.arange(g), 2)
+    y = np.resize([1.0, 3.0], len(c))
+    y[2] = np.nextafter(1.0, 2.0)
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": y, "d": 1})
+    t = lift.Trial(df, "z", 0, (lift.Mean("m", "y"),), cluster="c")
+    e = lift.experiment.cluster(t, metric="m", draws=399)
+    assert e.absolute.value == np.spacing(1.0) / (2 * (g // 2))
     assert e.se > 0

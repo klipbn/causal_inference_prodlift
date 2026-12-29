@@ -70,15 +70,6 @@ def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Inte
     return p(0), Interval(value, bound(-width), bound(width))
 
 
-def _check_variation(y: np.ndarray, d: np.ndarray, z: np.ndarray, c: np.ndarray) -> None:
-    """Reject zero within-arm variation of cluster ratios (means for unit weights)."""
-    totals = np.bincount(c, weights=d)
-    ratios = np.bincount(c, weights=y) / totals
-    treated = np.bincount(c, weights=z) > 0
-    if np.ptp(ratios[treated]) == 0 and np.ptp(ratios[~treated]) == 0:
-        raise InsufficientClusters("cluster_variance")
-
-
 @method(
     id="experiment.cluster",
     needs=Trial,
@@ -128,24 +119,21 @@ def cluster(
         raise DataProblem(tr("experiment.draws"))
     c, labels = pd.factorize(rows[key])
     g = len(labels)
-    # The intercept absorbs a common offset, even when it dwarfs the contrast.
-    y = y - y[0]
-    _check_variation(y, np.ones_like(y), z, c)
-    fit = ols(y, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
-    e = result(
-        trial,
-        "cluster",
-        metric,
-        level,
-        len(y),
-        float(y[z == 1].mean() - y[z == 0].mean()),
-        float(np.sqrt(fit.cov[1, 1])),
-        g - 1,
-    )
+    value, se = _contrast(y, np.ones_like(y), z.astype(bool), c, g)
+    e = result(trial, "cluster", metric, level, len(y), value, se, g - 1)
     e = replace(e, n={**e.n, "clusters": g})
     if g >= 30:
         return e
-    p, interval = _exact(y, z, c, level) if g < 6 else _wild(fit, e, seed, draws)
+    # Assignments and Webb weights are constant within clusters. Repeating
+    # centered cluster means preserves their scores and the original n.
+    sums, counts = _totals(y, np.ones_like(y), c)
+    means = [Fraction(a, b) for a, b in zip(sums, counts, strict=True)]
+    y = np.array([float(m - means[0]) for m in means])[c]
+    if g < 6:
+        p, interval = _exact(y, z, c, level)
+    else:
+        fit = ols(y, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
+        p, interval = _wild(fit, e, seed, draws)
     return replace(
         e, absolute=interval, p_value=p, inference="permutation" if g < 6 else "wild_cluster"
     )
@@ -186,22 +174,8 @@ def _cluster_ratio(
         raise InsufficientClusters(reason)
     y = rows[m.numerator].to_numpy(dtype=float)
     d = rows[m.denominator].to_numpy(dtype=float)
-    treated, vt = _ratio_arm(y[z], d[z], c[z])
-    control, vc = _ratio_arm(y[~z], d[~z], c[~z])
-    variance = vt + vc
-    if variance == 0:
-        raise InsufficientClusters("cluster_variance")
-    correction = g / (g - 1) * (n - 1) / (n - 2)
-    e = result(
-        trial,
-        "cluster",
-        metric,
-        level,
-        n,
-        float(treated - control),
-        float(np.sqrt(correction * variance)),
-        g - 1,
-    )
+    value, se = _contrast(y, d, z, c, g)
+    e = result(trial, "cluster", metric, level, n, value, se, g - 1)
     return replace(
         e,
         estimand="ratio_difference",
@@ -211,7 +185,21 @@ def _cluster_ratio(
     )
 
 
-def _ratio_arm(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[Fraction, float]:
+def _contrast(
+    y: np.ndarray, d: np.ndarray, z: np.ndarray, c: np.ndarray, g: int
+) -> tuple[float, float]:
+    # For D=1 the ratio scores are exactly the two-arm OLS cluster scores.
+    treated, vt = _ratio_arm(y[z], d[z], c[z])
+    control, vc = _ratio_arm(y[~z], d[~z], c[~z])
+    variance = vt + vc
+    if variance == 0:
+        raise InsufficientClusters("cluster_variance")
+    n = len(y)
+    correction = g / (g - 1) * (n - 1) / (n - 2)
+    return float(treated - control), float(np.sqrt(correction * variance))
+
+
+def _totals(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[list[int], list[int]]:
     # All binary64 inputs are integers in units of a common power of two.
     # Keep cross-products exact even for rates like 1/49 or a large common shift.
     bits = max(0, 53 - min(int(np.frexp(x)[1].min()) for x in (y, d)))
@@ -223,7 +211,11 @@ def _ratio_arm(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[Fraction, f
             sums[group] += num << (bits + 1 - den.bit_length())
         return sums
 
-    ys, ds = totals(y), totals(d)
+    return totals(y), totals(d)
+
+
+def _ratio_arm(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[Fraction, float]:
+    ys, ds = _totals(y, d, c)
     num, den = sum(ys), sum(ds)
     scale = den * den
     scores = ((a * den - b * num) / scale for a, b in zip(ys, ds, strict=True))
