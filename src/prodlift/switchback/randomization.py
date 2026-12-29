@@ -59,6 +59,16 @@ def _focal(
 def _conditional(
     labels: Float, scores: Float, balanced: bool, draws: int, rng: np.random.Generator, center: bool
 ) -> float:
+    if not center and len(labels) == 1 and 2**labels.size <= min(draws, 4096):
+        # A Monte Carlo tail can cross alpha even when no exact tail can.
+        row = labels[0]
+        bits = np.arange(2**row.size)[:, None] >> np.arange(row.size)
+        assignments = bits & 1
+        if balanced:
+            assignments = assignments[assignments.sum(axis=1) == row.sum()]
+        exact = ((2 * assignments - 1) * scores).sum(axis=1)
+        actual = ((2 * row - 1) * scores[0]).sum()
+        return float(np.mean(abs(exact) >= abs(actual)))
     observed = 0.0
     simulated = np.zeros(draws)
     for row, values in zip(labels, scores, strict=True):
@@ -153,8 +163,12 @@ def randomization_test(
     the first eligible outcome with later outcomes when available. Anticipation
     tests future influence allowing arbitrary past effects. Markets must be
     independent. The schedule may follow an untreated baseline in panel.
-    Check.statistic is the two-sided Monte Carlo p-value with
-    the observed draw included. Nonrejection does not establish power.
+    Check.statistic is a two-sided p-value. Single-market carryover
+    enumerates all binary vectors when they fit in min(draws, 4096),
+    retaining the realized count for balanced designs. Otherwise use
+    Monte Carlo with the observed draw included. With six free blocks
+    in a balanced market even the smallest exact tail exceeds 5%.
+    Nonrejection does not establish power.
 
     Examples
     --------

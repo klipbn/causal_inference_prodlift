@@ -41,3 +41,24 @@ def test_two_blocks(null, truth):
     # Four independent coins, two extreme signs. Pairwise inference doubles the tail.
     p = switchback.randomization_test(panel, plan, null=null, draws=50000, seed=18).statistic
     assert p == pytest.approx(truth, abs=0.01)
+
+
+def test_balanced_carryover_exact_tail():
+    import numpy as np
+
+    plan = switchback.design(60, 1, 1, n_blocks=12, seed=0)
+    d = plan.schedule[0]
+    free = d[list(plan.starts[::2])]
+    y = np.zeros(60)
+    y[np.array(plan.starts[1::2]) + 1] = 2.0 * free - 1
+    panel = Panel(
+        pd.DataFrame({"i": 0, "t": range(60), "d": d, "y": y}), "i", "t", "y", treated="d"
+    )
+    from math import comb
+
+    # Complement is feasible only when half the free blocks are treated.
+    truth = (1 + int(free.sum() == 3)) / comb(6, int(free.sum()))
+    for seed in range(3):
+        check = switchback.randomization_test(panel, plan, 1, null="carryover", seed=seed)
+        assert check.statistic == truth
+        assert check.status == "warn"
