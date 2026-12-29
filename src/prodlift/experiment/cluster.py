@@ -2,7 +2,9 @@
 
 from collections.abc import Hashable
 from dataclasses import replace
+from fractions import Fraction
 from itertools import combinations
+from math import fsum
 
 import numpy as np
 import pandas as pd
@@ -184,18 +186,11 @@ def _cluster_ratio(
         raise InsufficientClusters(reason)
     y = rows[m.numerator].to_numpy(dtype=float)
     d = rows[m.denominator].to_numpy(dtype=float)
-    # Subtract the same rate from both arms before summing the numerators.
-    anchor = d.argmax()
-    y = y - (y[anchor] / d[anchor]) * d
-    _check_variation(y, d, z, c)
-    values = []
-    variance = 0.0
-    for i in (z, ~z):
-        total = d[i].sum()
-        r = y[i].sum() / total
-        values.append(r)
-        scores = np.bincount(c[i], weights=(y[i] - r * d[i]) / total)
-        variance += float(scores @ scores)
+    treated, vt = _ratio_arm(y[z], d[z], c[z])
+    control, vc = _ratio_arm(y[~z], d[~z], c[~z])
+    variance = vt + vc
+    if variance == 0:
+        raise InsufficientClusters("cluster_variance")
     correction = g / (g - 1) * (n - 1) / (n - 2)
     e = result(
         trial,
@@ -203,7 +198,7 @@ def _cluster_ratio(
         metric,
         level,
         n,
-        float(values[0] - values[1]),
+        float(treated - control),
         float(np.sqrt(correction * variance)),
         g - 1,
     )
@@ -214,3 +209,22 @@ def _cluster_ratio(
         assumptions=(*e.assumptions, "positive_denominator"),
         n={**e.n, "clusters": g},
     )
+
+
+def _ratio_arm(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[Fraction, float]:
+    # All binary64 inputs are integers in units of a common power of two.
+    # Keep cross-products exact even for rates like 1/49 or a large common shift.
+    bits = max(0, 53 - min(int(np.frexp(x)[1].min()) for x in (y, d)))
+
+    def totals(x: np.ndarray) -> list[int]:
+        sums = [0] * (int(c.max()) + 1)
+        for group, value in zip(c.tolist(), x.tolist(), strict=True):
+            num, den = value.as_integer_ratio()
+            sums[group] += num << (bits + 1 - den.bit_length())
+        return sums
+
+    ys, ds = totals(y), totals(d)
+    num, den = sum(ys), sum(ds)
+    scale = den * den
+    scores = ((a * den - b * num) / scale for a, b in zip(ys, ds, strict=True))
+    return Fraction(num, den), fsum(score * score for score in scores)

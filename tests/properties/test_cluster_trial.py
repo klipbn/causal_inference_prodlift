@@ -162,3 +162,46 @@ def test_no_variation_between_clusters_within_arms(metric):
     t = lift.Trial(df, "z", 0, (metric,), cluster="c")
     with pytest.raises(lift.NotIdentified):
         lift.experiment.cluster(t, metric="m")
+
+
+@pytest.mark.parametrize("control", [0, 1])
+def test_constant_fraction(control):
+    c = np.arange(40)
+    z = c % 2
+    y = np.where(z, 5, 1 + c // 2 % 3)
+    df = pd.DataFrame({"c": c, "z": z, "y": y, "d": 49 * y})
+    t = replace(trial(), data=df, control=control)
+    for entry in (lift.experiment.cluster, lift.experiment.ratio):
+        with pytest.raises(lift.NotIdentified):
+            entry(t, metric="m")
+    with pytest.raises(lift.NotIdentified):
+        lift.experiment.analyze(t)
+    report = study(t).run()
+    assert report.verdict.code == "no_claim"
+    assert any(c.id == "study.cluster_variance" and c.critical for c in report.plan.checks)
+
+
+@pytest.mark.parametrize("control", [0, 1])
+def test_weighted_ratio_shift(control):
+    c = np.arange(40)
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": c % 7 + c % 2, "d": c % 9 + 1})
+    t = replace(trial(), data=df, control=control)
+    shifted = replace(t, data=df.assign(y=df.y + 2**48 * df.d))
+    base = lift.experiment.cluster(t, metric="m")
+    for e in (
+        lift.experiment.cluster(shifted, metric="m"),
+        lift.experiment.ratio(shifted, metric="m"),
+        study(shifted).run().effect,
+        lift.experiment.analyze(shifted)[0],
+    ):
+        assert (e.absolute, e.se, e.p_value) == (base.absolute, base.se, base.p_value)
+
+
+def test_near_proportional_ratio():
+    c = np.repeat(np.arange(40), 2)
+    y = np.ones(len(c))
+    y[3] = np.nextafter(1.0, 2.0)
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": y, "d": 49})
+    e = lift.experiment.cluster(replace(trial(), data=df), metric="m")
+    assert e.absolute.value == np.spacing(1.0) / (40 * 49)
+    assert e.se > 0
