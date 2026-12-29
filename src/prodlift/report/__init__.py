@@ -80,7 +80,7 @@ def _safe_config(value: Any, association: bool) -> Any:
     if isinstance(value, str):
         # Slashes in ratios and standalone public links are useful in reports.
         probe = re.sub(r"</[\w-]+>", "", value)
-        public = re.fullmatch(r"\w+/\w+|https?://[\w.-]+(?:/[\w.~%-]*)*", probe, re.I)
+        public = re.fullmatch(r"\w+/\w+|https?://[\w.-]+(?:/[\w.~%-]*)*", probe, re.IGNORECASE)
         if not public and ("/" in probe or "\\" in probe):
             return "…"
         if association:
