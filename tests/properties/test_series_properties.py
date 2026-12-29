@@ -133,3 +133,27 @@ def test_fixed_regressor_uncertainty() -> None:
     variance = residual @ residual / 3 * (1 / 5 + 1 / 10 + delta**2 / (centered @ centered))
     assert e.se == pytest.approx(np.sqrt(variance))
     assert e.p_value == pytest.approx(2 * t.sf(abs(e.absolute.value) / np.sqrt(variance), 3))
+
+
+@pytest.mark.parametrize(
+    ("name", "n", "length"), [("counterfactual", 22, 25), ("structural", 51, 67), ("its", 22, 25)]
+)
+@pytest.mark.parametrize("shift", [0.0, np.spacing(7.3), -0.73, 0.73])
+def test_flat_history(name: str, n: int, length: int, shift: float) -> None:
+    from prodlift.stats.linear import Ridge
+
+    t = np.arange(length)
+    s = Series(pd.DataFrame({"t": t, "y": 7.3 + shift * (t >= n)}), "t", "y", n)
+    kwargs = {"model": Ridge()} if name == "counterfactual" else {}
+    e = getattr(series, name)(s, **kwargs)
+    if abs(shift) < 0.01:
+        assert e.absolute.value == e.total.value == 0
+        assert e.absolute.low <= 0 <= e.absolute.high
+        assert e.p_value == 1
+        assert (e.tables["forecast"]["effect"] == 0).all()
+    else:
+        assert e.absolute.value == pytest.approx(shift)
+        assert e.total.value == pytest.approx(shift * (length - n))
+    (warning,) = [c for c in e.checks if c.id == "series.flat"]
+    assert warning.status == "warn" and warning.text("ru") != warning.text("en")
+    assert e.claim == "forecast"

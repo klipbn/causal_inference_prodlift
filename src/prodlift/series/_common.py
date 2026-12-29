@@ -12,12 +12,12 @@ from prodlift.core.errors import invalid_data
 from prodlift.core.registry import lookup
 
 
-def estimate(
-    s: Series,
-    run: Callable[..., Effect],
-    *,
-    diagnostic: Callable[[np.ndarray, int], tuple[float, bool]] | None = None,
-) -> Effect:
+def flat_history(y: np.ndarray, n: int) -> bool:
+    """Compare the historical range at the precision of the series scale."""
+    return n > 0 and bool(np.ptp(y[:n]) <= 8 * np.finfo(float).eps * abs(y[0]))
+
+
+def estimate(s: Series, run: Callable[..., Effect]) -> Effect:
     n = int((s.data[s.time] < s.start).sum())
     if n >= len(s.data) or s.outcome in s.controls:
         raise invalid_data("start, controls")
@@ -33,12 +33,9 @@ def estimate(
     mode, _, lag = e.inference.partition(":")
     checks = [Check("series." + mode, "pass", statistic=0.0, params={"summary": True, "lag": lag})]
     for c in s.controls:
-        if diagnostic:
-            statistic, warn = diagnostic(s.data[c].to_numpy(float), n)
-        else:
-            test = one(c)
-            statistic = test.absolute.value
-            warn = test.absolute.low > 0 or test.absolute.high < 0
+        test = one(c)
+        statistic = test.absolute.value
+        warn = test.absolute.low > 0 or test.absolute.high < 0
         checks.append(
             Check(
                 "series.shift" if warn else "series.stable",
@@ -73,6 +70,13 @@ def result(
         raise invalid_data("level")
     h = len(pred)
     observed = y[-h:]
+    flat = flat_history(y, len(y) - h)
+    if flat:
+        # Fitting, averaging and bias correction can each cost a few ulps.
+        tol = 8 * np.finfo(float).eps * abs(y[0])
+        pred = np.where(abs(pred - observed) <= tol, observed, pred)
+        if se <= tol:
+            se = 0.0
     diff = observed - pred
     value = float(diff.mean())
     radius = float(t.ppf((1 + confidence) / 2, df)) * se
@@ -87,7 +91,7 @@ def result(
         }
     )
     interval = Interval(value, value - radius, value + radius)
-    return Effect(
+    effect = Effect(
         "series." + name,
         s.outcome,
         "ATT",
@@ -104,3 +108,8 @@ def result(
         tables={"forecast": forecast, **(tables or {})},
         meta={"min_p_value": 0.0, "p_min": 0.0, **meta},
     )
+    if flat:
+        return effect.with_checks(
+            Check("series.flat", "warn", critical=True, params={"summary": True})
+        )
+    return effect

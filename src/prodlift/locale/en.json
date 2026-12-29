@@ -112,6 +112,8 @@
   "series.exogenous": "Predictors are unaffected by the intervention.",
   "series.exchangeable": "Historical and future forecast errors are exchangeable.",
   "series.shift": "Control {control} shifted at launch. Check its exposure.",
+  "series.flat": "The pre-event series is constant. The history cannot establish forecast uncertainty. Interpret the gap descriptively.",
+  "series.constant": "Constant forecast at the historical level.",
   "series.stable": "No shift detected in {control}.",
   "untreated_controls": "No control shift detected. Verify exposure independently.",
   "series.uncalibrated": "Trend or seasonal interval coverage is unverified. Interpret this as a forecast only.",

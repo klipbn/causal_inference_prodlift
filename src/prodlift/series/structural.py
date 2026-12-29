@@ -6,10 +6,11 @@ from scipy.stats import t
 from prodlift.core.checks import Check
 from prodlift.core.contracts import Series
 from prodlift.core.effect import Effect, Interval
+from prodlift.core.errors import invalid_data
 from prodlift.core.registry import method
 from prodlift.stats import kalman
 
-from ._common import estimate, result
+from ._common import estimate, flat_history, result
 
 
 def _prediction(y: np.ndarray, x: np.ndarray, n: int, level: str) -> tuple[float, float, int]:
@@ -107,6 +108,20 @@ def structural(
     def run(y: np.ndarray, x: np.ndarray, n: int) -> Effect:
         h = len(y) - n
         x = x[:, np.ptp(x[:n], axis=0) > 0]
+        if flat_history(y, n):
+            # With no innovations the likelihood has no positive variance maximum.
+            season = series.season
+            if level not in ("local", "trend", "fixed"):
+                raise invalid_data("level")
+            if season is not None and (not isinstance(season, (int, np.integer)) or season < 2):
+                raise invalid_data("season")
+            if n <= (season or 1) + int(level == "trend") + x.shape[1]:
+                raise invalid_data("y, X, season")
+            e = result(
+                series, "structural", y, np.full(h, y[0]), 0.0, "constant", confidence=confidence
+            )
+            e.tables["forecast"]["se"] = 0.0
+            return e
         fit = kalman.fit(y[:n], x[:n], level=level, season=series.season)
         pred, scale = fit.forecast(h, x[n:])
         fixed = level == "fixed" and series.season is None
@@ -134,12 +149,4 @@ def structural(
             )
         return e
 
-    def diagnostic(y: np.ndarray, n: int) -> tuple[float, bool]:
-        if np.ptp(y[:n]) == 0:
-            gap = float((y[n:] - y[0]).mean())
-            return gap, gap != 0
-        test = run(y, np.empty((len(y), 0)), n)
-        lo, hi = test.absolute.low, test.absolute.high
-        return test.absolute.value, bool(lo > 0 or hi < 0)
-
-    return estimate(series, run, diagnostic=diagnostic)
+    return estimate(series, run)
