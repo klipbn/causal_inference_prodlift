@@ -3,7 +3,6 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import combinations
-from math import comb
 
 import numpy as np
 import pandas as pd
@@ -115,12 +114,14 @@ def _assignments(d: Index, sizes: list[int]) -> Iterator[tuple[list[Index], Inde
 def _exact_count(pool: int, sizes: list[int], draws: int) -> int:
     if sizes == [1]:
         return pool
-    exhaustive = pool < 200
+    limit = max(999, draws)
     count = 1
     for size in sizes:
-        count *= comb(pool, size)
-        if not exhaustive and count > draws:
-            return 0
+        # Build the binomial coefficient incrementally to bound even a single huge cohort.
+        for k in range(1, min(size, pool - size) + 1):
+            count = count * (pool - k + 1) // k
+            if count > limit:
+                return 0
         pool -= size
     return count
 
@@ -221,9 +222,9 @@ def sdid(
     Subtract the weighted historical gap from the mean post gap.
     Disable both weight fits for ordinary DiD. Spatial placebo ranks
     assume exchangeable errors. The interval retains constant shifts
-    with p >= 1 - level. Enumerate singleton placebos and all assignments
-    with fewer than 200 donors. For larger pools, sample only when the
-    number of joint assignments exceeds draws.
+    with p >= 1 - level. Enumerate singleton placebos. For joint placebos,
+    enumerate up to max(999, draws) distinct assignments. Above that
+    threshold sample draws assignments using seed.
     Normal intervals use fixed-weight jackknife or a refitted unit
     bootstrap stratified by cohort, conditioning on cohort sizes.
 
