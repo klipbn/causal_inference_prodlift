@@ -57,3 +57,11 @@
 - Версия · 0.1.0.dev0
 
 - Отпечаток данных · <fingerprint>
+
+## Журнал исследования
+
+    {"event": "create", "fingerprint": "<fingerprint>", "method": null, "number": 1, "params": {"assignment": "staged", "shared_budget": null}, "previous": "<previous>", "time": "<time>", "version": "0.1.0.dev0"}
+
+    {"event": "declare", "fingerprint": "<fingerprint>", "method": "did.att_gt", "number": 2, "params": {"params": {}, "robustness": [], "source": "g", "start": "4"}, "previous": "<previous>", "time": "<time>", "version": "0.1.0.dev0"}
+
+    {"event": "run", "fingerprint": "<fingerprint>", "method": "did.att_gt", "number": 3, "params": {"aggregate": "simple", "anticipation": 0, "balance_horizon": null, "bands": "pointwise", "base": "varying", "control": "not_yet", "level": 0.95, "method": "dr", "seed": 0}, "previous": "<previous>", "time": "<time>", "version": "0.1.0.dev0"}

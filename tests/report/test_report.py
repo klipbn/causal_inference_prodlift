@@ -69,6 +69,8 @@ def test_snapshot(study, lang, code, monkeypatch, tmp_path):
         assert ("эффект" if lang == "ru" else "effect") not in md.lower()
     assert ("2,00 [1,00 – 3,00]" if lang == "ru" else "2.00 [1.00 – 3.00]") in doc["summary"]
     md = md.replace(study.data.fingerprint(), "<fingerprint>")
+    for event in study.journal.events:
+        md = md.replace(event["time"], "<time>").replace(event["previous"], "<previous>")
     assert md == (HERE / f"{code}-{lang}.md").read_text(encoding="utf-8")
 
 
@@ -107,7 +109,9 @@ def test_refuted_and_multiple_specifications() -> None:
     assert doc["verdict"] == "no_claim"
     assert check.text("ru") in str(doc)
     assert "Посчитано спецификаций · 2" in str(doc)
-    assert "эффект" not in doc["summary"].lower()
+    s.journal.append("refute", p, "did.twfe", {"tests": ["Эффект", "effect"]})
+    for fmt in ("md", "html", "json"):
+        assert "эффект" not in s.report(format=fmt, lang="ru").lower()
 
 
 def test_estimate_only() -> None:
@@ -123,3 +127,30 @@ def test_estimate_only() -> None:
     assert "95%" in doc["summary"]
     with pytest.raises(lift.DataProblem):
         s.report(format="pdf")
+
+
+def test_five_specifications(monkeypatch):
+    monkeypatch.setitem(sys.modules, "matplotlib.figure", None)
+    p = lift.sim.panel(20, 12, start=8, treated=10, staggered=False).data
+    p.data["private"] = "hidden-observation"
+    s = lift.Study(p, question="Change?", assignment="staged")
+    s.declare("did.twfe")
+    s.run()
+    for level in (0.8, 0.85, 0.9, 0.99):
+        s.explore("did.twfe", level=level)
+    assert s.journal.specifications == 5
+    events = s.journal.events
+    assert len(events) == 7
+    for fmt in ("md", "html", "json"):
+        report = s.report(format=fmt)
+        assert "0.85" in report and "hidden-observation" not in report
+        assert all(event["time"] in report for event in events)
+    assert json.loads(s.report(format="json"))["journal"] == events
+    s.journal.append(
+        "refute", p, "did.twfe", {"tests": [BAD, "/tmp/private.csv", r"C:\private.csv"]}
+    )
+    html = s.report(format="html")
+    assert "&lt;script&gt;" in html.split("<details>")[1].split("</details>")[0]
+    assert BAD not in html
+    for fmt in ("md", "html", "json"):
+        assert "private.csv" not in s.report(format=fmt)

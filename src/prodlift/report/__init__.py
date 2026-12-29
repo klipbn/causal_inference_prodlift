@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 from dataclasses import replace
 from typing import Any
 
@@ -68,6 +69,45 @@ def _scale(e: Effect, lang: str) -> list[str]:
     ]
 
 
+def _safe_config(value: Any, association: bool) -> Any:
+    """Keep JSON configuration while withholding paths and causal wording."""
+    if isinstance(value, dict):
+        return {
+            _safe_config(k, association): _safe_config(v, association) for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_safe_config(item, association) for item in value]
+    if isinstance(value, str):
+        if re.search(r"(?:^|[\s=:](?:file:)?)\/|[A-Za-z]:[\\/]|\\\\", value):
+            return "…"
+        if association:
+            return re.sub("эффект|effect", "…", value, flags=re.IGNORECASE)
+    return value
+
+
+def _method(s: Study, r: StudyResult, lang: str, events: list[dict[str, Any]]) -> list[str]:
+    def t(k: str) -> str:
+        return tr("report." + k, lang)
+
+    e = r.effect
+    meta = e.meta if e else {}
+    params = dict(meta.get("params", {}))
+    if "seed" in meta:
+        params["seed"] = meta["seed"]
+    association = e is not None and e.claim == "association"
+    fingerprint = next(x["fingerprint"] for x in reversed(events) if x["event"] == "run")
+    return [
+        e.method if e else "—",
+        t("params")
+        + " · "
+        + json.dumps(_safe_config(params, association), ensure_ascii=False, default=str),
+        f"{t('spec')} · {s.journal.specifications}",
+        t("declared") + " · " + t("no" if r.exploratory else "yes"),
+        t("version") + " · " + meta.get("version", __version__),
+        t("hash") + " · " + fingerprint,
+    ]
+
+
 def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
     def t(k: str) -> str:
         return tr("report." + k, lang)
@@ -110,20 +150,16 @@ def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
     ] or [t("unchecked")]
     step = v.summary(lang) if v else t("review")
     sections[t("next")] = [t("repair") if code == "no_claim" else step]
-    meta = e.meta if e else {}
-    params = dict(meta.get("params", {}))
-    if "seed" in meta:
-        params["seed"] = meta["seed"]
-    fingerprint = next(x["fingerprint"] for x in reversed(s.journal.events) if x["event"] == "run")
-    sections[t("method")] = [
-        e.method if e else "—",
-        t("params") + " · " + json.dumps(params, ensure_ascii=False, default=str),
-        f"{t('spec')} · {s.journal.specifications}",
-        t("declared") + " · " + t("no" if r.exploratory else "yes"),
-        t("version") + " · " + meta.get("version", __version__),
-        t("hash") + " · " + fingerprint,
-    ]
-    return {"summary": title + ".", "verdict": code, "lang": lang, "sections": sections}
+    events = s.journal.events
+    sections[t("method")] = _method(s, r, lang, events)
+    association = e is not None and e.claim == "association"
+    return {
+        "summary": title + ".",
+        "verdict": code,
+        "lang": lang,
+        "sections": sections,
+        "journal": _safe_config(events, association),
+    }
 
 
 def render(s: Study, r: StudyResult, format: str, lang: str) -> str:
