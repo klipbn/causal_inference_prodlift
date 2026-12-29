@@ -7,6 +7,12 @@ from typing import Any
 __version__ = "0.1.0.dev0"
 
 _EXPORTS: dict[str, str] = {
+    "Decision": "decide",
+    "Money": "decide",
+    "Normal": "decide",
+    "Triangular": "decide",
+    "Uniform": "decide",
+    "Verdict": "decide",
     "MethodSpec": "core.registry",
     "methods": "core.registry",
     "method": "core.registry",

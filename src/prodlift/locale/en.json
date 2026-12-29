@@ -172,5 +172,19 @@
   "refute.short": "Provide more pre-intervention periods.",
   "refute.donors": "Provide at least two untreated units and a treated unit.",
   "refute.outcome": "Specify a distinct negative control column in placebo_outcome.",
-  "refute.unknown": "Unknown test {name}. Check the test name."
+  "refute.unknown": "Unknown test {name}. Check the test name.",
+  "method.decide.money": "Net proceeds",
+  "method.decide.verdict": "Rollout decision",
+  "decision.money_assumption": "Gaussian estimation error and independent economic inputs.",
+  "decision.verdict_assumption": "Sample size assumes independent observations and fixed economic inputs.",
+  "decision.invalid": "Check economic inputs, distribution bounds and positive horizon, half-life and draw count.",
+  "decision.ship": "Roll out.",
+  "decision.stop": "Stop.",
+  "decision.no_claim": "No causal recommendation is available.",
+  "decision.more_data": "More evidence is needed. Sample size cannot be inferred from these inputs.",
+  "decision.units": "Collect more data. Estimated total for 90% confidence relative to break-even is {n} units.",
+  "decision.post": "Collect more data. Estimated total for 90% confidence relative to break-even is {n} post-treatment periods.",
+  "decision.periods": "Collect more data. Estimated total for 90% confidence relative to break-even is {n} periods.",
+  "decision.clusters": "Collect more data. Estimated total for 90% confidence relative to break-even is {n} clusters.",
+  "decision.rows": "Collect more data. Estimated total for 90% confidence relative to break-even is {n} observations."
 }
