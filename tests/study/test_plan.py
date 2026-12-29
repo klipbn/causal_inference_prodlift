@@ -386,3 +386,10 @@ def test_structural_history_budget(season: int | None, controls: tuple[str, ...]
     s = lift.Study(data, question="Change?", assignment="single_event")
     assert s.plan().table.set_index("method").loc["series.structural", "status"] == "excluded"
     assert s.run().verdict.code == "no_claim"
+
+
+def test_constant_series_does_not_identify_a_change() -> None:
+    data = lift.Series(pd.DataFrame({"t": range(10), "y": 1.0}), "t", "y", 5)
+    study = lift.Study(data, question="Change?", assignment="single_event")
+    assert study.plan().recommended is None
+    assert study.run().verdict.code == "no_claim"

@@ -246,6 +246,9 @@ def _series_context(s: Series, c: _Context) -> None:
     c.pre = int((s.data[s.time] < s.start).sum())
     c.post = len(s.data) - c.pre
     c.flags.add("controls" if s.controls else "series")
+    if "flat" not in c.flags and s.data[s.outcome].nunique() == 1:
+        c.flags.add("flat")
+        c.checks.append(Check("study.flat", "warn"))
     if not c.post:
         c.flags.add("none")
     if c.post < 2 or len(s.data) <= 4:
