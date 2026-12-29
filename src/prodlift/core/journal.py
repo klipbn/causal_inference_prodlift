@@ -9,7 +9,7 @@ or detect replacement of both files with a consistent pair.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -31,6 +31,30 @@ def _encode(value: object) -> bytes:
     return (
         json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
     ).encode()
+
+
+def _possible_rows(value: object, columns: frozenset[str]) -> Iterator[tuple[Any, ...]]:
+    """Reject named records and yield positional candidates at any JSON depth."""
+    if isinstance(value, dict):
+        if columns and columns.issubset(value):
+            raise ValueError
+        for item in value.values():
+            yield from _possible_rows(item, columns)
+    elif isinstance(value, list):
+        if len(value) == len(columns) and all(not isinstance(x, (dict, list)) for x in value):
+            yield tuple(value)
+            return
+        for item in value:
+            yield from _possible_rows(item, columns)
+
+
+def _reject_records(params: object, data: Table) -> None:
+    columns = frozenset(map(str, data.data.columns))
+    candidates = set(_possible_rows(params, columns))
+    if candidates and any(
+        row in candidates for row in data.data.itertuples(index=False, name=None)
+    ):
+        raise ValueError
 
 
 def _validate(snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -62,6 +86,8 @@ class Journal:
     """Record protocol events in memory or at a JSONL path.
 
     Pass only method configuration in params. Never pass observations.
+    Objects containing all input column names are rejected. Renamed fields,
+    partial rows and values embedded in strings cannot reliably be identified.
     Use snapshot() to include a detached copy in a report.
 
     Examples
@@ -139,6 +165,8 @@ class Journal:
                     "previous": head["last"],
                 }
             )
+            # Inspect the exact serialization, including tuples and coerced JSON keys.
+            _reject_records(json.loads(line)["params"], data)
         except (TypeError, ValueError, RecursionError) as exc:
             raise DataProblem(tr("journal.config")) from exc
         updated = {"count": number, "last": sha256(line).hexdigest()}

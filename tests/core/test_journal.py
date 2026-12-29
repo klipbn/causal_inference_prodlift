@@ -86,3 +86,23 @@ def test_no_rows(log):
     with pytest.raises(lift.DataProblem):
         log.append("run", panel(), "synth.sc", {"rows": panel().data})
     assert verify(log, panel()).status == "pass"
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        lambda df: {"rows": df.to_dict("records")},
+        lambda df: {"options": {"sample": (df.to_dict("records")[0],)}},
+        lambda df: df.to_dict("records")[0],
+        lambda df: {"sample": df.to_dict("list")},
+        lambda df: {"sample": df.to_numpy().tolist()},
+        lambda df: {"sample": df.to_dict("split")},
+    ],
+)
+def test_reject_serialized_observations_before_write(log, settings):
+    data = panel()
+    before = log.snapshot()
+    with pytest.raises(lift.DataProblem):
+        log.append("run", data, "synth.sc", settings(data.data))
+    assert log.snapshot() == before
+    assert verify(log, data).status == "pass"
