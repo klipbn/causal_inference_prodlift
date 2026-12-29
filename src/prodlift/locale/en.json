@@ -1,6 +1,5 @@
 {
   "study.cluster_replication": "Collect at least two independently assigned clusters per arm.",
-  "method.experiment.cluster_ratio": "Cluster-randomized difference of ratios of sums",
   "study.cluster_assignment": "Assignment is by cluster. Use cluster inference for a mean or a ratio of sums.",
   "study.cluster_ratio": "A ratio requires at least 30 independent clusters overall and two per arm. Collect more clusters.",
   "random_assignment": "Assignment is random.",
@@ -33,7 +32,7 @@
   "monitor.continue": "Continue monitoring. The interval includes zero.",
   "monitor.end": "Final look. Stop without claiming an effect.",
   "monitor.blocked": "Resolve critical check failures before deciding whether to stop.",
-  "method.experiment.cluster": "Cluster-randomized difference in means",
+  "method.experiment.cluster": "Cluster-randomized difference in means or ratios of sums",
   "method.experiment.cace": "Complier average causal effect",
   "method.experiment.interaction": "Interaction of two assignments",
   "experiment.cluster": "Specify a cluster with a single assignment per cluster.",

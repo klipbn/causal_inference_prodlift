@@ -13,7 +13,7 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.delta import ratio as delta_ratio
 from ._common import ASSUMPTIONS, Arm, check_size, contrast, metric_for, treatment
-from .cluster import cluster, cluster_ratio
+from .cluster import cluster
 
 _COVERAGE = ("test_experiment.py::test_unit_inference",)
 
@@ -81,7 +81,7 @@ def mean(
 
 @method(
     id="experiment.ratio",
-    delegates=("experiment.cluster_ratio",),
+    delegates=("experiment.cluster",),
     needs=Trial,
     designs=("random",),
     estimands=("ratio_difference",),
@@ -103,7 +103,7 @@ def ratio(
     """Compare ratios of sums by the delta method (Deng et al., 2018).
 
     Assume independent randomized units and denominators bounded away from zero.
-    Cluster assignments delegate to cluster_ratio. Specify variant in multi-arm trials.
+    Cluster assignments delegate to cluster. Specify variant in multi-arm trials.
 
     Examples
     --------
@@ -114,7 +114,7 @@ def ratio(
     """
     m = metric_for(trial, metric, Ratio)
     if trial.cluster:
-        return cluster_ratio(trial, metric=metric, variant=variant, level=level, seed=seed)
+        return cluster(trial, metric=metric, variant=variant, level=level, seed=seed)
     arm = treatment(trial, variant, level)
     data = trial.aggregates()
     return contrast(

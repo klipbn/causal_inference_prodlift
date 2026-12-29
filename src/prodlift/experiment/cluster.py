@@ -70,15 +70,14 @@ def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Inte
 
 @method(
     id="experiment.cluster",
-    delegates=("experiment.cluster_ratio",),
     needs=Trial,
     designs=("random",),
-    estimands=("ATE",),
+    estimands=("ATE", "ratio_difference"),
     assumptions=("random_assignment", "no_interference", "independent_clusters"),
-    references=("arXiv:2205.03285", "arXiv:1710.02926"),
+    references=("arXiv:2205.03285", "arXiv:1710.02926", "arXiv:1803.06336"),
     tier="certified",
-    golden=("experiments.mean.effect_size",),
-    coverage=("test_factorial.py::test_randomized",),
+    golden=("experiments.mean.effect_size", "experiments.ratio.effect_size"),
+    coverage=("test_factorial.py::test_randomized", "test_factorial.py::test_cluster_ratio"),
     inference="cluster",
 )
 def cluster(
@@ -90,9 +89,11 @@ def cluster(
     seed: int = 0,
     draws: int = 9999,
 ) -> Effect:
-    """Estimate unit-weighted OLS with CR1 and independent randomized clusters.
+    """Compare means or ratios of sums across independent randomized clusters.
 
-    Ratio metrics delegate to cluster_ratio. For means,
+    Ratios use delta scores with CR1 and t(G-1) for positive denominators,
+    at least 30 clusters overall and at least two per arm. For means, fit
+    unit-weighted OLS with CR1 and
     use t(G-1) from 30 clusters, invert restricted Webb tests for 6 to 29,
     and invert exact permutations under complete cluster randomization and
     constant additive effects below 6. Exact intervals may be unbounded.
@@ -105,7 +106,7 @@ def cluster(
     2.0
     """
     if any(m.name == metric and isinstance(m, Ratio) for m in trial.metrics):
-        return cluster_ratio(trial, metric=metric, variant=variant, level=level, seed=seed)
+        return _cluster_ratio(trial, metric=metric, variant=variant, level=level)
     rows, z, y = units(trial, metric, variant, level)
     key = trial.cluster
     if not key or trial.rows().groupby(key, observed=True)[trial.variant].nunique().max() > 1:
@@ -136,29 +137,12 @@ def cluster(
     )
 
 
-@method(
-    id="experiment.cluster_ratio",
-    needs=Trial,
-    designs=("random",),
-    estimands=("ratio_difference",),
-    assumptions=(
-        "random_assignment",
-        "no_interference",
-        "independent_clusters",
-        "positive_denominator",
-    ),
-    references=("arXiv:1803.06336", "arXiv:2205.03285"),
-    tier="validated",
-    coverage=("test_factorial.py::test_cluster_ratio",),
-    inference="cluster_delta",
-)
-def cluster_ratio(
+def _cluster_ratio(
     trial: Trial,
     *,
     metric: str,
     variant: Hashable | None = None,
     level: float = 0.95,
-    seed: int = 0,
 ) -> Effect:
     """Compare ratios of sums across independent randomized clusters.
 
@@ -171,7 +155,7 @@ def cluster_ratio(
     >>> c = np.arange(40)
     >>> df = pd.DataFrame(dict(c=c,z=c%2,y=c,d=2))
     >>> t = Trial(df,"z",0,(Ratio("r","y","d"),),cluster="c")
-    >>> cluster_ratio(t,metric="r").absolute.value
+    >>> cluster(t,metric="r").absolute.value
     0.5
     """
     m = metric_for(trial, metric, Ratio)
@@ -199,7 +183,7 @@ def cluster_ratio(
     correction = g / (g - 1) * (n - 1) / (n - 2)
     e = result(
         trial,
-        "cluster_ratio",
+        "cluster",
         metric,
         level,
         n,
@@ -207,4 +191,10 @@ def cluster_ratio(
         float(np.sqrt(correction * variance)),
         g - 1,
     )
-    return replace(e, n={**e.n, "clusters": g})
+    return replace(
+        e,
+        estimand="ratio_difference",
+        inference="cluster_delta",
+        assumptions=(*e.assumptions, "positive_denominator"),
+        n={**e.n, "clusters": g},
+    )

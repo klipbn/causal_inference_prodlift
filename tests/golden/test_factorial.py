@@ -96,3 +96,23 @@ def test_cluster_ratio_wls():
     assert abs(e.se - fit.bse[1]) < 1e-9
     assert abs(e.p_value - fit.pvalues[1]) < 1e-9
     print(e.absolute.value, e.se, e.p_value)
+
+
+def test_cluster_ratio_nsw(dataset, golden):
+    from statsmodels.api import WLS, add_constant
+
+    df = dataset("nsw_mixtape").astype({"re78": "float64", "educ": "float64", "treat": "int64"})
+    df["group"] = 2 * (df.groupby("treat").cumcount() // 6) + df.treat
+    trial = lift.Trial(df, "treat", 0, (lift.Ratio("r", "re78", "educ"),), cluster="group")
+    effect = lift.experiment.cluster(trial, metric="r")
+    fit = WLS(df.re78 / df.educ, add_constant(df.treat), weights=df.educ).fit(
+        cov_type="cluster", cov_kwds={"groups": df.group, "use_correction": True}, use_t=True
+    )
+    assert effect.absolute.value == pytest.approx(
+        golden("experiments.ratio.effect_size"), rel=1e-6, abs=0
+    )
+    assert abs(effect.absolute.value - fit.params["treat"]) < 1e-9
+    assert abs(effect.se - fit.bse["treat"]) < 1e-9
+    assert abs(effect.p_value - fit.pvalues["treat"]) < 1e-9
+    print(effect.absolute.value, effect.se, fit.bse["treat"])
+    assert effect.method == "experiment.cluster"

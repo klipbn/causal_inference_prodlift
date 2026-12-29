@@ -24,14 +24,17 @@ def test_review():
     ref = lift.experiment.cluster(a, metric="m")
     assert ref.se == pytest.approx(1.84692, abs=1e-5)
     assert ref.p_value == pytest.approx(0.59128, abs=1e-5)
-    for data, fn, name in [
+    for data, fn, inference in [
         (a, lift.experiment.mean, "cluster"),
-        (t, lift.experiment.ratio, "cluster_ratio"),
+        (t, lift.experiment.ratio, "cluster_delta"),
     ]:
         direct = fn(data, metric="m")
         assert lift.rerun(direct, data).to_json() == direct.to_json()
         for e in (direct, study(data).run().effect, lift.experiment.analyze(data)[0]):
-            assert e.method == "experiment." + name
+            assert e.method == "experiment.cluster"
+            assert e.inference == inference
+            assert e.estimand == ("ATE" if data is a else "ratio_difference")
+            assert ("positive_denominator" in e.assumptions) == (data is t)
             assert e.claim == "causal"
             assert e.se == pytest.approx(ref.se)
             assert e.p_value == pytest.approx(ref.p_value)
@@ -80,9 +83,9 @@ def test_unsupported():
 def test_explicit_small_and_cluster_entry():
     t = trial()
     e = lift.experiment.cluster(t, metric="m")
-    assert e.method == "experiment.cluster_ratio"
-    assert e.meta["tier"] == "validated"
-    for method in ["experiment.ratio", "experiment.cluster_ratio"]:
+    assert e.method == "experiment.cluster"
+    assert e.meta["tier"] == "certified"
+    for method in ["experiment.ratio", "experiment.cluster"]:
         s = study(trial(29))
         s.declare(method, metric="m")
         r = s.run()
@@ -94,7 +97,7 @@ def test_multi_arm():
     t = trial(60)
     t = replace(t, data=t.rows().assign(z=lambda df: df.c % 3))
     s = study(t)
-    s.declare("experiment.cluster_ratio", metric="m", variant=1)
+    s.declare("experiment.cluster", metric="m", variant=1)
     assert s.run().effect.claim == "causal"
 
 

@@ -5,10 +5,9 @@ from ..core.aggregates import Aggregates
 from ..core.checks import Check
 from ..core.contracts import Mean, Quantile, Ratio, Trial
 
-_BASIC = {
+_BASIC: dict[str, type | tuple[type, ...]] = {
     "experiment.cace": Mean,
-    "experiment.cluster": Mean,
-    "experiment.cluster_ratio": Ratio,
+    "experiment.cluster": (Mean, Ratio),
     "experiment.interaction": Mean,
     "experiment.mean": Mean,
     "experiment.ratio": Ratio,
@@ -26,10 +25,9 @@ def trial_checks(trial: Trial, reasons: set[str]) -> list[Check]:
 
 
 def trial_exclusion(trial: Trial, method: str) -> str | None:
-    cluster_methods = {"experiment.cluster", "experiment.cluster_ratio"}
-    if trial.cluster and method not in cluster_methods:
+    if trial.cluster and method != "experiment.cluster":
         return "cluster_assignment"
-    if method in cluster_methods and trial.cluster is None:
+    if method == "experiment.cluster" and trial.cluster is None:
         return "input"
     if method == "experiment.cace":
         if trial.exposed is None:
@@ -67,5 +65,7 @@ def trial_exclusion(trial: Trial, method: str) -> str | None:
     if trial.control not in labels or len(labels) < 2:
         return "input"
     if trial.cluster and len(labels) == 2:
-        return cluster_issue(trial, frame, ratio=method == "experiment.cluster_ratio")
+        return cluster_issue(
+            trial, frame, ratio=not any(isinstance(m, Mean) for m in trial.metrics)
+        )
     return "params" if len(labels) > 2 else None

@@ -54,4 +54,4 @@ def result(
         n={"units": n},
         meta={"assignment": "random", "fingerprint": t.fingerprint()},
     )
-    return point_only(effect) if t.cluster and name not in {"cluster", "cluster_ratio"} else effect
+    return point_only(effect) if t.cluster and name != "cluster" else effect
