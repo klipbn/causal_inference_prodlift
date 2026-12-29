@@ -134,7 +134,7 @@
 ## Фаза 7. Switchback, гео, общий бюджет
 
 ✅ T7.1 — План switchback. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_switchback_design.py tests/golden/test_switchback_design.py tests/properties/test_switchback_design.py — 18 passed, make check.
-▶ T7.4 — Гео-эксперимент. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T7.4 — Гео-эксперимент. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_geo.py tests/geo/test_geo.py tests/golden/test_geo.py — 11 passed, make check.
 ▶ T7.6 — Сети и доли. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T7.7 — Общий бюджет, каннибализация, удержанная группа. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T7.8 — Случайный порядок запуска. Тесты приёмки → реализация → независимая проверка → make check после rebase.
