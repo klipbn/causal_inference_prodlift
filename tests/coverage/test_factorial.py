@@ -1,0 +1,40 @@
+import os
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import prodlift as lift
+
+
+@pytest.mark.parametrize("name", ["cluster", "cace", "interaction"])
+def test_randomized(name):
+    runs = int(os.environ.get("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(640)
+    c = np.repeat(np.arange(100), 10)
+    results = []
+    for _ in range(runs):
+        z = c % 2 if name == "cluster" else rng.integers(2, size=len(c))
+        b = rng.integers(2, size=len(c))
+        y = rng.normal(size=len(c))
+        if name == "cluster":
+            y += rng.normal(size=100)[c]
+        d = z * (y > 0)
+        df = pd.DataFrame({"z": z, "b": b, "y": y, "d": d, "c": c})
+        t = lift.Trial(
+            df,
+            "z",
+            0,
+            (lift.Mean("m", "y"),),
+            cluster="c" if name == "cluster" else None,
+            exposed="d",
+        )
+        kwargs = {"other": "b"} if name == "interaction" else {}
+        e = getattr(lift.experiment, name)(t, metric="m", **kwargs)
+        results.append(
+            (e.absolute.value, e.se, e.absolute.low <= 0 <= e.absolute.high, e.p_value < 0.05)
+        )
+    bias, se, cover, size = np.mean(results, axis=0)
+    print(name, runs, cover, size, bias / se)
+    lo, hi, limit, tol = (0.935, 0.965, 0.065, 0.1) if runs >= 2000 else (0.91, 0.985, 0.085, 0.2)
+    assert lo <= cover <= hi and size <= limit and abs(bias) <= tol * se

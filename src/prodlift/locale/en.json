@@ -1,4 +1,10 @@
 {
+  "method.experiment.cluster": "Cluster-randomized difference in means",
+  "method.experiment.cace": "Complier average causal effect",
+  "method.experiment.interaction": "Interaction of two assignments",
+  "experiment.cluster": "Specify a cluster with a single assignment per cluster.",
+  "experiment.binary": "Specify a binary 0/1 column. Check {column}.",
+  "experiment.first_stage": "Exposure must increase under treatment. Check exposure and assignment.",
   "method.experiment.mean": "Difference in means (Welch)",
   "method.experiment.ratio": "Difference in ratios of sums",
   "method.experiment.quantile": "Difference in quantiles",

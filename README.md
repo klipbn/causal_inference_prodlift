@@ -60,8 +60,11 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `did.triple` | Panel | validated |
 | `did.twfe` | Panel | certified |
 | `did.two_by_two` | Panel | certified |
+| `experiment.cace` | Trial | validated |
+| `experiment.cluster` | Trial | validated |
 | `experiment.cupac` | Trial | validated |
 | `experiment.cuped` | Trial | certified |
+| `experiment.interaction` | Trial | validated |
 | `experiment.mean` | Trial | certified |
 | `experiment.quantile` | Trial | validated |
 | `experiment.ratio` | Trial | certified |

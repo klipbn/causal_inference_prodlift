@@ -1,4 +1,10 @@
 {
+  "method.experiment.cluster": "Разность средних при кластерной рандомизации",
+  "method.experiment.cace": "Эффект среди тех, чей контакт зависит от назначения",
+  "method.experiment.interaction": "Взаимодействие двух экспериментов",
+  "experiment.cluster": "Укажите кластер с единым назначением внутри каждого кластера.",
+  "experiment.binary": "Укажите столбец со значениями 0 и 1. Проверьте {column}.",
+  "experiment.first_stage": "Доля контакта должна расти в тестовой группе. Проверьте контакт и назначение.",
   "method.experiment.mean": "Разность средних (Уэлч)",
   "method.experiment.ratio": "Разность отношений сумм",
   "method.experiment.quantile": "Разность квантилей",
