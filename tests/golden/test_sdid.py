@@ -28,3 +28,10 @@ def test_prop99(golden: Callable[[str], Any]) -> None:
     assert plain.absolute.value == pytest.approx(golden("synth.did_2x2"))
     with pytest.raises(lift.NotIdentified, match="Jackknife"):
         lift.synth.sdid(panel, inference="jackknife")
+
+
+def test_all_231_pairs() -> None:
+    p = lift.sim.panel(n=24, periods=60, start=50, treated=2, staggered=False).data
+    effect = lift.synth.sdid(p, draws=200)
+    assert len(effect.tables["placebo"]) == 231
+    assert effect.meta["min_p_value"] == 1 / 232

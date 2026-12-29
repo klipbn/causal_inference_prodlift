@@ -115,10 +115,11 @@ def _assignments(d: Index, sizes: list[int]) -> Iterator[tuple[list[Index], Inde
 def _exact_count(pool: int, sizes: list[int], draws: int) -> int:
     if sizes == [1]:
         return pool
+    exhaustive = pool < 200
     count = 1
     for size in sizes:
         count *= comb(pool, size)
-        if count > draws:
+        if not exhaustive and count > draws:
             return 0
         pool -= size
     return count
@@ -220,8 +221,9 @@ def sdid(
     Subtract the weighted historical gap from the mean post gap.
     Disable both weight fits for ordinary DiD. Spatial placebo ranks
     assume exchangeable errors. The interval retains constant shifts
-    with p >= 1 - level. Enumerate singleton placebos and all joint assignments
-    fitting within draws. Otherwise sample draws joint assignments.
+    with p >= 1 - level. Enumerate singleton placebos and all assignments
+    with fewer than 200 donors. For larger pools, sample only when the
+    number of joint assignments exceeds draws.
     Normal intervals use fixed-weight jackknife or a refitted unit
     bootstrap stratified by cohort, conditioning on cohort sizes.
 

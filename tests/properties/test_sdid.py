@@ -58,3 +58,12 @@ def test_bootstrap_refits_by_unit() -> None:
     draws = [rng.choice(change[:3], 3).mean() - rng.choice(change[3:], 5).mean() for _ in range(30)]
     assert r.se == pytest.approx(np.std(draws, ddof=1))
     np.testing.assert_allclose(r.tables["bootstrap"].att, draws)
+
+
+def test_joint_placebos_ignore_draw_budget() -> None:
+    y = np.random.default_rng(42).normal(size=(12, 10))
+    p = panel(y, [4, 7] + [0] * 10)
+    small = lift.synth.sdid(p, draws=2, seed=7)
+    full = lift.synth.sdid(p, draws=90, seed=8)
+    assert len(full.tables["placebo"]) == 90
+    pd.testing.assert_frame_equal(small.tables["placebo"], full.tables["placebo"])
