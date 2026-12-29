@@ -12,7 +12,7 @@ from ..core import registry
 from ..core._tables import Table
 from ..core.checks import Check
 from ..core.contracts import Panel, Series, Trial
-from ..core.errors import ProdliftError
+from ..core.errors import NotIdentified
 from ..core.i18n import tr
 
 
@@ -44,6 +44,10 @@ _EXCLUDE = (
     ("single", "did.*", "single", ""),
     ("short", "synth.*", "short", ""),
     ("baseline", "*", "baseline", "did.two_by_two"),
+    ("constant", "synth.*", "constant", ""),
+    ("incomplete", "synth.*", "incomplete", "synth.robust"),
+    ("weights", "synth.sdid", "weights", ""),
+    ("few", "synth.factor", "factor_cv", ""),
     ("few", "synth.sdid", "few", ""),
     ("many", "synth.sc", "one_only", ""),
     ("many", "synth.augmented", "one_only", ""),
@@ -115,24 +119,18 @@ def _panel_context(data: Panel, c: _Context) -> None:
         return
     if (np.maximum.accumulate(exposed, axis=1) & (a.D == 0)).any():
         c.flags.add("reversal")
-    available = int((a.D[:, c.pre] == 0).sum())
-    c.flags.update(
-        key
-        for key, test in {
-            "single": k == 1,
-            "many": k > 1,
-            "small": 2 <= k <= 9,
-            "large": k >= 10 and available >= 10,
-            "few": donors < 2,
-            "alone": not donors,
-            "short": c.pre < 5,
-            "baseline": c.pre < 2,
-            "multi": c.pre != 1 or data.cohort_meaning == "includes_launch",
-            "limited": donors < 19,
-            "pool": donors <= k,
-        }.items()
-        if test
-    )
+    if donors:
+        history = a.Y[:, : c.pre]
+        if c.pre >= 2 and np.all(history == history.flat[0]):
+            c.flags.add("constant")
+        if not np.isfinite(a.Y).all() or not np.isfinite(a.D).all():
+            c.flags.add("incomplete")
+        if not np.all(a.weights == a.weights.flat[0]):
+            c.flags.add("weights")
+        if not (exposed & ~a.launch).any(axis=1)[exposed.any(axis=1)].all():
+            c.flags.add("none")
+            return
+    _size_flags(data, c, donors, int((a.D[:, c.pre] == 0).sum()))
     if donors and donors < 19:
         c.checks.append(Check("study.donors", "warn", statistic=donors))
     if c.pre == 1:
@@ -154,6 +152,27 @@ def _panel_context(data: Panel, c: _Context) -> None:
             c.flags.add("none")
             return
         c.data = Series(frame, data.time, data.outcome, post.iloc[0])
+
+
+def _size_flags(data: Panel, c: _Context, donors: int, available: int) -> None:
+    k = c.treated
+    c.flags.update(
+        key
+        for key, test in {
+            "single": k == 1,
+            "many": k > 1,
+            "small": 2 <= k <= 9,
+            "large": k >= 10 and available >= 10,
+            "few": donors < 2,
+            "alone": not donors,
+            "short": c.pre < 5,
+            "baseline": c.pre < 2,
+            "multi": c.pre != 1 or data.cohort_meaning == "includes_launch",
+            "limited": donors < 19,
+            "pool": donors <= k,
+        }.items()
+        if test
+    )
 
 
 def _series_context(s: Series, c: _Context) -> None:
@@ -238,7 +257,7 @@ def _screen(name: str, c: _Context) -> tuple[float | None, float | None, int]:
             params=_options(name, c),
             effects=(0,) if nested else (0, 0.05),
         )
-    except (ProdliftError, np.linalg.LinAlgError):
+    except NotIdentified:
         return None, None, 0
     return result.size, result.mde, int((result.runs.effect == 0).sum())
 

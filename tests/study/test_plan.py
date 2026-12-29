@@ -142,3 +142,82 @@ def test_reversed_treatment_with_calibrated_history() -> None:
     s = lift.Study(panel, question="Change?", assignment="staged")
     assert s.plan().recommended == "did.switchers"
     assert s.run().effect.absolute.value == pytest.approx(lift.did.switchers(panel).absolute.value)
+
+
+@pytest.mark.parametrize("donors", [1, 2, 3])
+@pytest.mark.parametrize("assignment", ["staged", "single_event"])
+def test_small_donor_recommendation(donors: int, assignment: str) -> None:
+    panel = lift.sim.panel(donors + 1, 8, start=5, treated=1, staggered=False, seed=1).data
+    s = lift.Study(panel, question="Change?", assignment=assignment)
+    plan = s.plan()
+    factor = plan.table.set_index("method").loc["synth.factor"]
+    if donors == 1:
+        assert factor.status == "excluded" and factor.reason_key == "factor_cv"
+    else:
+        assert factor.status == "eligible"
+    result = s.run()
+    assert result.exploratory and result.protocol is None
+    if donors == 1 and assignment == "staged":
+        assert plan.recommended is None and not plan.executable
+        assert factor.reason in plan.missing and result.verdict.code == "no_claim"
+        assert result.effect is None
+    else:
+        assert plan.executable and plan.recommended == result.effect.method
+
+
+def test_one_donor_explicit_factor_only_exploratory() -> None:
+    s = study(1, 2, 5)
+    effect = s.explore("synth.factor", factors=0)
+    assert any(
+        c.id == "study.factor_cv" and c.critical and c.status == "fail" for c in effect.checks
+    )
+    assert any(c.id == "study.exploratory" for c in effect.checks)
+    assert s.result is None and s.journal.specifications == 1
+    assert s.run().verdict.code == "no_claim"
+
+
+@pytest.mark.parametrize("donors", [1, 2, 3])
+def test_constant_history(donors: int) -> None:
+    p = lift.sim.panel(donors + 1, 8, start=5, treated=1, staggered=False).data
+    p.data[p.outcome] = 1.0
+    s = lift.Study(p, question="Change?", assignment="staged")
+    plan = s.plan()
+    assert plan.recommended is None and "constant" in plan.table.reason_key.values
+    assert s.run().verdict.code == "no_claim"
+
+
+def test_unequal_weights_do_not_select_sdid() -> None:
+    p = lift.sim.panel(4, 8, start=5, treated=1, staggered=False).data
+    p = replace(p, data=p.data.assign(w=pd.factorize(p.data[p.unit])[0] + 1), weight="w")
+    s = lift.Study(p, question="Change?", assignment="staged")
+    assert s.plan().recommended == "synth.factor"
+    assert s.run().effect.method == "synth.factor"
+
+
+def test_last_cohort_has_only_launch() -> None:
+    p = lift.sim.panel(5, 8, start=5, treated=2, staggered=False).data
+    frame = p.data.copy()
+    unit = frame.loc[frame[p.cohort] == 5, p.unit].iloc[0]
+    frame.loc[frame[p.unit] == unit, p.cohort] = 7
+    p = replace(p, data=frame, cohort_meaning="includes_launch")
+    s = lift.Study(p, question="Change?", assignment="staged")
+    assert s.plan().recommended is None and s.run().verdict.code == "no_claim"
+
+
+def test_no_exposure() -> None:
+    p = lift.sim.panel(4, 8, start=5, treated=1, staggered=False).data
+    p = replace(p, data=p.data.assign(g=0))
+    s = lift.Study(p, question="Change?", assignment="staged")
+    assert s.plan().recommended is None and s.run().verdict.code == "no_claim"
+
+
+def test_screen_propagates_internal_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from prodlift.core import registry
+
+    def broken(*args: object, **kwargs: object) -> None:
+        raise lift.DataProblem("unexpected input")
+
+    registry.lookup("design.backtest")
+    monkeypatch.setitem(registry._functions, "design.backtest", broken)
+    with pytest.raises(lift.DataProblem, match="unexpected input"):
+        study(1, 4, 6).plan()
