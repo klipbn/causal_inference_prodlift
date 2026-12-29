@@ -162,13 +162,15 @@ def design(
     n_blocks
         Optional fixed randomization budget. Default follows Theorem 2 of
         arXiv:2009.00148, distributing leftover periods across blocks.
-        With shared shocks and severe imbalance (loss of at least one
-        effective market, J - 1/sum(volume_share**2) >= 1), default to
+        With shared shocks and severe imbalance (loss of at least a third
+        of effective markets, J_eff = 1/sum(volume_share**2) <= 2J/3), default to
         a fixed-assignment comparison across horizons. Budget ceil(J / J_eff)
         pairs of blocks, limited by feasibility. With equal exposure and
-        homogeneous shared variance this offsets the 1+CV² penalty relative
+        homogeneous shared variance the threshold means at least 50%
+        higher variance. The budget offsets the 1+CV² penalty relative
         to one pair in equal markets. This reference precision is a planning
-        convention, not a bound on independent days from the paper. Specify
+        convention. Doubling days can leave MDE near the floor when the
+        number of randomizations stays fixed and shared shocks dominate. Specify
         n_blocks for the expected number of independent assignments.
 
     Notes
@@ -192,9 +194,9 @@ def design(
     if components is not None and n_blocks is None:
         mass, macro, _ = components
         shares = mass / mass.sum()
-        effective = 1 / np.sum(shares**2)
-        if clusters - effective >= 1 and np.any(macro > 0):
-            pairs = int(np.ceil(clusters / effective))
+        variance_ratio = clusters * np.sum(shares**2)  # J / J_eff
+        if variance_ratio >= 1.5 and np.any(macro > 0):
+            pairs = int(np.ceil(variance_ratio))
             count = 2 * min(pairs, len(starts) // 2)
             starts = _starts(periods, clusters, carryover, count, lang)
             sensitivity = True

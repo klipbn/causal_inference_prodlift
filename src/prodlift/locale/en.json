@@ -4,7 +4,7 @@
   "switchback.history": "Use a complete baseline Panel with matching clusters, constant positive weights and at least three periods.",
   "switchback.contrast": "No stable within-market contrast. Increase the horizon or use balanced assignments.",
   "switchback.imbalance": "Unequal cluster sizes amplify shared shocks. Longer blocks give diminishing returns. Add independent blocks or clusters.",
-  "switchback.budget": "Unequal sizes cost at least one effective cluster. With shared shocks we model a fixed number of block pairs based on the cluster size penalty. Extra days within blocks average out individual noise only. Set n_blocks to model more independent assignments.",
+  "switchback.budget": "Unequal sizes reduce the effective cluster count by at least a third. We hold the number of randomizations fixed to compare horizons. When shared shocks dominate, doubling days within blocks barely reduces MDE. More independent blocks can help. Set their number with n_blocks.",
   "switchback.options": "Choose balanced or random assignment and a confidence level between zero and one.",
   "study.cluster_variance": "Cluster outcomes do not vary within either arm. Check the metric or collect more clusters.",
   "study.cluster_replication": "Collect at least two independently assigned clusters per arm.",

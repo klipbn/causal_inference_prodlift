@@ -11,8 +11,7 @@ def test_independent_assignments_help():
     assert abs(a.mde / b.mde - 2**0.5) < 1e-10
 
 
-@pytest.mark.parametrize("sizes,days", [([49, 48, 2, 1], 80), ([90, 4, 3, 3], 10)])
-def test_doubling_density_versus_independent_blocks(sizes, days):
+def _shared_history(sizes: list[int]) -> Panel:
     groups = np.repeat(np.arange(len(sizes)), sizes)
     df = pd.DataFrame(
         {
@@ -23,7 +22,12 @@ def test_doubling_density_versus_independent_blocks(sizes, days):
             "d": 0,
         }
     )
-    history = Panel(df, "i", "t", "y", treated="d", cluster="g")
+    return Panel(df, "i", "t", "y", treated="d", cluster="g")
+
+
+@pytest.mark.parametrize("sizes,days", [([49, 48, 2, 1], 80), ([90, 4, 3, 3], 10)])
+def test_doubling_density_versus_independent_blocks(sizes, days):
+    history = _shared_history(sizes)
     short, long = [switchback.design(t, 4, 0, history, lang="en") for t in (days, 2 * days)]
     assert 0.95 * short.mde < long.mde <= short.mde
     # Equal-length pairs offset the design effect relative to one equal-market pair.
@@ -39,3 +43,26 @@ def test_doubling_density_versus_independent_blocks(sizes, days):
     assert "unequal" in short.reason.lower() and "n_blocks" in short.reason
     first, second = [switchback.design(t, 4, 0, history, n_blocks=t) for t in (days, 2 * days)]
     assert first.mde == pytest.approx(second.mde * 2**0.5)
+
+
+@pytest.mark.parametrize("sizes,blocks", [([98, 2], 4), ([90, 4, 3, 3], 8)])
+def test_shared_shock_floor_across_horizons(sizes, blocks):
+    history = _shared_history(sizes)
+    shares = np.array(sizes) / sum(sizes)
+    expected = 2.801585218112968 * np.sqrt(8 * (shares**2).sum() / blocks)
+    # Simulate independent market-block shocks, then compare arm means.
+    rng = np.random.default_rng(77)
+    shocks = rng.normal(scale=np.sqrt(2), size=(5000, len(sizes), blocks))
+    for days in (80, 160):
+        plan = switchback.design(days, len(sizes), 0, history, lang="en")
+        assert plan.n_blocks == blocks
+        assert "unequal" in plan.reason.lower() and "n_blocks" in plan.reason
+        assert plan.mde == pytest.approx(expected, abs=1e-10)
+        assert plan.floor == pytest.approx(expected, abs=1e-10)
+        treatment = plan.schedule[:, plan.starts]
+        differences = np.where(treatment, shocks, -shocks).mean(axis=2) * 2
+        empirical = 2.801585218112968 * (differences @ shares).std(ddof=1)
+        print(sizes, days, plan.mde, empirical)
+        assert plan.mde == pytest.approx(empirical, rel=0.1)
+        expanded = switchback.design(days, len(sizes), 0, history, n_blocks=2 * blocks)
+        assert expanded.mde == pytest.approx(expected / np.sqrt(2), abs=1e-10)
