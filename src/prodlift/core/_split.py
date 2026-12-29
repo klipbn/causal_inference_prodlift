@@ -14,6 +14,16 @@ from .errors import NotIdentified
 from .i18n import tr
 
 
+def market_rows(trial: Trial) -> bool:
+    """Recognize paired advertiser ledgers, where row counts are not traffic."""
+    return isinstance(trial.data, pd.DataFrame) and {
+        "advertiser",
+        "budget",
+        "traffic",
+        "allocation",
+    } <= set(trial.data)
+
+
 class InsufficientClusters(NotIdentified):
     """A requested contrast lacks enough independent assignments."""
 

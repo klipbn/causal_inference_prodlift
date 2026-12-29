@@ -139,6 +139,7 @@ def test_phase_six_registry() -> None:
     registered = set(lift.methods("experiment").id)
     assert registered - phase_seven == {f"experiment.{m}" for m in methods}
     assert len(registered - phase_seven) == 11
+    assert phase_seven <= registered
     assert not hasattr(lift.experiment, "cluster_ratio")
     for name in [*(f"experiment.{m}" for m in methods), "meta.pool"]:
         spec = lift.method(name)

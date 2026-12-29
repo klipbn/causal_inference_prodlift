@@ -8,7 +8,7 @@ from typing import NamedTuple, TypeVar
 
 from scipy.special import stdtr, stdtrit
 
-from ..core._split import split_check
+from ..core._split import market_rows, split_check
 from ..core.aggregates import Aggregates
 from ..core.checks import Check
 from ..core.contracts import Mean, Quantile, Ratio, Trial
@@ -80,6 +80,7 @@ def contrast(
     control: Arm,
     level: float,
     *,
+    paired: tuple[float, float, float] | None = None,
     df: float | None = None,
     checks: tuple[Check, ...] = (),
 ) -> Effect:
@@ -89,6 +90,11 @@ def contrast(
     check_size(b.n)
     value = a.value - b.value
     v = a.variance + b.variance
+    cross = -b.variance
+    if paired is not None:
+        # Work with pair differences directly when the common baseline is large.
+        value, v, cross = paired
+        df = a.n - 1
     se = math.sqrt(v)
     if df is None:
         df = (
@@ -97,11 +103,16 @@ def contrast(
             else math.inf
         )
     width = -float(stdtrit(df, (1 - level) / 2)) * se
-    cov = [[v, -b.variance], [-b.variance, b.variance]]
+    cov = [[v, cross], [cross, b.variance]]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         rel = relative(value, b.value, cov, level=level, df=df)
-    checks = (*trial.issues(), split_check(trial), *checks)
+    if market_rows(trial):
+        if method != "experiment.budget_split":
+            checks = (*checks, Check("study.budget", "fail", critical=True))
+    else:
+        checks = (*checks, split_check(trial))
+    checks = (*trial.issues(), *checks)
     if rel is None:
         checks += (Check("stats.unbounded", "warn"),)
     spec = lookup(method)

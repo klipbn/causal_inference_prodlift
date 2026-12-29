@@ -11,6 +11,7 @@ import pandas as pd
 
 from ..core import registry
 from ..core._panel import PanelArrays
+from ..core._split import market_rows
 from ..core._tables import Table
 from ..core.checks import Check
 from ..core.contracts import Panel, Series, Trial
@@ -297,6 +298,14 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
 
 
 def _options(name: str, c: _Context) -> dict[str, Any]:
+    if name == "experiment.budget_split" and isinstance(c.data, Trial):
+        return {
+            "metric": next(
+                (m.name for m in c.data.metrics if getattr(m, "column", None) == "split"), "split"
+            )
+        }
+    if name == "experiment.cannibalization":
+        return {}
     if name.startswith("experiment.") and isinstance(c.data, Trial) and len(c.data.metrics) == 1:
         return {"metric": c.data.metrics[0].name}
     if name == "synth.sc" and "limited" in c.flags:
@@ -380,6 +389,7 @@ def _recommend(table: pd.DataFrame) -> str | None:
 
 def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanReport, _Context]:
     """Evaluate the decision table without fitting on post-launch outcomes."""
+    budget = budget or (isinstance(data, Trial) and market_rows(data))
     c = _context(data, budget)
     rows = []
     for spec in registry.methods().query("kind == 'estimator'").id.map(registry.lookup):
@@ -394,8 +404,7 @@ def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanRe
         c.checks.extend(trial_checks(data, set(t.reason_key)))
     if budget and not recommended:
         missing = tuple(dict.fromkeys((tr("study.budget", lang), *missing)))
-        # Recommend the required design even before its estimator is installed.
-        if isinstance(data, Trial) and "experiment.budget_split" not in t.method.values:
+        if isinstance(data, Trial) and assignment == "random":
             recommended = "experiment.budget_split"
-            missing = (tr("study.budget_unavailable", lang), *missing)
+
     return PlanReport(t, recommended, tuple(c.checks), missing, c.start, c.source), c

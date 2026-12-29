@@ -383,6 +383,8 @@ def market(
             "d": np.repeat([0, 1], n),
             "advertiser": np.tile(np.arange(n), 2),
             "budget": np.tile(budget, 2),
+            "allocation": np.tile(budget / 2, 2),
+            "traffic": 0.5,
             "y0": np.tile(y0 / 2, 2),
             "y1": np.tile(y1 / 2, 2),
         }
@@ -392,6 +394,4 @@ def market(
         "ATT": float((y1 - y0).mean() / 2),
         "total": float((y1 - y0).sum()),
     }
-    return Simulated(
-        Trial(f, "d", 0, (Mean("y", "y"), Mean("split", "split")), cluster="advertiser"), truth
-    )
+    return Simulated(Trial(f, "d", 0, (Mean("y", "y"), Mean("split", "split"))), truth)

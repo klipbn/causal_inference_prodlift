@@ -1,6 +1,6 @@
 """Eligibility of independent-arm estimators before observing trial outcomes."""
 
-from ..core._split import cluster_issue
+from ..core._split import cluster_issue, market_rows
 from ..core.aggregates import Aggregates
 from ..core.checks import Check
 from ..core.contracts import Mean, Quantile, Ratio, Trial
@@ -25,6 +25,16 @@ def trial_checks(trial: Trial, reasons: set[str]) -> list[Check]:
 
 
 def trial_exclusion(trial: Trial, method: str) -> str | None:
+    if method == "experiment.budget_split":
+        if trial.cluster or not market_rows(trial):
+            return "input"
+        return (
+            None
+            if any(isinstance(m, Mean) and m.column == "split" for m in trial.metrics)
+            else "params"
+        )
+    if method in ("experiment.holdout", "experiment.cannibalization") and not trial.cluster:
+        return "params"
     if trial.cluster and method != "experiment.cluster":
         return "cluster_assignment"
     if method == "experiment.cluster" and trial.cluster is None:

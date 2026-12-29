@@ -64,7 +64,7 @@ def test_budget() -> None:
     p = s.plan()
     assert p.recommended == "experiment.budget_split"
     assert _rule("experiment.mean", {"budget"})[0] == "budget"
-    assert p.executable == (p.recommended in lift.methods().id.values)
+    assert not p.executable  # No per-advertiser allocation records.
     if not p.executable:
         assert p.missing and s.run().verdict.code == "no_claim"
 

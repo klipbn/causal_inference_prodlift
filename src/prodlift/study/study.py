@@ -167,7 +167,7 @@ class Study:
             name.startswith("experiment.") and table.at[index, "reason_key"] == "params"
         ):
             return plan
-        if params == _options(name, self._context):
+        if params == _options(name, self._context) and name != "experiment.holdout":
             return plan
         history = self._declared_history if declared else None
         if history is None:
@@ -181,7 +181,12 @@ class Study:
         return replace(plan, recommended=recommended, missing=missing)
 
     def _estimate(
-        self, name: str, params: Mapping[str, Any], exploring: bool, plan: PlanReport
+        self,
+        name: str,
+        params: Mapping[str, Any],
+        exploring: bool,
+        plan: PlanReport,
+        components: list[Effect] | None = None,
     ) -> Effect:
         spec = registry.lookup(name)
         if spec.kind != "estimator":
@@ -191,10 +196,17 @@ class Study:
         if not isinstance(data, spec.needs):
             raise DataProblem(tr("study.input", self.lang))
         effect = registry._functions[name](data, **params)
+        if name == "experiment.cannibalization" and isinstance(effect, EffectTable):
+            if components is not None:
+                components.extend(effect)
+            effect = effect[-1]
         if not isinstance(effect, Effect):
             raise DataProblem(tr("registry.replay", self.lang, id=name))
         checks = list(plan.checks)
-        if row.status == "excluded":
+        if row.status == "excluded" and not any(
+            c.critical and c.status == "fail" and c.id == "study." + row.reason_key
+            for c in effect.checks
+        ):
             checks.append(Check("study." + row.reason_key, "fail", critical=True))
         if row.reason_key == "unavailable" and row.runs:
             checks.append(Check("study.unavailable", "warn"))
@@ -240,7 +252,8 @@ class Study:
         if d:
             plan = self._procedure_plan(plan, name, options, declared=True)
         try:
-            effect = self._estimate(name, options, False, plan)
+            components: list[Effect] = []
+            effect = self._estimate(name, options, False, plan, components)
         except NotIdentified as exc:
             if isinstance(exc, InsufficientClusters):
                 if exc.check not in plan.checks:
@@ -267,6 +280,9 @@ class Study:
             return deepcopy(self._result)
         if not d or not d.before_run:
             effect = effect.with_checks(Check("study.exploratory", "warn"))
+        neighbours = _neighbours(self.data, effect, options)
+        if components:
+            neighbours = EffectTable(replace(part, checks=effect.checks) for part in components)
         alternatives = EffectTable(
             self._estimate(m, _options(m, self._context), False, self._plan)
             for m in (d.robustness if d else ())
@@ -281,7 +297,7 @@ class Study:
             self._protocol,
             not d or not d.before_run,
             plan,
-            _neighbours(self.data, effect, options),
+            neighbours,
         )
         return deepcopy(self._result)
 
