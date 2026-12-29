@@ -45,3 +45,13 @@ def test_disjoint_replay() -> None:
     )
     assert (ref.size, ref.mde) == (a.size, a.mde)
     assert set(ref.runs.treated) == {a.test}
+
+
+def test_conformal_uncertain_spend() -> None:
+    p = pl.sim.panel(n=40, periods=60, start=59, treated=1, staggered=False).data
+    e = pl.geo.lift(p, (100, 2, 0), "synth.sc", params={"inference": "conformal"})
+    assert e.total == e.absolute and e.iroas is None
+    assert any(
+        c.id == "geo.no_se" and c.status == "warn" and c.text("ru") != c.text("en")
+        for c in e.checks
+    )

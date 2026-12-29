@@ -19,7 +19,7 @@ from ..stats.delta import relative
 
 def _ratio(
     e: Effect, total: Interval, cells: int, spend: float | Sequence[float]
-) -> Interval | None:
+) -> tuple[Interval | None, str | None]:
     if isinstance(spend, Sequence):
         if len(spend) != 3:
             raise invalid_field("spend")
@@ -29,11 +29,16 @@ def _ratio(
     if not np.isfinite([cost, sd, cov]).all() or sd < 0:
         raise invalid_field("spend")
     if abs(cost) <= max(np.finfo(float).eps, sd * abs(ndtri((1 - e.level) / 2))):
-        return None
+        return None, "geo.weak"
+    if sd == 0:
+        if cov != 0:
+            raise invalid_field("spend")
+        low, high = sorted((total.low / cost, total.high / cost))
+        return Interval(total.value / cost, low, high), None
     if e.se is None:
-        raise invalid_field("se")
+        return None, "geo.no_se"
     r = relative(total.value, cost, [[(cells * e.se) ** 2, cov], [cov, sd**2]], level=e.level)
-    return None if r is None else Interval(*r)
+    return (None, "geo.weak") if r is None else (Interval(*r), None)
 
 
 @register(
@@ -60,7 +65,9 @@ def lift(
     Use an additive per-treated-cell ATT with equal cell weights. Multiply
     by treated cells for total revenue. Spend is incremental campaign spend
     or (estimate, standard error, covariance with total incremental revenue).
-    Fieller (1954) assumes joint normality. An unbounded ratio yields None.
+    Fixed spend rescales the original confidence interval. For estimated
+    spend, Fieller (1954) assumes joint normality. An unbounded ratio or
+    missing effect standard error in that case yields None and a warning.
 
     Examples
     --------
@@ -82,9 +89,9 @@ def lift(
     if not cells:
         raise invalid_field("treated")
     total = Interval(*(x * cells for x in e.absolute))
-    r = None if spend is None else _ratio(e, total, cells, spend)
-    if spend is not None and r is None:
-        e = e.with_checks(Check("geo.weak", "warn", params={"summary": True}))
+    r, warning = (None, None) if spend is None else _ratio(e, total, cells, spend)
+    if warning is not None:
+        e = e.with_checks(Check(warning, "warn", params={"summary": True}))
     return replace(
         e,
         total=total,
