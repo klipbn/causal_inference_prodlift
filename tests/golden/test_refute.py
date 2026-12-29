@@ -8,3 +8,21 @@ def test_exact_rank():
     ).data
     c = run(lift.did.twfe(p), p, ["placebo_units"]).checks[0]
     assert c.statistic == 1 / 11 and c.status == "pass"
+
+
+def test_short_its_confirmation():
+    import numpy as np
+    import pytest
+    from scipy.stats import t
+
+    s = lift.sim.series(n=60, seed=6).data
+    c = run(lift.series.its(s), s).checks[0]
+    time = np.arange(30)
+    post = time >= 15
+    x = np.c_[np.ones(30), time, post, post * (time - 15)]
+    y = s.data.y.to_numpy()[:30]
+    b = np.linalg.lstsq(x, y, rcond=None)[0]
+    a = np.array([0, 0, 1, 7])
+    variance = np.sum((y - x @ b) ** 2) / 26 * (a @ np.linalg.inv(x.T @ x) @ a)
+    assert c.params["adjusted_low"] == pytest.approx(a @ b - t.ppf(0.9875, 26) * np.sqrt(variance))
+    assert c.status == "fail" and not c.critical
