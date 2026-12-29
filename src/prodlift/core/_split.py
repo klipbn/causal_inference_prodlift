@@ -1,0 +1,41 @@
+"""Shared assignment diagnostic for experiments and planning."""
+
+import math
+
+import numpy as np
+from scipy.stats import chisquare
+
+from ._tables import invalid
+from .aggregates import Aggregates
+from .checks import Check
+from .contracts import Trial
+
+
+def split_check(trial: Trial, alpha: float = 0.05) -> Check:
+    """Count independent assignments and compare with planned probabilities."""
+    v = trial.variant
+    if isinstance(trial.data, Aggregates):
+        counts = trial.data.table.groupby(v, observed=True)["n"].sum()
+    else:
+        rows = trial.rows()
+        if trial.cluster:
+            if rows.groupby(trial.cluster, observed=True)[v].nunique().max() > 1:
+                raise invalid("cluster")
+            rows = rows.drop_duplicates(trial.cluster)
+        counts = rows.groupby(v, observed=True).size()
+    split = trial.expected_split
+    if split is None:
+        split = {label: 1 / len(counts) for label in counts.index}
+    if (
+        not 0 < alpha < 1
+        or len(split) < 2
+        or trial.control not in split
+        or not set(counts.index) <= set(split)
+        or not all(p > 0 for p in split.values())
+        or not math.isclose(sum(split.values()), 1.0)
+    ):
+        raise invalid("expected_split, alpha")
+    observed = counts.reindex(list(split), fill_value=0).to_numpy(dtype=float)
+    expected = np.array(list(split.values())) * observed.sum()
+    p = float(chisquare(observed, expected).pvalue)
+    return Check("design.srm", "fail" if p < alpha else "pass", True, p, alpha)

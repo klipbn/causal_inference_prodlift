@@ -45,7 +45,11 @@ study.report("report.html", format="html")
 | --- | --- | --- |
 | `decide.money` | Effect | validated |
 | `decide.verdict` | Effect | validated |
+| `design.aa` | Trial | validated |
 | `design.backtest` | Panel | validated |
+| `design.mde` | Trial | validated |
+| `design.sample_size` | Trial | validated |
+| `design.srm` | Trial | certified |
 | `did.att_gt` | Panel | certified |
 | `did.bacon` | Panel | certified |
 | `did.continuous` | Panel | experimental |

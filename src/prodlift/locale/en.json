@@ -298,5 +298,11 @@
   "report.did.bacon.warning": "Heterogeneous changes can reverse the TWFE sign. Inspect did.bacon(panel).",
   "report.did.power": "Wald {statistic:.3g}, cutoff {threshold:.3g}. At {target:.1%} power, slope {slope:.3g} implies mean bias {bias:.3g}. Power for half the change is {power:.1%}.",
   "report.sc.empty": "No accepted constant shift on the grid. Check for changing changes.",
-  "report.sc.effective_donors": "Equivalent donor count {statistic:.4g}"
+  "report.sc.effective_donors": "Equivalent donor count {statistic:.4g}",
+  "method.design.sample_size": "Control sample size",
+  "method.design.mde": "Minimum detectable effect",
+  "method.design.srm": "Sample ratio mismatch",
+  "method.design.aa": "Historical A/A calibration",
+  "design.srm": "Allocation test p = {statistic:.4g} (threshold {threshold}). Check assignment and missing units if below threshold.",
+  "design.aa": "A/A false positive rates {rates}. Above 10%: {failed}. Check the unit of analysis."
 }

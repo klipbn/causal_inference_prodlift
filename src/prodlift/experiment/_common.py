@@ -7,6 +7,7 @@ from typing import NamedTuple, TypeVar
 
 from scipy.special import stdtr, stdtrit
 
+from ..core._split import split_check
 from ..core.aggregates import Aggregates
 from ..core.checks import Check
 from ..core.contracts import Mean, Quantile, Ratio, Trial
@@ -87,7 +88,7 @@ def contrast(
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         rel = relative(value, b.value, cov, level=level, df=df)
-    checks = (*trial.issues(), *checks)
+    checks = (*trial.issues(), split_check(trial), *checks)
     if rel is None:
         checks += (Check("stats.unbounded", "warn"),)
     spec = lookup(method)

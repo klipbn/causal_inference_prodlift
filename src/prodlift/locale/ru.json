@@ -298,5 +298,11 @@
   "report.did.bacon.warning": "При неоднородных изменениях знак TWFE может измениться. Проверьте did.bacon(panel).",
   "report.did.power": "Статистика Вальда {statistic:.3g}, порог {threshold:.3g}. При мощности {target:.1%} наклон {slope:.3g} даёт среднее смещение {bias:.3g}. Мощность для половины изменения {power:.1%}.",
   "report.sc.empty": "На сетке нет допустимого постоянного сдвига. Проверьте, одинаков ли сдвиг во все периоды.",
-  "report.sc.effective_donors": "Эквивалентное число доноров {statistic:.4g}"
+  "report.sc.effective_donors": "Эквивалентное число доноров {statistic:.4g}",
+  "method.design.sample_size": "Размер контрольной группы",
+  "method.design.mde": "Минимальный обнаружимый эффект",
+  "method.design.srm": "Проверка долей групп",
+  "method.design.aa": "Проверка A/A на истории",
+  "design.srm": "Проверка долей групп дала p = {statistic:.4g} (порог {threshold}). Если p ниже порога, проверьте распределение и потери участников.",
+  "design.aa": "Доли ложных срабатываний A/A {rates}. Выше 10%: {failed}. Проверьте единицу анализа."
 }
