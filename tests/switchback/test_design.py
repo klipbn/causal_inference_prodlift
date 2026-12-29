@@ -5,7 +5,8 @@ import pytest
 from prodlift import DataProblem, Panel, switchback
 
 
-def test_imbalance_at_fixed_randomizations():
+@pytest.mark.parametrize("budget", [None, 20])
+def test_imbalance_at_fixed_randomizations(budget):
     rng = np.random.default_rng(11)
     groups = np.repeat(np.arange(4), [90, 4, 3, 3])
     y = rng.normal(size=(4, 100))[groups] + rng.normal(size=(100, 100))
@@ -19,10 +20,14 @@ def test_imbalance_at_fixed_randomizations():
         }
     )
     history = Panel(df, "i", "t", "y", treated="d", cluster="g")
-    a, b = [switchback.design(t, 4, 0, history, n_blocks=20, lang="ru") for t in (80, 160)]
+    a, b = [switchback.design(t, 4, 0, history, n_blocks=budget, lang="ru") for t in (80, 160)]
     assert 0.95 * a.mde < b.mde < a.mde
     assert 0.95 * a.mde < a.floor <= b.mde
     assert "неравн" in a.reason.lower()
+    assert a.n_blocks == b.n_blocks
+    assert ("n_blocks" in a.reason) == (budget is None)
+    expanded = switchback.design(160, 4, 0, history, n_blocks=160)
+    assert expanded.floor < b.floor
 
 
 def test_schedule():

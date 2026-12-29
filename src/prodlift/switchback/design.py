@@ -97,14 +97,14 @@ def _components(history: Panel, clusters: int, lang: str | None) -> tuple[Float,
 
 
 def _power(
-    history: Panel,
+    components: tuple[Float, Float, Float],
     schedule: Schedule,
     starts: tuple[int, ...],
     m: int,
     level: float,
     lang: str | None,
 ) -> tuple[float | None, float | None, str | None]:
-    mass, macro, micro = _components(history, len(schedule), lang)
+    mass, macro, micro = components
     time = np.arange(schedule.shape[1])
     changes = np.diff(schedule, axis=1, prepend=schedule[:, [0]])
     last = np.maximum.accumulate(np.where(changes, time, 0), axis=1)
@@ -162,6 +162,11 @@ def design(
     n_blocks
         Optional fixed randomization budget. Default follows Theorem 2 of
         arXiv:2009.00148, distributing leftover periods across blocks.
+        If one of several markets has a majority of volume and shared
+        shocks, assume at most 20 independent blocks by default. This is
+        a fixed planning scenario for comparing horizons,
+        not a bound implied by market sizes. Specify the actual budget
+        when known.
 
     Notes
     -----
@@ -179,6 +184,14 @@ def design(
     10
     """
     starts = _starts(periods, clusters, carryover, n_blocks, lang)
+    components = None if history is None else _components(history, clusters, lang)
+    capped = False
+    if components is not None and n_blocks is None and clusters > 1 and len(starts) > 20:
+        mass, macro, _ = components
+        largest = int(np.argmax(mass))
+        if mass[largest] > mass.sum() / 2 and macro[largest] > 0:
+            starts = _starts(periods, clusters, carryover, 20, lang)
+            capped = True
     k = len(starts)
     if assignment not in ("balanced", "random") or not 0 < level < 1:
         raise DataProblem(tr("switchback.options", lang))
@@ -190,7 +203,9 @@ def design(
         draws = rng.random((clusters, k)) < 0.5
     schedule = np.repeat(draws, np.diff((*starts, periods)), axis=1)
     power: tuple[float | None, float | None, str | None] = (None, None, None)
-    if history is not None:
-        power = _power(history, schedule, starts, carryover, level, lang)
+    if components is not None:
+        power = _power(components, schedule, starts, carryover, level, lang)
+        if capped and power[0] is not None:
+            power = power[0], power[1], tr("switchback.budget", lang)
     block = (periods - 2 * carryover) // k
     return SwitchbackDesign(schedule, block, power[0], power[1], k, starts, assignment, power[2])

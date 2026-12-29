@@ -4,6 +4,7 @@
   "switchback.history": "Use a complete baseline Panel with matching clusters, constant positive weights and at least three periods.",
   "switchback.contrast": "No stable within-market contrast. Increase the horizon or use balanced assignments.",
   "switchback.imbalance": "Unequal cluster sizes amplify shared shocks. Longer blocks give diminishing returns. Add independent blocks or clusters.",
+  "switchback.budget": "Cluster sizes are unequal. One market carries over half the volume and has shared shocks. The default assumes 20 independent blocks. Extra days extend blocks and do little to reduce shared noise. Set n_blocks to the actual number of independent blocks.",
   "switchback.options": "Choose balanced or random assignment and a confidence level between zero and one.",
   "study.cluster_variance": "Cluster outcomes do not vary within either arm. Check the metric or collect more clusters.",
   "study.cluster_replication": "Collect at least two independently assigned clusters per arm.",
