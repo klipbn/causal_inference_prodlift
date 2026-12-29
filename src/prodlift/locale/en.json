@@ -1,4 +1,7 @@
 {
+  "method.design.backtest": "Historical procedure validation",
+  "backtest.exchangeable": "Untreated windows and units have exchangeable estimation errors.",
+  "backtest.support": "Supply balanced untreated history with at least one donor and enough periods for the pre-window and horizon.",
   "method.synth.sdid": "Synthetic difference in differences",
   "sdid.parallel": "Untreated trends are parallel after weighting.",
   "sdid.weights": "SDID counts cells equally. Supply uniform weights.",
