@@ -99,7 +99,7 @@ study.report("report.html", format="html")
 | `sim.trial` | Trial | experimental |
 | `switchback.design` | Panel | validated |
 | `switchback.effect` | Panel | validated |
-| `switchback.randomization_test` | Panel | validated |
+| `switchback.randomization_test` | Panel | experimental |
 | `synth.augmented` | Panel | validated |
 | `synth.factor` | Panel | validated |
 | `synth.forward` | Panel | validated |

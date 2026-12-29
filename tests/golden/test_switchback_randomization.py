@@ -62,3 +62,7 @@ def test_balanced_carryover_exact_tail():
         check = switchback.randomization_test(panel, plan, 1, null="carryover", seed=seed)
         assert check.statistic == truth
         assert check.status == "warn"
+        assert check.params["power"] == 0
+        assert check.params["min_p"] == truth
+        assert "cannot reject" in check.text("en")
+        assert "невозможно" in check.text("ru")

@@ -25,6 +25,9 @@ class Check:
         values = {"statistic": self.statistic, "threshold": self.threshold, **self.params}
         message = tr(self.id, lang, **values)
         if self.status == "warn" and self.params.get("weak"):
+            floor = self.params.get("min_p")
+            if self.threshold is not None and floor is not None and floor > self.threshold:
+                return f"{message}. {tr('check.discrete', lang, **values)}"
             return f"{message}. {tr('check.weak', lang)}"
         return message
 

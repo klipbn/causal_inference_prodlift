@@ -191,6 +191,7 @@
   "claim.association": "Causality is unproven. Group difference",
   "claim.forecast": "Difference from forecast",
   "claim.accounting": "Contribution to the change",
+  "check.discrete": "The smallest possible p-value is {min_p:.4g}. The test cannot reject at {threshold:.0%}. Plan more blocks or independent markets.",
   "check.weak": "Low power. The test may miss a meaningful violation.",
   "plot.missing": "Install the plotting extra with pip install 'prodlift[plot]'.",
   "adjust.unknown": "Choose holm, bh or by for multiple testing.",

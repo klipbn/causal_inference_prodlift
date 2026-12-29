@@ -58,7 +58,7 @@ def _focal(
 
 def _conditional(
     labels: Float, scores: Float, balanced: bool, draws: int, rng: np.random.Generator, center: bool
-) -> float:
+) -> tuple[float, float | None]:
     if not center and len(labels) == 1 and 2**labels.size <= min(draws, 4096):
         # A Monte Carlo tail can cross alpha even when no exact tail can.
         row = labels[0]
@@ -68,7 +68,9 @@ def _conditional(
             assignments = assignments[assignments.sum(axis=1) == row.sum()]
         exact = ((2 * assignments - 1) * scores).sum(axis=1)
         actual = ((2 * row - 1) * scores[0]).sum()
-        return float(np.mean(abs(exact) >= abs(actual)))
+        # A feasible complement always ties in a two-sided test.
+        ties = 1 + int(row.size > 0 and (not balanced or 2 * row.sum() == row.size))
+        return float(np.mean(abs(exact) >= abs(actual))), ties / len(exact)
     observed = 0.0
     simulated = np.zeros(draws)
     for row, values in zip(labels, scores, strict=True):
@@ -81,7 +83,7 @@ def _conditional(
         z = row[keep][None, :]
         observed += float(((2 * z - 1) * x).sum())
         simulated += ((2 * _draw(z, balanced, draws, rng)[:, 0] - 1) * x).sum(axis=1)
-    return float((1 + np.count_nonzero(abs(simulated) >= abs(observed))) / (draws + 1))
+    return float((1 + np.count_nonzero(abs(simulated) >= abs(observed))) / (draws + 1)), None
 
 
 def _anticipation(
@@ -143,7 +145,7 @@ def _inputs(
     designs=("random",),
     assumptions=("known assignment", "independent markets"),
     references=("arXiv:2602.23257",),
-    tier="validated",
+    tier="experimental",
     coverage=("test_switchback_randomization.py::test_switchback_randomization",),
 )
 def randomization_test(
@@ -168,6 +170,8 @@ def randomization_test(
     retaining the realized count for balanced designs. Otherwise use
     Monte Carlo with the observed draw included. With six free blocks
     in a balanced market even the smallest exact tail exceeds 5%.
+    For exact tests params["min_p"] gives the design lower bound on p.
+    If it exceeds alpha, conditional power is zero for every alternative.
     Nonrejection does not establish power.
 
     Examples
@@ -197,17 +201,18 @@ def randomization_test(
     starts = design.starts
     balanced = design.assignment == "balanced"
     rng = np.random.default_rng(seed)
+    min_p = None
     if null == "anticipation":
         p = _anticipation(y, z, starts, balanced, draws, rng)
     else:
         labels, scores = _focal(y, z, starts, carryover, null == "effect")
-        p = _conditional(labels, scores, balanced, draws, rng, center=null == "effect")
+        p, min_p = _conditional(labels, scores, balanced, draws, rng, center=null == "effect")
     return power_check(
         "switchback.test_" + null,
         violated=p <= 0.05,
-        power=None,
+        power=0.0 if min_p is not None and min_p > 0.05 else None,
         critical=null != "effect",
         statistic=p,
         threshold=0.05,
-        params={"p_value": p, "carryover": carryover},
+        params={"p_value": p, "carryover": carryover, "min_p": min_p},
     )
