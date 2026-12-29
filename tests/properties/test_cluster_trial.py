@@ -221,3 +221,15 @@ def test_distinct_cluster_means_below_one_ulp(g):
     e = lift.experiment.cluster(t, metric="m", draws=399)
     assert e.absolute.value == np.spacing(1.0) / (2 * (g // 2))
     assert e.se > 0
+
+
+def test_small_cluster_permutations_preserve_exact_contrast() -> None:
+    c = np.repeat(np.arange(4), 2)
+    y = np.array([0.0, 0.0, np.nextafter(1.0, 2.0), 3.0, 4.0, 4.0, 1.0, 3.0]) * 2**54
+    df = pd.DataFrame({"c": c, "z": c % 2, "y": y})
+    for shift in range(len(c)):
+        rows = df.iloc[np.roll(np.arange(len(c)), shift)]
+        t = lift.Trial(rows, "z", 0, (lift.Mean("m", "y"),), cluster="c")
+        e = lift.experiment.cluster(t, metric="m")
+        assert e.absolute.value == 1.0
+        assert e.absolute.low <= 1.0 <= e.absolute.high

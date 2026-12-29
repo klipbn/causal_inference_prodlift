@@ -24,23 +24,31 @@ from ._randomized import result, units
 def _exact(y: np.ndarray, z: np.ndarray, c: np.ndarray, level: float) -> tuple[float, Interval]:
     # For each reassignment compare |a-b*tau| with |observed-tau|.
     # Since |b|<=1 each acceptance region contains the observed contrast.
-    observed = float(y[z == 1].mean() - y[z == 0].mean())
+    sums, counts = _totals(y, np.ones_like(y), c)
+    treated = tuple(np.unique(c[z == 1]).tolist())
+    assignments = [count if i in treated else 0 for i, count in enumerate(counts)]
+
+    def contrast(totals: list[int], group: tuple[int, ...]) -> Fraction:
+        part = sum(totals[i] for i in group)
+        mass = sum(counts[i] for i in group)
+        return Fraction(part, mass) - Fraction(sum(totals) - part, sum(counts) - mass)
+
+    observed = contrast(sums, treated)
     lows, highs = [], []
     hits = 0
-    for group in combinations(range(int(c.max()) + 1), len(np.unique(c[z == 1]))):
-        mask = np.isin(c, group)
-        a = y[mask].mean() - y[~mask].mean()
-        b = z[mask].mean() - z[~mask].mean()
-        hits += int(abs(a) >= abs(observed) * (1 - 1e-12))
+    for group in combinations(range(len(counts)), len(treated)):
+        a = contrast(sums, group)
+        b = contrast(assignments, group)
+        hits += int(abs(a) >= abs(observed))
         if abs(b) == 1:
             lows.append(-np.inf)
             highs.append(np.inf)
         else:
             roots = ((observed - a) / (1 - b), (observed + a) / (1 + b))
-            lows.append(min(roots))
-            highs.append(max(roots))
+            lows.append(float(min(roots)))
+            highs.append(float(max(roots)))
     k = int((1 - level) * len(lows) + 1e-12)
-    return hits / len(lows), Interval(observed, sorted(lows)[k], sorted(highs)[-1 - k])
+    return hits / len(lows), Interval(float(observed), sorted(lows)[k], sorted(highs)[-1 - k])
 
 
 def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Interval]:
@@ -124,14 +132,13 @@ def cluster(
     e = replace(e, n={**e.n, "clusters": g})
     if g >= 30:
         return e
-    # Assignments and Webb weights are constant within clusters. Repeating
-    # centered cluster means preserves their scores and the original n.
-    sums, counts = _totals(y, np.ones_like(y), c)
-    means = [Fraction(a, b) for a, b in zip(sums, counts, strict=True)]
-    y = np.array([float(m - means[0]) for m in means])[c]
     if g < 6:
         p, interval = _exact(y, z, c, level)
     else:
+        # Repeating centered cluster means preserves scores for Webb weights.
+        sums, counts = _totals(y, np.ones_like(y), c)
+        means = [Fraction(a, b) for a, b in zip(sums, counts, strict=True)]
+        y = np.array([float(m - means[0]) for m in means])[c]
         fit = ols(y, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
         p, interval = _wild(fit, e, seed, draws)
     return replace(
