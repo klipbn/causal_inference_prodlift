@@ -97,4 +97,4 @@
 ✅ T5.3 — Study. uv run --locked --group reference pytest --import-mode=importlib -q tests/study/test_plan.py tests/study/test_study.py — 92 passed, make check.
 ✅ T5.6 — Отчёт. uv run --locked --group reference pytest --import-mode=importlib -q tests/report/test_report.py — 13 passed, make check.
 ✅ T5.7 — Соседи и каннибализация в отчёте. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_neighbours.py tests/golden/test_neighbours.py tests/properties/test_neighbours.py — 9 passed, make check.
-▶ T5.8 — README и готовность к релизу. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T5.8 — README EN/RU сверены с 39 записями реестра. Проверены обе команды примеров из wheel на 3.11 и 3.15, actionlint, zizmor, make coverage — 76 passed. Публикации не было.
