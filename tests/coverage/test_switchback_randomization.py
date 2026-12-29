@@ -46,8 +46,9 @@ def test_switchback_randomization(assignment):
     assert max(rates[:3]) <= 0.065 and rates[3] > 0.5
 
 
-@pytest.mark.parametrize("assignment", ["random", "balanced"])
-def test_single_market(assignment):
+@pytest.fixture(scope="module", params=["random", "balanced"])
+def single_market_rates(request):
+    assignment = request.param
     runs = int(os.getenv("PRODLIFT_RUNS", "300"))
     rng = np.random.default_rng(313)
     rejects = np.zeros(2)
@@ -65,8 +66,21 @@ def test_single_market(assignment):
             rejects[j] += check.statistic <= 0.05
     rates = rejects / runs
     print(assignment, "single", runs, rates)
-    assert rates[0] <= 0.065
-    assert rates[1] > 0.5, f"Level-5% power ceiling {single_market_power_bound():.4f}"
+    return rates
+
+
+def test_single_market_size(single_market_rates):
+    assert single_market_rates[0] <= 0.065
+    assert single_market_power_bound() < 0.5
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="T7.3: one market with 12 blocks cannot meet the 50% carryover power target",
+)
+def test_single_market_power(single_market_rates):
+    assert single_market_rates[1] > 0.5, f"Level-5% power ceiling {single_market_power_bound():.4f}"
 
 
 def single_market_power_bound():
