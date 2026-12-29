@@ -138,5 +138,5 @@
 ✅ T7.6 — uv run pytest tests/{coverage,golden,properties}/test_interference.py — проверены граф контактов и двухступенчатое назначение, обе локали и уровни.
 ✅ T7.7 — Общий бюджет, каннибализация, удержанная группа. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_budget.py tests/golden/test_budget_numbers.py tests/properties/test_budget.py — 115 passed, make check.
 ✅ T7.8 — Случайный порядок запуска. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_staggered_random.py tests/golden/test_staggered_random.py tests/properties/test_did_api.py — 12 passed, make check.
-▶ T7.2 — Эффект switchback. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T7.2 — Эффект switchback. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_switchback.py tests/golden/test_switchback.py tests/properties/test_switchback.py — 10 passed, make check.
 ▶ T7.5 — Много мелких гео. Тесты приёмки → реализация → независимая проверка → make check после rebase.
