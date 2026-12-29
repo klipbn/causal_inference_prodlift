@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -153,3 +156,42 @@ def test_fingerprint_tags_every_label(summary):
     assert digest([0, "0"], 2) != digest(["0", "'0'"], 1)
     for value in (-1, 2**100 + 1):
         assert digest([value, "0"], 2) != digest([str(value), "0"], 2)
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "other"),
+    [
+        (0.0, -0.0, 1.0),
+        (np.float32(-0.0), np.float64(0.0), "0"),
+        (Decimal("-0.00"), Decimal(0), Decimal(1)),
+        (Decimal("1.00"), Decimal("1.0"), Decimal(2)),
+        (complex(-0.0, 1), 1j, 2j),
+    ],
+)
+def test_equivalent_keys(a, b, other):
+    df = pd.DataFrame({"v": pd.Series([a, b, other], dtype=object), "x": [1, 2, 3]})
+
+    def digest(data):
+        return Trial(data, "v", a, (Mean("x", "x"),)).fingerprint()
+
+    def load(frame):
+        return Aggregates.from_frame(frame, "v", "x")
+
+    left, right = load(df.iloc[:1]), load(df.iloc[1:])
+    variants = [load(df), load(df.iloc[::-1]), left + right, right + left]
+    table = left.table
+    table.at[0, "v"] = b
+    variants.append(Aggregates.from_table(table, "v", "x") + right)
+    assert len({digest(data) for data in variants}) == 1
+    for data in variants:
+        assert data.stats(a).n == 2
+        assert data.stats(b).means[0] == 1.5
+        assert repr(data.table.v.tolist()) == repr(variants[0].table.v.tolist())
+    assert digest(df) == digest(df.assign(v=pd.Series([b, a, other], dtype=object)))
+
+
+@pytest.mark.parametrize("units", [[1, 1.0, 2], [0, "0", 0]])
+def test_incompatible_unit_types(units):
+    df = pd.DataFrame({"u": pd.Series(units, dtype=object), "v": 0, "x": [1, 2, 3]})
+    with pytest.raises(DataProblem, match="u"):
+        Trial(df, "v", 0, (Mean("x", "x"),), unit="u")

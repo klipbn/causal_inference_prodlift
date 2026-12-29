@@ -9,7 +9,7 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ._panel import PanelArrays, dense, exposure, scale
-from ._tables import Table, boundary, fingerprint_frame, invalid
+from ._tables import Table, boundary, canonical_label, fingerprint_frame, invalid
 from .aggregates import Aggregates
 from .errors import DataProblem, NotIdentified
 from .i18n import tr
@@ -337,8 +337,7 @@ class Trial(Table):
         df = self.data.table if isinstance(self.data, Aggregates) else self.data.copy(deep=False)
 
         def tagged(value: Hashable) -> str:
-            if isinstance(value, (np.integer, np.floating, np.bool_, np.str_)):
-                value = value.item()
+            value = canonical_label(value)
             kind = type(value)
             return repr((kind.__module__, kind.__qualname__, value))
 

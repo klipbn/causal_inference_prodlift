@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from ._tables import invalid, pandas_frame
+from ._tables import canonical_label, invalid, pandas_frame
 from .errors import DataProblem
 from .i18n import tr
 
@@ -167,7 +167,8 @@ class Aggregates:
         self._types = {k: {_kind(x) for x in df[k]} for k in keys}
         for name, kinds in self._types.items():
             _check_types(name, kinds)
-        labels = df[keys].itertuples(index=False, name=None)
+        rows = df[keys].itertuples(index=False, name=None)
+        labels = (tuple(map(canonical_label, row)) for row in rows)
         self._groups = {}
         if summary:
             if set(df) == set(schema + errors):

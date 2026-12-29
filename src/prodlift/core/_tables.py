@@ -1,7 +1,8 @@
 """Shared normalization for immutable contract descriptions."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass, field
+from decimal import Decimal
 from hashlib import sha256
 from typing import Any, Literal
 
@@ -12,6 +13,27 @@ from numpy.typing import NDArray
 from .checks import Check
 from .errors import DataProblem
 from .i18n import tr
+
+
+def canonical_label(value: Hashable) -> Hashable:
+    """Represent equal numeric labels independently of the first row seen."""
+    if isinstance(value, (np.integer, np.floating, np.complexfloating, np.bool_, np.str_)):
+        value = value.item()
+    if isinstance(value, (float, np.floating)) and value == 0:
+        return 0.0
+    if isinstance(value, complex):
+        return complex(value.real or 0.0, value.imag or 0.0)
+    if isinstance(value, Decimal) and value.is_finite():
+        if not value:
+            return Decimal(0)
+        # Decimal.normalize() rounds to the active context precision.
+        sign, digits, exponent = value.as_tuple()
+        assert isinstance(exponent, int)
+        end = len(digits)
+        while digits[end - 1] == 0:
+            end -= 1
+        return Decimal((sign, digits[:end], exponent + len(digits) - end))
+    return value
 
 
 def invalid(field: object) -> DataProblem:
@@ -82,6 +104,8 @@ class Table:
             if before_drop is not None:
                 df = df.sort_values(unique)
         if assignment:
+            if len({type(canonical_label(x)) for x in df[assignment]}) > 1:
+                raise DataProblem(tr("data.key_types", field=assignment))
             groups = df.groupby(assignment, observed=True)
             for key in fixed:
                 if groups[key].nunique().max() > 1:
