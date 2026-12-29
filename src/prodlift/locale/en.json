@@ -1,4 +1,9 @@
 {
+  "method.switchback.randomization_test": "Switchback randomization tests",
+  "switchback.test_input": "Check the panel against the schedule and supply a valid null, horizon, seed and positive draw count.",
+  "switchback.test_effect": "Null hypothesis — no total effect, p = {statistic:.4g}",
+  "switchback.test_carryover": "Null hypothesis — no carryover beyond {carryover} periods, p = {statistic:.4g}",
+  "switchback.test_anticipation": "Null hypothesis — no anticipation, p = {statistic:.4g}",
   "method.switchback.effect": "Switchback effect",
   "switchback.input": "Check block boundaries, assignment, washout, confidence level and complete cluster data.",
   "switchback.carryover": "Change after two extra washout periods: {statistic}.",

@@ -1,4 +1,9 @@
 {
+  "method.switchback.randomization_test": "Перестановочные тесты переключений",
+  "switchback.test_input": "Сверьте панель с расписанием, проверьте гипотезу, горизонт, seed и положительное число перестановок.",
+  "switchback.test_effect": "Нулевая гипотеза — нет общего эффекта, p = {statistic:.4g}",
+  "switchback.test_carryover": "Нулевая гипотеза — нет переноса дольше {carryover} периодов, p = {statistic:.4g}",
+  "switchback.test_anticipation": "Нулевая гипотеза — нет реакции заранее, p = {statistic:.4g}",
   "method.switchback.effect": "Эффект переключений",
   "switchback.input": "Проверьте границы блоков, назначения, перенос, уровень доверия и полноту данных кластеров.",
   "switchback.carryover": "Изменение оценки после исключения ещё двух периодов: {statistic}.",
