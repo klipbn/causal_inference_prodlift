@@ -31,6 +31,12 @@ def cross_rule(cs: CrossSection, name: str) -> tuple[str | None, int]:
     if name.startswith("iv."):
         if not d or cs.weight or cs.cluster:
             return "instrument", 100
+        try:
+            treatment = cs.data[d].to_numpy(dtype=float)
+        except (TypeError, ValueError, OverflowError):
+            return "instrument", 100
+        if not np.isfinite(treatment).all():
+            return "instrument", 100
         if name == "iv.shift_share":
             # Shares and shocks supply the instrument at declaration.
             return None, 10

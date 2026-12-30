@@ -5,7 +5,7 @@
   "iv.shocks": "Independent quasi-random shocks and predetermined exposure shares",
   "iv.exposure": "Supply numeric treatment, unweighted regions, a nonnegative region-by-shock matrix with row sums at most one, matching finite shocks and a confidence level between zero and one.",
   "study.cutoff": "Specify running and an explicit finite cutoff with observations on both sides.",
-  "study.instrument": "Check treatment and instruments. Use independent unweighted rows, one instrument for DML and binary uptake and instrument for IIVM.",
+  "study.instrument": "Check instruments and use finite numeric treatment values. Use independent unweighted rows, one instrument for DML and binary uptake and instrument for IIVM.",
   "report.cutoff_population": "The estimate applies only to units at the cutoff, not to the whole population.",
   "report.compliers": "Under independence and monotonicity, estimated compliers account for {share:.1%} of the population. They participate when encouraged and would otherwise abstain.",
   "report.no_share": "A reliable complier share is unavailable for this design or first stage.",

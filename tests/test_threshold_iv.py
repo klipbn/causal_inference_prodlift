@@ -111,3 +111,13 @@ def test_shift_share_rejects_threshold():
     s.declare("iv.shift_share", shares=np.repeat(np.eye(20), 60, axis=0), shocks=np.arange(20))
     with pytest.raises(pl.DataProblem):
         s.run()
+
+
+@pytest.mark.parametrize("values", [("a", "b"), ("inf", "1"), ("nan", "1")])
+def test_iv_plan_rejects_invalid_treatment(values: tuple[str, str]) -> None:
+    df = pd.DataFrame({"d": values * 50, "z": [0, 1] * 50, "y": range(100)})
+    cs = pl.CrossSection(df, "y", "d", instruments=("z",))
+    s = pl.Study(cs, question="Outcome?", assignment="instrument")
+    plan = s.plan()
+    assert not plan.executable
+    assert plan.recommended is None
