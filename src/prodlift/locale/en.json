@@ -573,5 +573,12 @@
   "explain.weight": "Use nonnegative weights with positive totals in both periods.",
   "explain.negative": "LMDI requires nonnegative factors. Use Shapley (explain.shapley) for negative values.",
   "explain.unique": "Match rows by position or supply unique group keys in by.",
-  "explain.permutation": "Use positive permutations and alpha between zero and one."
+  "explain.permutation": "Use positive permutations and alpha between zero and one.",
+  "method.longterm.ppi": "Prediction-powered effect",
+  "method.longterm.surrogate_index": "Surrogate index",
+  "longterm.input": "Use two independent arms, finite numeric surrogates, binary maturity flags, enough labeled outcomes per arm and full-rank history. Check columns and confidence level.",
+  "longterm.representative": "Mature outcomes represent each randomized arm.",
+  "longterm.surrogacy": "All effects pass through the surrogates and the historical linear relationship transports to the trial.",
+  "longterm.sensitivity": "Residual dependence scenarios range from {low:.4g} to {high:.4g}. Inspect the sensitivity table before interpreting the index.",
+  "longterm.rare": "An arm has fewer than 100 observed or predicted events. Coverage may be poor. Collect more outcomes."
 }

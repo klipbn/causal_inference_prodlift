@@ -97,6 +97,8 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `iv.shift_share` | CrossSection | experimental |
 | `iv.tsls` | CrossSection | certified |
 | `longterm.maturity` | DataFrame | validated |
+| `longterm.ppi` | Trial | validated |
+| `longterm.surrogate_index` | Trial | experimental |
 | `mediation.natural` | CrossSection | validated |
 | `meta.pool` | EffectTable | validated |
 | `obs.aipw` | CrossSection | certified |
