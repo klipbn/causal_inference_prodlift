@@ -178,3 +178,11 @@
 ✅ T9.3 — Проверки порога. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_density.py tests/golden/test_density.py tests/properties/test_density.py — 5 passed, make check.
 ✅ T9.4 — Нечёткий порог, излом, случайное окно. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_rdd_extensions.py tests/golden/test_fuzzy.py tests/properties/test_rdd.py — 11 passed, make check.
 ✅ T9.7 — Доли и сдвиги, тексты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_shift_share.py tests/golden/test_shift_share.py tests/properties/test_shift_share.py — 17 passed, make check.
+
+## Итог фазы 9
+
+- В каталоге 67 методов. Добавлено 9 оценщиков RDD и IV, из них 3 certified, 4 validated и 2 experimental. Сверены также 4 диагностики.
+- Чистый клон b13b45f. make check — 1 060 за 99 с, golden — 135 и один ожидаемый отказ, coverage-quick — 161 и два ожидаемых отказа. Сборка и public чистые.
+- На Senate оценка 7,414131 после поправки равна 7,506502, интервал [4,0937, 10,9193]. Ширина полосы 17,708 против 17,754. На Card относительное расхождение менее 5e−10.
+- uv run python examples/threshold.py и uv run python examples/encouragement.py. При слабом инструменте покрытие Андерсона–Рубина 95,33% против 69,33% у обычного интервала 2SLS. Нулевая первая стадия даёт множество без точечной и денежной оценок.
+- Отдельные параметры исключающего ограничения и f_df описаны в DECISIONS.md. [CI фазы 8](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52659517844) прошёл.

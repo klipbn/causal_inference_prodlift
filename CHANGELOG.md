@@ -16,3 +16,4 @@
 - Known limitation (T7.3) — with one market and 12 blocks, the carryover test has low power. Its experimental result cannot establish the absence of carryover.
 - Assess overlap, adjust for self-selection, estimate effects with doubly robust methods and quantify sensitivity to unmeasured confounding. Observational estimates carry an association label until sensitivity checks support a conditional claim.
 - Known limitation (T8.3) — the NSW entropy-balancing estimate differs by 0.000544 from the reference using a single-precision treated mean. An independent double-precision solution agrees within 0.00000001.
+- Added local regression discontinuity estimates, density checks, instrumental-variable estimators and Anderson–Rubin confidence sets. Reports explain the affected population and flag weak instruments before any decision.
