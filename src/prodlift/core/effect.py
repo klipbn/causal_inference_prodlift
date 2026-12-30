@@ -61,8 +61,8 @@ def decide_claim(spec: _Spec | str, assignment: str, checks: Sequence[Check]) ->
     if family == "explain":
         return Claim.ACCOUNTING
     passed = {c.id for c in checks if c.status == "pass"}
-    if family == "obs" and "sensitivity" not in passed:
-        return Claim.ASSOCIATION
+    if family == "obs":
+        return Claim.CAUSAL_IF if "sensitivity" in passed else Claim.ASSOCIATION
     if family == "series" and "untreated_controls" not in passed:
         return Claim.FORECAST
     return Claim.CAUSAL if assignment == "random" else Claim.CAUSAL_IF

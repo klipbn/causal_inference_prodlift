@@ -18,6 +18,7 @@ from inspect import Parameter, signature
 from pathlib import Path
 from typing import Any, Literal, TypeVar, cast
 
+import numpy as np
 import pandas as pd
 
 from .. import __version__
@@ -111,6 +112,17 @@ def candidates() -> tuple[MethodSpec, ...]:
     )
 
 
+def _obs_settings(params: dict[str, Any]) -> dict[str, Any]:
+    """Keep fitted objects and training data out of the audit log."""
+    result = params.copy()
+    for key, value in params.items():
+        if key.endswith("_model") and value is not None:
+            result[key] = type(value).__name__
+        elif isinstance(value, (np.ndarray, np.generic)):
+            result[key] = value.tolist()
+    return result
+
+
 def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
     sig = signature(fn)
     first = next(iter(sig.parameters), None)
@@ -127,6 +139,8 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
                 params.update(value)
             else:
                 params[name] = value
+        if spec.id.startswith("obs."):
+            params = _obs_settings(params)
         params = deepcopy(params)
         result = fn(*args, **kwargs)
 

@@ -12,12 +12,14 @@ from ..core import registry
 from ..core._split import InsufficientClusters
 from ..core._tables import Table
 from ..core.checks import Check
+from ..core.contracts import CrossSection
 from ..core.effect import Effect, EffectTable
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import language, tr
 from ..core.journal import Journal, verify
 from ..decide import Decision, Money, Verdict
 from ..refute import RefutationReport
+from ._observational import diagnostics
 from .neighbours import _neighbours
 from .plan import PlanReport, _Context, _history, _input, _options, _recommend, build
 
@@ -87,6 +89,7 @@ class Study:
         self.journal.append(
             "create", data, params={"assignment": assignment, "shared_budget": shared_budget}
         )
+        self._models: dict[str, Any] = {}
         self._protocol: Protocol | None = None
         self._result: StudyResult | None = None
         self.refutations: RefutationReport | None = None
@@ -127,13 +130,22 @@ class Study:
         return deepcopy(self._plan)
 
     def declare(self, method: str, *, robustness: Iterable[str] = (), **params: Any) -> Protocol:
-        """Record the primary specification before estimation."""
+        """Record the primary specification before estimation.
+
+        For observational estimators, pass negative_control="column" to
+        repeat the fit on an outcome that treatment cannot affect. Client
+        models stay in memory and the protocol records their class names.
+        """
         plan = self.plan()
         alternatives = tuple(robustness)
         for name in (method, *alternatives):
             if registry.lookup(name).kind != "estimator":
                 raise DataProblem(tr("registry.replay", self.lang, id=name))
         options = {**_options(method, self._context), **params}
+        models = {}
+        if method.startswith("obs."):
+            models = {k: v for k, v in options.items() if k.endswith("_model") and v is not None}
+            options = registry._obs_settings(options)
         protocol = Protocol(
             method,
             deepcopy(options),
@@ -155,6 +167,7 @@ class Study:
             },
         )
         self._declared_history = None
+        self._models = models
         self._protocol = protocol
         return deepcopy(protocol)
 
@@ -195,7 +208,10 @@ class Study:
         data = _input(name, self._context, self.data)
         if not isinstance(data, spec.needs):
             raise DataProblem(tr("study.input", self.lang))
-        effect = registry._functions[name](data, **params)
+        options = dict(params)
+        obs = name.startswith("obs.")
+        control = options.pop("negative_control", None) if obs else None
+        effect = registry._functions[name](data, **options)
         if name == "experiment.cannibalization" and isinstance(effect, EffectTable):
             if components is not None:
                 components.extend(effect)
@@ -203,6 +219,8 @@ class Study:
         if not isinstance(effect, Effect):
             raise DataProblem(tr("registry.replay", self.lang, id=name))
         checks = list(plan.checks)
+        if obs and isinstance(data, CrossSection) and self.assignment == "self_selected":
+            checks.extend(diagnostics(data, effect, control, options))
         if row.status == "excluded" and not any(
             c.critical and c.status == "fail" and c.id == "study." + row.reason_key
             for c in effect.checks
@@ -227,6 +245,8 @@ class Study:
         effective = dict(effect.meta.get("params", params))
         if "seed" in effect.meta:
             effective["seed"] = effect.meta["seed"]
+        if obs and control is not None:
+            effective["negative_control"] = control
         self.journal.append("explore" if exploring else "run", self.data, name, effective)
         return effect.with_checks(*checks)
 
@@ -248,7 +268,7 @@ class Study:
             )
             self.journal.append("run", self.data)
             return deepcopy(self._result)
-        options = d.params if d else _options(name, self._context)
+        options = {**d.params, **self._models} if d else _options(name, self._context)
         if d:
             plan = self._procedure_plan(plan, name, options, declared=True)
         try:

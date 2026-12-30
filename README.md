@@ -93,6 +93,7 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `obs.entropy_balance` | CrossSection | validated |
 | `obs.ipw` | CrossSection | certified |
 | `obs.match` | CrossSection | validated |
+| `obs.negative_control` | CrossSection | validated |
 | `obs.regression` | CrossSection | certified |
 | `obs.tmle` | CrossSection | validated |
 | `refute.run` | Effect | validated |

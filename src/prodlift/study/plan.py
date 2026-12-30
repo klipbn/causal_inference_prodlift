@@ -228,6 +228,8 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
         key, rank = _rule(spec.id, c.flags - {"reversal", "alone", "baseline"})
     else:
         key, rank = _rule(spec.id, c.flags)
+    if spec.id == "obs.aipw":
+        rank = 0
     if spec.id == "geo.tbr" and not key and isinstance(c.data, Panel):
         a = c.data.arrays()
         controls = ~(a.D == 1).any(axis=1)
