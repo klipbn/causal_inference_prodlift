@@ -231,3 +231,11 @@
 ✅ T12.3 — Четыре отдельных окружения с PRODLIFT_BRIDGE и tests/bridge/test_models.py, реальные расчёты, refute и тесты покрытия. Ядро не расширено.
 ✅ T12.4 — Регрессии и гипотезы о графе. uv run --locked --group reference --python 3.13 --with pyfixest --with causal-learn pytest --import-mode=importlib -q tests/bridge/test_other.py tests/coverage/test_other_bridges.py tests/golden/test_pyfixest.py — 8 passed, make check.
 ✅ T12.6 — tools/crosscheck_report.py и tests/golden/crosscheck.py. Пять независимых пакетов на пяти наборах, все расхождения меньше 0,1 SE.
+
+## Итог фазы 12
+
+- Граф и его интеграция в Study, мосты, калибровка MMM и перекрёстная проверка готовы. В ядре остаются NumPy, pandas и SciPy.
+- Чистый клон 73ca893. make check — 1 325 за 66 с, golden — 161, coverage-quick — 180. Известны три ожидаемых отказа. Проверки опциональных пакетов отдельно в своих средах, build и public прошли.
+- docs/evidence/crosscheck.md — пересчёты на пяти наборах разошлись менее чем на 0,000002 SE. Внешние версии и способы повторить приведены в отчёте. Форматы калибровки проверены с PyMC-Marketing и Meridian.
+- DAG сверены с перебором путей на 500 графах, плотный граф на 30 вершинах проверен за 0,00065 с. Гипотезу PC нужно подтвердить до использования.
+- Человеку — проверить доступность переменных из adjustment_sets для своего графа. [CI фазы 11](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52782527229) прошёл.

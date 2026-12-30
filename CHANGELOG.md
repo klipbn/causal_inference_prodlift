@@ -19,3 +19,4 @@
 - Added local regression discontinuity estimates, density checks, instrumental-variable estimators and Anderson–Rubin confidence sets. Reports explain the affected population and flag weak instruments before any decision.
 - Train S, T, X, R and DR learners. Evaluate uplift rankings and compare constrained targeting with contacting everyone or nobody. A depth-two policy tree may miss narrow segments. The optional forest bridge supports EconML.
 - Estimate delayed outcomes, account for incomplete follow-up, study mediation and compare outcome quantiles. Break down changes into arithmetic contributions with LMDI, Kitagawa and Shapley decompositions.
+- Check adjustment sets, graph implications and collider bias. Added optional integrations for model validation, causal forests, synthetic controls, graph discovery and marketing mix calibration. Independent comparisons cover five public datasets.
