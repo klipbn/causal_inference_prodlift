@@ -1,7 +1,9 @@
 """Exposure-age standardization for delayed outcomes."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from fractions import Fraction
+from itertools import accumulate
 from numbers import Integral
 from typing import Any
 
@@ -99,6 +101,23 @@ def _shape(values: np.ndarray[Any, Any], age: np.ndarray[Any, Any]) -> tuple[Che
     return ()
 
 
+def _ready_days(
+    share: np.ndarray[Any, Any], sums: np.ndarray[Any, Any], risk: np.ndarray[Any, Any]
+) -> int | None:
+    # Near the boundary compare exact ratios of cell totals. A tolerance alone
+    # would also accept cohorts whose true share is just below 19/20.
+    if np.any(np.abs(share - 0.95) <= len(risk) * np.finfo(float).eps):
+        cumulative = list(
+            accumulate(Fraction(float(y)) / int(n) for y, n in zip(sums, risk, strict=True))
+        )
+        total = cumulative[-1]
+        if not total:
+            return None
+        return next(i for i, value in enumerate(cumulative, 1) if value / total >= Fraction(19, 20))
+    hit = np.flatnonzero(share >= 0.95)
+    return int(hit[0]) + 1 if len(hit) else None
+
+
 def _estimate(
     cohorts: pd.Index,
     n: np.ndarray[Any, Any],
@@ -108,7 +127,8 @@ def _estimate(
 ) -> Maturity:
     h = y.shape[1]
     risk = np.cumsum(np.bincount(age, weights=n, minlength=h + 1)[::-1])[::-1][1:]
-    rate = y.sum(axis=0) / risk
+    sums = y.sum(axis=0)
+    rate = sums / risk
     cumulative = np.cumsum(rate)
     total = float(cumulative[-1])
     center = np.cumsum(rate / risk)[age - 1]
@@ -124,11 +144,10 @@ def _estimate(
         var = float(sq.sum(axis=0) @ (1 / risk**2) - 2 * weighted @ center + n @ (center**2))
     se = float(np.sqrt(max(var, 0)))
     share = cumulative / total if total else np.full(h, np.nan)
-    hit = np.flatnonzero(share >= 0.95)
+    days = _ready_days(share, sums, risk)
     dates = isinstance(cohorts, pd.DatetimeIndex)
     ready: Any = pd.NaT if dates else np.nan
-    if len(hit):
-        days = int(hit[0]) + 1
+    if days is not None:
         ready = cohorts + (pd.Timedelta(days=days) if dates else days)
     frame = pd.DataFrame(
         {
@@ -303,7 +322,8 @@ def maturity_from_table(
             sq = matrix("sum_sq")
             _require((sq >= 0).all() and (y * y <= sq * n[:, None] + 1e-12).all())
         elif (y >= 0).all() and (y == np.floor(y)).all() and (y.sum(axis=1) <= n).all():
-            sq = y
+            result = _estimate(pd.Index(labels), n, ages, y, y)
+            return replace(result, checks=result.checks + (Check("maturity.binary", "warn"),))
         return _estimate(pd.Index(labels), n, ages, y, sq)
 
     return _arms(table, [cohort, lag, exposed, value], variant, horizon, compute)

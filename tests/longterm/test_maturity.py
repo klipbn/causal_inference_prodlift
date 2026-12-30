@@ -89,3 +89,24 @@ def test_no_conversions() -> None:
     r = maturity(data, exposed_at="c", converted_at="t", as_of=2, horizon=2)
     assert r.share.isna().all() and r.ready_at.isna().all()
     assert r.matured.value == 0
+
+
+def test_exact_threshold_after_division() -> None:
+    rows = pd.DataFrame({"c": 0, "t": [0] * 19 + [1] + [None] * 17})
+    cells = pd.DataFrame({"c": 0, "k": [0, 1], "n": 37, "y": [19, 1]})
+    a = maturity(rows, exposed_at="c", converted_at="t", as_of=2, horizon=2)
+    b = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="y", horizon=2)
+    assert (a.ready_at.iloc[0], b.ready_at.iloc[0]) == (1, 1)
+    cells["y"] = [19.0, 1.00000000000001]
+    below = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="y", horizon=2)
+    assert below.ready_at.iloc[0] == 2
+
+
+def test_integer_revenue_needs_second_moment() -> None:
+    cells = pd.DataFrame({"c": [0], "k": 0, "n": 4, "y": 2})
+    binary = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="y", horizon=1)
+    assert binary.se == 0.25
+    assert all("sum_sq" in binary.summary(lang) for lang in ("ru", "en"))
+    cells["sum_sq"] = 4
+    revenue = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="y", horizon=1)
+    assert revenue.se == pytest.approx(3**0.5 / 4)
