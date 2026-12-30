@@ -6,6 +6,7 @@ from .learner import learner
 from .model import UpliftModel
 from .policy import Policy, policy
 from .segments import segments
+from .select import select
 
 __all__ = [
     "Curve",
@@ -17,4 +18,5 @@ __all__ = [
     "qini",
     "rate",
     "segments",
+    "select",
 ]
