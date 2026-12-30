@@ -16,9 +16,17 @@ def run(directory: Path) -> lift.Study:
     enrolled = (motivation + 0.4 * invite > 0.7).astype(int)
     score = 50 + 10 * motivation + 5 * enrolled + rng.normal(0, 3, len(invite))
     cs = lift.CrossSection(
-        pd.DataFrame({"score": score, "invite": invite, "enrolled": enrolled}),
+        pd.DataFrame(
+            {
+                "score": score,
+                "invite": invite,
+                "enrolled": enrolled,
+                "baseline": rng.normal(size=len(invite)),
+            }
+        ),
         "score",
         "enrolled",
+        covariates=("baseline",),
         instruments=("invite",),
     )
     study = lift.Study(

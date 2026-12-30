@@ -64,7 +64,12 @@ def _population(e: Effect, lang: str) -> list[str]:
     if e.method.startswith("iv."):
         share = e.meta.get("complier_share")
         if share is not None and 0 < share <= 1 and not any(c.id == "iv.weak" for c in e.checks):
-            lines.append(tr("report.compliers", lang, share=share))
+            key = (
+                "report.adjusted_compliers"
+                if "iv.additive_stage" in e.assumptions
+                else "report.compliers"
+            )
+            lines.append(tr(key, lang, share=share))
         else:
             lines.append(tr("report.no_share", lang))
         if "effective_shocks" in e.meta:

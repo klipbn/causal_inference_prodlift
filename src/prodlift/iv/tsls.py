@@ -38,6 +38,27 @@ def _exclusion(reason: str | None, confirmed: bool) -> Check:
     )
 
 
+def _share(s: Stage, checks: list[Check], meta: dict[str, object]) -> tuple[str, ...]:
+    """Estimate the additive change in uptake under a constant conditional first stage."""
+    d = s.yd[:, 1]
+    if s.z.shape[1] != 1 or not np.isin(s.z, [0, 1]).all() or not np.isin(d, [0, 1]).all():
+        return _ASSUMPTIONS
+    z = s.z[:, 0]
+    if s.x.shape[1] == 1:
+        share = float(d[z == 1].mean() - d[z == 0].mean())
+    else:
+        # Frisch–Waugh–Lovell, using the same QR basis as the strength test.
+        share = float(s.fitted[0, 1] / (s.q[:, 0] @ z)) if not np.array_equal(d, z) else 1.0
+    if 0 < share <= 1:
+        meta["complier_share"] = share
+    else:
+        checks.append(Check("iv.share_invalid", "fail", True, params={"summary": True}))
+    assumptions = (*_ASSUMPTIONS, "iv.monotonicity")
+    if s.x.shape[1] > 1:
+        return (*assumptions, "iv.overlap", "iv.additive_stage")
+    return assumptions
+
+
 def _estimate(
     cs: CrossSection,
     name: str,
@@ -66,15 +87,13 @@ def _estimate(
         if v @ v
         else np.inf
     )
-    meta = {
+    meta: dict[str, object] = {
         "ar": ar.parts,
         "kappa": kappa,
         "first_stage_f": first,
         "ols": (float(ols.coef[-1]), float(ols.se[-1])),
     }
-    if k == 1 and not cs.covariates and np.isin(s.z, [0, 1]).all() and np.isin(d, [0, 1]).all():
-        invited = s.z[:, 0] == 1
-        meta["complier_share"] = float(d[invited].mean() - d[~invited].mean())
+    assumptions = _share(s, checks, meta)
     if k > 1:
         test = sargan(s, fit.resid)
         checks.append(test)
@@ -91,7 +110,7 @@ def _estimate(
         n={"rows": len(y)},
         inference="Anderson-Rubin HC1" if robust else "Anderson-Rubin F",
         claim=decide_claim(name, "instrument", checks),
-        assumptions=_ASSUMPTIONS,
+        assumptions=assumptions,
         checks=tuple(checks),
         meta=meta,
         tables={"anderson_rubin": pd.DataFrame(ar.parts, columns=["low", "high"])},

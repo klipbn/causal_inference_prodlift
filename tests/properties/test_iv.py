@@ -157,3 +157,68 @@ def test_declared_exclusion_replay():
             assert e.meta["ar"] == iv.anderson_rubin(cs, robust=robust, level=0.9, seed=17).parts
             assert rerun(restored, cs, level=0.95).absolute.low < e.absolute.low
             assert iv.effective_f(cs, level=0.9, seed=17).status == "pass"
+
+
+def test_degenerate_first_stage():
+    import pytest
+
+    from prodlift import NotIdentified
+
+    y = np.arange(100)
+    z = y % 2
+    x = y // 2
+    for d in (0, 1, 3 + 2 * x):
+        frame = pd.DataFrame({"y": y, "z": z, "x": x, "d": d})
+        cs = CrossSection(frame, "y", "d", ("x",) if np.ndim(d) else (), ("z",))
+        for method in (iv.effective_f, iv.tsls, iv.liml):
+            with pytest.raises(NotIdentified):
+                method(cs)
+    cs = CrossSection(frame.assign(d=z), "y", "d", ("x",), ("z",))
+    assert iv.effective_f(cs).status == "pass"
+    assert iv.effective_f(CrossSection(frame.assign(d=x), "y", "d", (), ("z",))).status == "fail"
+
+
+def test_adjusted_compliers():
+    import pytest
+
+    from prodlift import Study
+
+    # Within each stratum the increase is 1/2, pooled it is 3/4.
+    x = np.repeat([0, 1], 8)
+    z = np.repeat([0, 1, 0, 1], [6, 2, 2, 6])
+    d = np.repeat([0, 1, 0, 1], [7, 1, 1, 7])
+    df = pd.DataFrame(
+        {"x": np.tile(x, 50), "z": np.tile(z, 50), "d": np.tile(d, 50), "y": np.arange(800)}
+    )
+    for name in ("iv.tsls", "iv.liml"):
+        cs = CrossSection(df, "y", "d", ("x",), ("z",))
+        study = Study(cs, question="Outcome?", assignment="instrument")
+        study.declare(name, assume_exclusion=True, exclusion="Only enrollment unlocks access")
+        effect = study.run().effect
+        assert Effect.from_json(effect.to_json()).meta["complier_share"] == pytest.approx(0.5)
+        for lang, words in (
+            ("en", ("compliers", "monotonicity", "covariates")),
+            ("ru", ("откликнувшихся", "монотонност", "ковариат")),
+        ):
+            for fmt in ("json", "html", "md"):
+                report = study.report(lang=lang, format=fmt)
+                assert all(w in report for w in (*words, "50.0%"))
+        reverse = CrossSection(df.assign(d=1 - df.d), "y", "d", ("x",), ("z",))
+        result = getattr(iv, name.split(".")[1])(reverse)
+        assert "complier_share" not in result.meta
+        assert any(c.id == "iv.share_invalid" and c.critical for c in result.checks)
+
+
+def test_share_above_one_and_strength_boundary():
+    from prodlift.iv.diagnostics import strength_check
+
+    assert strength_check(np.nextafter(23.109, 0)).status == "fail"
+    assert strength_check(23.109).status == "pass"
+    z = np.tile([0, 0, 1, 1], 100)
+    d = np.tile([0, 1, 0, 1], 100)
+    # D = 4 Z - 4 X gives a coefficient of four despite binary uptake.
+    df = pd.DataFrame({"x": z - d / 4, "z": z, "d": d, "y": np.arange(len(z))})
+    cs = CrossSection(df, "y", "d", ("x",), ("z",))
+    effect = iv.tsls(cs, assume_exclusion=True, exclusion="Only enrollment unlocks access")
+    assert "complier_share" not in effect.meta
+    assert effect.claim == Claim.ASSOCIATION

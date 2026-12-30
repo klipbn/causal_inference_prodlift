@@ -44,6 +44,10 @@ def stage(cs: CrossSection) -> Stage:
     basis = np.linalg.qr(design)[0]
     controls, q = basis[:, : x.shape[1]], basis[:, x.shape[1] :]
     partial = yd - controls @ (controls.T @ yd)
+    # QR leaves roundoff even when controls explain all participation.
+    tol = np.finfo(float).eps * max(design.shape)
+    if np.linalg.norm(partial[:, 1]) <= tol * np.linalg.norm(yd[:, 1]):
+        raise unidentified()
     fitted = q.T @ partial
     return Stage(x, z, yd, partial, q, fitted, partial - q @ fitted, degrees)
 
@@ -52,7 +56,10 @@ def strength(s: Stage) -> Check:
     # Montiel Olea–Pflueger: trace of HC1 covariance in whitened coordinates.
     v = s.residual[:, 1]
     trace = float(np.sum((s.q * v[:, None]) ** 2) * len(v) / s.df)
-    f = float(s.fitted[:, 1] @ s.fitted[:, 1]) / trace if trace else np.inf
+    signal = float(s.fitted[:, 1] @ s.fitted[:, 1])
+    if not np.isfinite([signal, trace]).all() or (not trace and not signal):
+        raise unidentified()
+    f = signal / trace if trace else np.inf
     return strength_check(f)
 
 
