@@ -46,5 +46,20 @@ def add_sections(app: "Sphinx", docname: str, source: list[str]) -> None:
             source[0] += f"\n```{{toctree}}\n:hidden:\n:caption: {title}\n\n{entries}\n```\n"
 
 
+def check_tutorials(app: "Sphinx", env: object) -> None:
+    """MyST's timeout applies per cell. Check total kernel time as well."""
+    from myst_nb.sphinx_ import NbMetadataCollector
+    from sphinx.errors import ExtensionError
+
+    if app.builder.name != "html":
+        return
+    for path in ROOT.glob("tutorials/*.ipynb"):
+        name = path.relative_to(ROOT).with_suffix("").as_posix()
+        execution = NbMetadataCollector.get_exec_data(env, name)
+        if not execution or not execution["succeeded"] or execution["runtime"] > 60:
+            raise ExtensionError(f"{name} must run successfully within 60 seconds")
+
+
 def setup(app: "Sphinx") -> None:
     app.connect("source-read", add_sections)
+    app.connect("env-updated", check_tutorials)

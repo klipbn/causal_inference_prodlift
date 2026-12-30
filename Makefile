@@ -27,6 +27,6 @@ public:
 
 .PHONY: docs
 docs:
-	uv sync --locked --python 3.14 --group docs --group reference
+	uv sync --locked --python 3.14 --group docs --group reference --group sql
 	.venv/bin/sphinx-build -W --keep-going -E -b html -d build/docs/cache docs build/docs/html
 	.venv/bin/sphinx-build -W --keep-going -b linkcheck -d build/docs/cache docs build/docs/links
