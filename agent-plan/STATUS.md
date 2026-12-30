@@ -177,4 +177,4 @@
 ✅ T9.6 — Инструменты с признаками. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_iv_dml.py tests/golden/test_iv_dml.py tests/properties/test_iv_dml.py — 9 passed, make check.
 ✅ T9.3 — Проверки порога. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_density.py tests/golden/test_density.py tests/properties/test_density.py — 5 passed, make check.
 ✅ T9.4 — Нечёткий порог, излом, случайное окно. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_rdd_extensions.py tests/golden/test_fuzzy.py tests/properties/test_rdd.py — 11 passed, make check.
-▶ T9.7 — Доли и сдвиги, тексты. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T9.7 — Доли и сдвиги, тексты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_shift_share.py tests/golden/test_shift_share.py tests/properties/test_shift_share.py — 17 passed, make check.
