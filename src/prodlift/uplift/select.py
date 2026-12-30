@@ -34,10 +34,12 @@ def _prepare(
         train = replace(cs, data=cs.data.iloc[a].reset_index(drop=True))
         cs = replace(cs, data=cs.data.iloc[b].reset_index(drop=True))
         models = [learner(train, kind=k, **options) for k in candidates if isinstance(k, str)]
-    else:
-        models = [m for m in candidates if isinstance(m, UpliftModel)]
-        if len(models) != len(candidates):
-            raise invalid_field("candidates")
+        # Disjoint positions prove separation even when distinct rows have equal values.
+        return cs, models
+
+    models = [m for m in candidates if isinstance(m, UpliftModel)]
+    if len(models) != len(candidates):
+        raise invalid_field("candidates")
     for model in models:
         if model.overlaps(cs):
             message = tr("uplift.select_overlap")
@@ -61,7 +63,8 @@ def select(
 
     Pass fitted models and fresh validation data, or learner names to split
     cs equally before fitting. Reserve separate data for policy evaluation.
-    Fit all preprocessing on training data only. Exact row matches are rejected.
+    Fit all preprocessing on training data only. For fitted candidates,
+    exact row matches are rejected. Internal splits use row positions.
     Use at least two folds to exclude each outcome from its own nuisance fit.
     Compare mean squared errors against cross-fitted AIPW pseudo-outcomes
     (arXiv:2211.01939). Prefer the first model's training OOF mean unless

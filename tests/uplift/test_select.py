@@ -53,3 +53,27 @@ def test_fitted_candidate_requires_cross_fitting(folds):
     model = uplift.learner(sample(0), kind="t")
     with pytest.raises(DataProblem, match="folds"):
         uplift.select(sample(1), [model], folds=folds)
+
+
+def test_internal_split_allows_equal_observations():
+    df = pd.DataFrame(
+        {"x": [0, 1] * 400, "d": [0, 0, 1, 1] * 200, "y": [0, 0, 0, 1, 1, 1, 0, 1] * 100}
+    )
+    cs = CrossSection(df, "y", "d", ("x",))
+    result = uplift.select(cs, ["t", "dr"])
+    assert len(result.oof_scores) == result.effect.meta["selection"]["n"] == 400
+    assert result.overlaps(cs)
+
+
+def test_external_candidate_rejects_reindexed_training_row():
+    train, valid = sample(0), sample(1)
+    reused = pd.concat([valid.data.iloc[:-1], train.data.iloc[:1]], ignore_index=True)
+    with pytest.warns(UserWarning), pytest.raises(DataProblem):
+        uplift.select(replace(valid, data=reused), [uplift.learner(train)])
+
+
+def test_internal_split_rejects_clusters():
+    cs = sample(0)
+    clustered = replace(cs, data=cs.data.assign(group=np.arange(600) // 2), cluster="group")
+    with pytest.raises(DataProblem, match="cluster"):
+        uplift.select(clustered, ["t", "dr"])
