@@ -1,4 +1,10 @@
 {
+  "method.obs.ipw": "Inverse probability weighting",
+  "method.obs.regression": "Regression standardization",
+  "obs.exchangeability": "Treatment groups overlap and are exchangeable given observed covariates.",
+  "obs.logistic": "Treatment log odds are linear in the covariates.",
+  "obs.linear": "Conditional mean outcomes are linear in the covariates.",
+  "obs.no_propensity": "No stable logistic fit. Check separation and overlap before weighting.",
   "obs.empty": "No positive weight in group {group}. Check assignment and trimming.",
   "obs.predictor": "{feature} almost determines treatment (AUC {statistic:.3f}). Check timing.",
   "obs.post_treatment": "Exclude {feature}, measured after treatment.",
