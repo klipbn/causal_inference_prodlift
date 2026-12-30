@@ -29,7 +29,7 @@ def _require(condition: object) -> None:
 
 def _synthetic(package: Any, panel: Panel) -> tuple[float, float]:
     a = panel.arrays()
-    treated = a.D.any(axis=1)
+    treated = np.asarray(a.D.any(axis=1), dtype=bool)
     _require(treated.sum() == 1 and len(treated) >= 4)
     post = a.D[treated][0].astype(bool)
     donors = a.Y[~treated]
