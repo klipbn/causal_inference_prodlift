@@ -31,6 +31,12 @@ def _cells(cs: CrossSection, codes: np.ndarray, minimum: int) -> list[tuple[Vect
     return cells
 
 
+def _binary_variance(count: Vector, size: Vector | int) -> Vector:
+    # No observed events does not imply a known risk of zero.
+    rate = (count + 1) / (size + 2)
+    return rate * (1 - rate) / size
+
+
 def _heterogeneity(x: Vector, v: Vector) -> float:
     # A noiseless cell fixes the common effect under the null.
     fixed = x[v == 0]
@@ -65,7 +71,12 @@ def _contrasts(
 ) -> tuple[Vector, Vector, Vector, Vector, Vector]:
     cells = _cells(data, codes, 2)
     x = np.array([b.mean() - a.mean() for a, b in cells])
-    v = np.array([a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b) for a, b in cells])
+    if data.data[data.outcome].isin([0, 1]).all():
+        sizes = np.array([[len(a), len(b)] for a, b in cells])
+        counts = np.array([[a.sum(), b.sum()] for a, b in cells])
+        v = _binary_variance(counts, sizes).sum(axis=1)
+    else:
+        v = np.array([a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b) for a, b in cells])
     n = np.array([len(a) + len(b) for a, b in cells], float)
     rest = n.sum() - n
     diff = x - (n @ x - n * x) / rest
@@ -81,14 +92,16 @@ def _contrasts(
     assumptions=(*ASSUMPTIONS, "uplift.exchangeable"),
     references=("doi:10.1111/j.2517-6161.1995.tb02031.x", "doi:10.1145/3219819.3219905"),
     tier="validated",
-    coverage=("test_segments.py::test_homogeneous",),
+    coverage=("test_segments.py::test_homogeneous", "test_segments.py::test_rare_binary"),
     inference="normal",
 )
 def segments(data: CrossSection, by: str, shrink: bool = True, adjust: str = "bh") -> EffectTable:
     """Compare prespecified disjoint randomized strata.
 
     Use independent units and binary assignment within each stratum. Cochran's
-    Q tests equality. Each raw difference is compared with the size-weighted
+    Q tests equality. For 0/1 outcomes use Laplace rates p=(events+1)/(n+2)
+    in arm variances p(1-p)/n only, retaining observed risk differences.
+    Each raw difference is compared with the size-weighted
     rest (meta.adjusted_p, BH, BY or Holm). special requires both tests at 5%.
     Use Holm for familywise control. Optional normal-normal pooling assumes
     exchangeability, tau²=max(0, sample variance minus mean sampling variance).

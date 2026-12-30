@@ -42,3 +42,33 @@ def test_homogeneous() -> None:
     assert special <= family
     assert family / RUNS <= 0.10
     assert shrunk < raw
+
+
+def test_rare_binary() -> None:
+    rng = np.random.default_rng(7103)
+    x = np.repeat(np.arange(20), 200)
+    d = np.tile([0, 1], 2000)
+    family = special = gate = 0
+    raw = shrunk = 0.0
+    for i in range(RUNS):
+        y = rng.binomial(1, 0.005 + 0.03 * d)
+        cs = CrossSection(pd.DataFrame({"x": x, "d": d, "y": y}), "y", "d", ("x",))
+        table = segments(cs, "x")
+        family += any(e.meta["adjusted_p"] < 0.05 for e in table)
+        special += any(e.meta["special"] for e in table)
+        gate += gates(cs, x, seed=i)[0].meta["heterogeneity_p"] < 0.05
+        raw += sum((e.meta["raw"] - 0.03) ** 2 for e in table)
+        shrunk += sum((e.absolute.value - 0.03) ** 2 for e in table)
+    print(
+        RUNS,
+        "binary GATES size, FWER before and after Q, raw and shrunk MSE",
+        gate / RUNS,
+        family / RUNS,
+        special / RUNS,
+        raw / (20 * RUNS),
+        shrunk / (20 * RUNS),
+    )
+    assert special <= family
+    assert family / RUNS <= 0.10
+    assert gate / RUNS <= 0.065
+    assert shrunk < raw

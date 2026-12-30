@@ -51,3 +51,16 @@ def test_split_median() -> None:
     means = [np.array([rng.permutation(y)[: len(y) // 2].mean() for _ in range(7)]) for y in arms]
     expected = np.median(means[1] - means[0])
     assert gates(cs, cs.data.x, repeats=7, seed=45)[0].absolute.value == pytest.approx(expected)
+
+
+def test_binary_signal_with_empty_arms() -> None:
+    x = np.repeat(np.arange(5), 200)
+    d = np.tile([0, 1], 500)
+    y = d * (x == 4)
+    cs = lift.CrossSection(pd.DataFrame({"x": x, "d": d, "y": y}), "y", "d", ("x",))
+    table = segments(cs, "x")
+    assert table[-1].meta["special"]
+    assert all(e.meta["raw_se"] > 0 for e in table)
+    result = gates(cs, x)
+    assert result[-1].meta["heterogeneity_p"] < 0.05
+    assert result[0].absolute.high > 0

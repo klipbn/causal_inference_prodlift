@@ -21,3 +21,14 @@ def test_hand_calculation() -> None:
     cs = CrossSection(pd.concat([frame] * 4, ignore_index=True), "y", "d", ("x",))
     result = gates(cs, cs.data.x, groups=2)
     assert [e.absolute.value for e in result] == [1, 5]
+
+
+def test_binary_sampling_variance() -> None:
+    # Laplace rates in the empty arms are 1/6 and 1/4.
+    frame = pd.DataFrame(
+        {"x": [0] * 6 + [1] * 6, "d": [0] * 4 + [1] * 2 + [0] * 4 + [1] * 2, "y": [0] * 11 + [1]}
+    )
+    table = segments(CrossSection(frame, "y", "d"), "x", shrink=False)
+    assert table[0].meta["raw_se"] ** 2 == pytest.approx(5 / 144 + 3 / 32)
+    assert table[1].meta["raw"] == 0.5
+    assert table[1].meta["raw_se"] ** 2 == pytest.approx(5 / 144 + 1 / 8)

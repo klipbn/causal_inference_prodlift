@@ -11,22 +11,26 @@ from ..core.effect import Effect, EffectTable, Interval
 from ..core.errors import invalid_field
 from ..core.registry import method
 from .model import UpliftModel, Vector
-from .segments import ASSUMPTIONS, _cells, _heterogeneity, _p
+from .segments import ASSUMPTIONS, _binary_variance, _cells, _heterogeneity, _p
 
 
-def _half(y: Vector, repeats: int, rng: np.random.Generator) -> tuple[Vector, Vector]:
+def _half(y: Vector, repeats: int, rng: np.random.Generator, binary: bool) -> tuple[Vector, Vector]:
     size = len(y) // 2
     draws = np.array([rng.permutation(y)[:size] for _ in range(repeats)])
+    if binary:
+        return draws.mean(axis=1), _binary_variance(draws.sum(axis=1), size)
     return draws.mean(axis=1), draws.var(axis=1, ddof=1) / size
 
 
-def _splits(cells: list[tuple[Vector, Vector]], repeats: int, seed: int) -> tuple[Vector, Vector]:
+def _splits(
+    cells: list[tuple[Vector, Vector]], repeats: int, seed: int, binary: bool
+) -> tuple[Vector, Vector]:
     rng = np.random.default_rng(seed)
     estimates = []
     variances = []
     for a, b in cells:
-        control, v0 = _half(a, repeats, rng)
-        treated, v1 = _half(b, repeats, rng)
+        control, v0 = _half(a, repeats, rng, binary)
+        treated, v1 = _half(b, repeats, rng, binary)
         estimates.append(treated - control)
         variances.append(v0 + v1)
     return np.array(estimates).T, np.array(variances).T
@@ -55,7 +59,7 @@ def _scores(cs: CrossSection, score: ArrayLike | UpliftModel) -> tuple[Vector, t
     assumptions=(*ASSUMPTIONS, "uplift.external"),
     references=("arXiv:1712.04802",),
     tier="validated",
-    coverage=("test_segments.py::test_homogeneous",),
+    coverage=("test_segments.py::test_homogeneous", "test_segments.py::test_rare_binary"),
     inference="median_split",
 )
 def gates(
@@ -71,6 +75,7 @@ def gates(
     Use independent randomized observations unseen in training or selection.
     Replay with score=model. Arrays cannot be checked for leakage.
     Keep ties together at fixed ranks and resample halves by group and arm.
+    For 0/1 outcomes use Laplace rates (events+1)/(n+2) only in arm variances.
     Aggregate differences and 97.5% limits by median for conservative 95%
     inference. Double median p-values for zero and for equality across groups
     (meta.heterogeneity_p). Profiles describe extreme predicted groups.
@@ -95,7 +100,7 @@ def gates(
         [cs.data.loc[codes == i, list(cs.covariates)].mean() for i in (0, len(cells) - 1)],
         index=["lowest", "highest"],
     )
-    x, v = _splits(cells, repeats, seed)
+    x, v = _splits(cells, repeats, seed, bool(cs.data[cs.outcome].isin([0, 1]).all()))
     overall = min(
         1.0, 2 * float(np.median([_heterogeneity(a, b) for a, b in zip(x, v, strict=True)]))
     )
