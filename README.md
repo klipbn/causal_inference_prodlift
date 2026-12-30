@@ -46,6 +46,7 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `bridge.causal_learn.pc` | DataFrame | experimental |
 | `bridge.causalml.tree` | CrossSection | validated |
 | `bridge.causalpy.synthetic_control` | Panel | validated |
+| `bridge.crosscheck` | Effect | experimental |
 | `bridge.dowhy.attribute` | DataFrame | experimental |
 | `bridge.dowhy.refute` | Effect | experimental |
 | `bridge.mmm.lift_tests` | Effect | validated |

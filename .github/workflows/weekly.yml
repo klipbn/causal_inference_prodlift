@@ -101,3 +101,19 @@ jobs:
               if [[ "$GROUP" == stochtree ]]; then model=bcf; fi
               "$python" -m pytest -qs tests/golden/test_uplift.py tests/coverage/test_uplift.py::test_interval -k "$model" ;;
           esac
+
+  crosscheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked --group reference
+      - run: uv build --wheel
+      - run: uv pip install --python .venv/bin/python --reinstall-package prodlift dist/*.whl diff-diff pyfixest DoubleML pysyncon
+      - run: uv pip check --python .venv/bin/python
+      - run: .venv/bin/python -I tools/crosscheck_report.py
+      - run: .venv/bin/python -m pytest -qs tests/bridge/test_crosscheck.py tests/golden/crosscheck.py
