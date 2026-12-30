@@ -41,6 +41,8 @@ def clusters(cluster: ArrayLike | None, kind: str, n: int) -> tuple[Codes, ...]:
             raise invalid_field("cluster")
         return encode(a[0], n), encode(a[1], n)
     if kind == "cluster":
+        if cluster is None:
+            raise invalid_field("groups")
         return (encode(cluster, n),)
     return ()
 

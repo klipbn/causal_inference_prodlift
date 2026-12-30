@@ -49,7 +49,9 @@ def _correction(x: Vector, d: Vector, w: Vector, p: Vector, gradient: Vector) ->
 
 def _se(cs: CrossSection, phi: Vector) -> float:
     if cs.cluster is not None:
-        phi = np.bincount(pd.factorize(cs.data[cs.cluster])[0], weights=phi)
+        phi = np.asarray(
+            np.bincount(pd.factorize(cs.data[cs.cluster])[0], weights=phi), dtype=np.float64
+        )
         if len(phi) < 2:
             raise invalid_field("cluster")
     return float(np.linalg.norm(phi))

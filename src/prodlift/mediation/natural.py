@@ -45,7 +45,7 @@ def _scores(
         def fit(design: Array, target: Array, use: NDArray[np.bool_]) -> Array:
             root = np.sqrt(w[use])
             coef = np.linalg.lstsq(design[use] * root[:, None], target[use] * root, rcond=None)[0]
-            return design @ coef
+            return np.asarray(design @ coef, dtype=np.float64)
 
         mu = fit(z, y, a)
         eta = fit(x, mu, b)
@@ -73,7 +73,7 @@ def _bootstrap(influence: Array, cluster: Array | None, draws: int, seed: int) -
     for start in range(0, draws, 64):
         block = samples[start : start + 64]
         block[:] = rng.standard_normal((len(block), len(influence))) @ influence
-    return samples.std(axis=0, ddof=1)
+    return np.asarray(samples.std(axis=0, ddof=1), dtype=np.float64)
 
 
 @method(

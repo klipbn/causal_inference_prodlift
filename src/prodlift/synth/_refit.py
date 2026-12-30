@@ -53,7 +53,9 @@ def _view(a: PanelArrays, outcome: str, rows: Index, targets: Index) -> _View:
 def _assignments(arrays: list[PanelArrays], targets: Index, seed: int) -> Iterable[Index]:
     a = arrays[0]
     donors = np.flatnonzero(~np.nan_to_num(a.D).any(1))
-    complete = np.stack([np.isfinite(b.Y).all(1) for b in arrays]).all(0)
+    complete = np.asarray(
+        np.stack([np.isfinite(b.Y).all(1) for b in arrays]).all(0), dtype=np.bool_
+    )
     eligible = donors[complete[donors]]
     k = len(targets)
     if len(eligible) <= k:

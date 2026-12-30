@@ -79,7 +79,7 @@ def _components(history: Panel, clusters: int, lang: str | None) -> tuple[Float,
     residual -= (residual * t).sum(axis=1, keepdims=True) * t / (t * t).sum()
     df = len(t) - 2
     w = a.weights[:, 0]
-    mass = np.bincount(codes, weights=w)
+    mass = np.asarray(np.bincount(codes, weights=w), dtype=np.float64)
     share = w / mass[codes]
     means = np.zeros((clusters, len(t)))
     np.add.at(means, codes, share[:, None] * residual)

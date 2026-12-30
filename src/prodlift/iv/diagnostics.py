@@ -30,7 +30,7 @@ class Stage:
 def _center(a: Array) -> Array:
     # Remove the common offset before summing to retain small differences.
     delta = a - a[:1]
-    return delta - delta.mean(axis=0)
+    return np.asarray(delta - delta.mean(axis=0), dtype=np.float64)
 
 
 def _scaled(a: Array) -> Array:

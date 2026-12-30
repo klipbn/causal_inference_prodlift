@@ -137,7 +137,11 @@ class _Model:
         scale = float(np.mean((y - x @ beta) ** 2))
         if scale <= 0:
             raise invalid_data("y")
-        return float(0.5 * (len(e) * (1 + np.log(2 * np.pi * scale)) + ld)), scale, beta
+        return (
+            float(0.5 * (len(e) * (1 + np.log(2 * np.pi * scale)) + ld)),
+            scale,
+            np.asarray(beta, dtype=np.float64),
+        )
 
     def estimate(self) -> _Array:
         """Profile out regression and scale, allowing exact variance boundaries."""

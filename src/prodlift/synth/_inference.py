@@ -60,7 +60,7 @@ def _time(f: Fit) -> Result:
 
 def _windows(u: np.ndarray, m: int) -> np.ndarray:
     windows = np.lib.stride_tricks.sliding_window_view(np.r_[u, u[: m - 1]], m)
-    return np.sqrt(np.mean(windows**2, axis=1))
+    return np.asarray(np.sqrt(np.mean(windows**2, axis=1)), dtype=np.float64)
 
 
 def _possible(u: np.ndarray, v: np.ndarray, dy: np.ndarray, m: int, alpha: float) -> bool:

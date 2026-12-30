@@ -66,7 +66,7 @@ def _fit(x: Float, y: Float, w: Float, family: str) -> tuple[Float, Float]:
         step = np.linalg.solve(info, x.T @ (w * (y - mu)))
         change = np.max(np.abs(x @ step))
         if change < 1e-11:
-            return beta, np.linalg.inv(info)
+            return beta, np.asarray(np.linalg.inv(info), dtype=np.float64)
         beta += step / max(1, change / 2)
     raise NotIdentified(tr("did.support"))
 

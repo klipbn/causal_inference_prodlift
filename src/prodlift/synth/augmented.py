@@ -57,7 +57,7 @@ def adjust(x: Float, w: Float, v: float) -> Float:
         )
     )
     delta = u @ (gain * (vt @ (w @ x)))
-    return w - (delta - delta.mean())
+    return np.asarray(w - (delta - delta.mean()), dtype=np.float64)
 
 
 def correct(x: Float, w: Float, ridge: str | float) -> tuple[Float, float]:

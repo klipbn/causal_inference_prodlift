@@ -46,7 +46,7 @@ def _result(
         cs.outcome,
         "LATE",
         Interval(value, lo, hi),
-        se=float(np.linalg.norm(influence)) if jump and f >= 10 else None,
+        se=float(np.linalg.norm(influence)) if influence is not None and f >= 10 else None,
         p_value=reduced.p_value,
         level=reduced.level,
         n=reduced.n,

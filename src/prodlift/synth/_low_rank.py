@@ -31,7 +31,7 @@ def sample(panel: Panel, level: float, holes: bool = False) -> Sample:
         raise invalid_field("level")
     a = panel.arrays()
     d = np.nan_to_num(a.D)
-    targets = d.any(axis=1)
+    targets = np.asarray(d.any(axis=1), dtype=np.bool_)
     post = (d > 0) & ~a.launch
     train = (d == 0) & np.isfinite(a.Y)
     if (

@@ -135,7 +135,10 @@ def _estimate(s: Vector, gamma: Vector, kind: str, draws: int, seed: int) -> tup
     def statistic(mask: NDArray[np.bool_], size: int) -> Vector:
         weights = _weights(size, kind)
         if not tied:
-            return np.mean(np.broadcast_to(g, mask.shape)[mask].reshape(-1, size) * weights, axis=1)
+            return np.asarray(
+                np.mean(np.broadcast_to(g, mask.shape)[mask].reshape(-1, size) * weights, axis=1),
+                dtype=np.float64,
+            )
         # Average rank weights within each tie, recomputing its size on every draw.
         counts = np.add.reduceat(mask, starts, axis=1)
         sums = np.add.reduceat(mask * g, starts, axis=1)

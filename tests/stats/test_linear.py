@@ -121,3 +121,12 @@ def test_signed_and_unsigned_group_ids() -> None:
         actual = ols(y, x, cluster=groups, vcov=kind)
         baseline = ols(y, x, cluster=expected, vcov=kind)
         np.testing.assert_allclose(actual.cov, baseline.cov, atol=1e-12, rtol=0)
+
+
+def test_missing_cluster_labels_rejected_before_encoding() -> None:
+    from prodlift.core.errors import DataProblem
+    from prodlift.stats._linear_cov import clusters
+
+    with pytest.raises(DataProblem):
+        clusters(None, "cluster", 3)
+    assert clusters(None, "HC1", 3) == ()

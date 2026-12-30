@@ -36,7 +36,7 @@ def complete(y: Float, w: Float, penalty: float) -> Float:
             break
         b = new_b
     if np.isinf(penalty):
-        return offset + (a + new_b)
+        return np.asarray(offset + (a + new_b), dtype=np.float64)
     low = np.zeros_like(y)
     fit = low
     tol = 1e-6 * np.linalg.norm(w * y)
@@ -47,7 +47,7 @@ def complete(y: Float, w: Float, penalty: float) -> Float:
         low = (u * np.maximum(d - penalty, 0)) @ v
         new = a + b + low
         if np.linalg.norm(new - fit) <= tol:
-            return offset + new
+            return np.asarray(offset + new, dtype=np.float64)
         fit = new
     return offset + fit
 

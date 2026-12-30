@@ -27,7 +27,7 @@ class _Fit:
         """Eliminate unit intercepts before solving for date effects."""
         centered = y - (self.shares * y).sum(1, keepdims=True)
         dates = self.inverse @ (self.w * centered).sum(0)
-        return centered - dates + self.shares @ dates[:, None]
+        return np.asarray(centered - dates + self.shares @ dates[:, None], dtype=np.float64)
 
     def score(self, r: Float, target: Float, j: int) -> Float:
         """Apply the transpose of untreated prediction to a cell contrast."""
@@ -35,7 +35,7 @@ class _Fit:
         demand[j] += 1
         dates = self.inverse @ demand
         load = self.w * (dates - self.shares @ dates[:, None]) + self.shares * target[:, None]
-        return target * r[:, j] - (load * r).sum(1)
+        return np.asarray(target * r[:, j] - (load * r).sum(1), dtype=np.float64)
 
 
 def _fit(a: PanelArrays) -> _Fit:

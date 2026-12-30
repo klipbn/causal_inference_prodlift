@@ -47,3 +47,13 @@ def test_schedule():
 def test_invalid(args):
     with pytest.raises(DataProblem):
         switchback.design(*args)
+
+
+def test_fractional_cluster_mass_and_singleton_variance() -> None:
+    from prodlift.switchback.design import _components
+
+    df = pd.DataFrame({"i": 0, "t": range(4), "y": [1, -1, -1, 1], "d": 0, "w": 0.375})
+    history = Panel(df, "i", "t", "y", treated="d", weight="w")
+    mass, shared, micro = _components(history, 1, None)
+    for result, expected in zip((mass, shared, micro), (0.375, 0.0, 2.0), strict=True):
+        np.testing.assert_array_equal(result, np.array([expected]), strict=True)
