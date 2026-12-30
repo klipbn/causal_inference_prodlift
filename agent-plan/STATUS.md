@@ -195,3 +195,12 @@
 ✅ T10.4 — Кому показывать. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_policy.py tests/golden/test_policy.py tests/properties/test_policy.py — 22 passed, make check.
 ✅ T10.5 — Выбор модели. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_select.py tests/golden/test_select.py tests/properties/test_select.py — 8 passed, make check.
 ✅ T10.6 — Каузальный лес через мост. uv run --locked --group reference --python 3.13 --extra forest pytest --import-mode=importlib -q tests/bridge/test_econml.py tests/coverage/test_uplift.py tests/golden/test_uplift.py — 18 passed, make check.
+
+## Итог фазы 10
+
+- В каталоге 73 метода. В uplift — Qini уровня certified и пять validated. Модель выбирается на отдельной части данных. Поля scores и oof_scores различаются по назначению, см. DECISIONS.md.
+- Чистый клон e174e83 — make check 1 136 за 105 с, golden 146, coverage-quick 170. Три известных ожидаемых отказа. Пропуски EconML проверены отдельно с forest, включая 300 повторов. Build и public прошли.
+- Независимые проверки — пять моделей на 100 тыс. строк за 12,52 с. При постоянном эффекте select предпочёл константу 284/300 раз. Выборка для оценки политики не использовалась при обучении.
+- uv run python examples/targeting.py — +8 399 ₽ к варианту «никому», +6 691 ₽ ко «всем». На M3 человеку стоит проверить пригодность правила для кампании.
+- Дерево глубины 2 ограничено формой границ. В штатных сценариях достигнут оптимум. В дополнительном тесте с узкой группой у границы получено 18/20, точный порог предпочтителен при известном прогнозе.
+- [CI фазы 9](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52693443431) зелёный.
