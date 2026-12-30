@@ -33,3 +33,11 @@ def test_predictor_matches_pairwise_and_exhaustive_interval_auc() -> None:
                 fpr = ((lo <= b) & (b <= hi)).mean()
                 best = max(best, (1 + abs(tpr - fpr)) / 2)
         np.testing.assert_allclose(_predictor_auc(x, d), best, atol=1e-15, rtol=0)
+        levels, counts = np.unique(x, return_counts=True)
+        repeated = levels[counts > 1]
+        # Complements cover rules that select the pooled singleton category.
+        for mask in range(1 << len(repeated)):
+            subset = repeated[(mask >> np.arange(len(repeated))) % 2 == 1]
+            gap = np.isin(a, subset).mean() - np.isin(b, subset).mean()
+            best = max(best, (1 + abs(gap)) / 2)
+        np.testing.assert_allclose(_predictor_auc(x, d, categorical=True), best, atol=1e-15, rtol=0)

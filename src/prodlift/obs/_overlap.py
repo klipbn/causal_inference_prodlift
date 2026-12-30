@@ -104,8 +104,8 @@ def _support(x: Vector, d: Vector) -> NDArray[np.bool_]:
     return np.asarray((x < max(a.min(), b.min())) | (x > min(a.max(), b.max())), dtype=bool)
 
 
-def _predictor_auc(x: Vector, d: Vector) -> float:
-    """Screen both feature directions and binary interval rules by empirical AUC.
+def _predictor_auc(x: Vector, d: Vector, *, categorical: bool = False) -> float:
+    """Screen both feature directions and binary interval or category rules by empirical AUC.
 
     For a binary rule AUC equals balanced accuracy. The largest absolute
     difference in interval probabilities is the range of the two groups'
@@ -122,7 +122,15 @@ def _predictor_auc(x: Vector, d: Vector) -> float:
     auc = wins / (2 * pairs)
     gap = treated * controls[-1] - controls * treated[-1]
     interval_auc = 0.5 + np.ptp(gap) / (2 * pairs)
-    return float(max(auc, 1 - auc, interval_auc))
+    if not categorical:
+        return float(max(auc, 1 - auc, interval_auc))
+    # Select levels with excess treated mass. Pool singletons into one
+    # category so a unique identifier cannot memorize the assignments.
+    mass = np.diff(gap, prepend=0)
+    repeated = np.diff(ends, prepend=0) > 1
+    variation = np.abs(mass[repeated]).sum() + abs(mass[~repeated].sum())
+    category_auc = 0.5 + variation / (4 * pairs)
+    return float(max(auc, 1 - auc, interval_auc, category_auc))
 
 
 def _features(
@@ -135,7 +143,7 @@ def _features(
         x = cs.data[name].to_numpy(float)
         if p is None:
             outside |= _support(x, d)
-        score = _predictor_auc(x, d)
+        score = _predictor_auc(x, d, categorical=True)
         if score >= 0.99:
             checks.append(
                 Check(

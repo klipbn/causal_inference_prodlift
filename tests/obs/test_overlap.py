@@ -111,3 +111,23 @@ def test_nonmonotone_predictor(errors: int) -> None:
         assert predictors[0].statistic == pytest.approx(0.99)
     else:
         assert not predictors
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_alternating_predictor(dtype: type) -> None:
+    x = np.tile(np.arange(5), 100).astype(dtype)
+    d = x % 2
+    d[[0, 1]] = 1 - d[[0, 1]]
+    cs = CrossSection(pd.DataFrame({"y": d, "d": d, "x": x}), "y", "d", ("x",))
+    result = diagnose(cs)
+    assert result.status == "warn"
+    (check,) = [c for c in result.checks if c.id == "obs.predictor"]
+    assert check.status == "warn"
+    assert check.statistic == pytest.approx((199 / 200 + 299 / 300) / 2)
+
+
+def test_unique_values_do_not_predict_by_lookup() -> None:
+    x = np.arange(500)
+    d = x % 2
+    cs = CrossSection(pd.DataFrame({"y": d, "d": d, "x": x}), "y", "d", ("x",))
+    assert not any(c.id == "obs.predictor" for c in diagnose(cs).checks)
