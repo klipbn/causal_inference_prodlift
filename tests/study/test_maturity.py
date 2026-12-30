@@ -138,3 +138,36 @@ def test_maturity_after_window_preserves_history() -> None:
     assert (late.arrays().cohort[:12] == 3).all()
     corrected = replace(p.window(2, 5), maturity=profile(90), maturity_mode="correct")
     assert lift.did.att_gt(corrected).absolute.value == pytest.approx(4)
+
+
+def test_replace_after_drop_requires_original_data() -> None:
+    p = sample()
+    frame = p.data.copy()
+    frame.loc[(frame.t == 5) & (frame.i < 12), "y"] += 3
+    p = replace(p, data=frame)
+    dropped = replace(p, maturity=profile())
+    for panel in (dropped, dropped.window(1, 5)):
+        with pytest.raises(lift.DataProblem, match="original"):
+            replace(panel, maturity_mode="correct")
+        with pytest.raises(lift.DataProblem, match="original"):
+            replace(panel, maturity=None)
+
+    for panel, att, se, counts in [
+        (replace(dropped), 4, 0, (1, 0)),
+        (replace(dropped.window(0, 4), maturity_mode="correct"), 4, 0, (0, 0)),
+        (
+            replace(dropped, data=p.data, maturity_mode="correct"),
+            6,
+            10 / 0.5 / 3 * np.sqrt(0.01 / 3),
+            (0, 1),
+        ),
+    ]:
+        study = lift.Study(replace(panel), question="Change?", assignment="staged")
+        study.declare("did.att_gt")
+        effect = study.run().effect
+        assert effect.absolute.value == pytest.approx(att)
+        assert effect.se == pytest.approx(se)
+        excluded, corrected = counts
+        assert f"Excluded periods: {excluded}. Corrected periods: {corrected}" in study.report(
+            lang="en"
+        )

@@ -1,6 +1,7 @@
 {
   "delay.count": "Excluded periods: {count}. Corrected periods: {corrected}.",
   "delay.input": "Supply a single delay profile with an age for every panel date.",
+  "delay.original": "Immature periods were removed. Use the original table to change the delay adjustment.",
   "delay.short": "Wait for mature periods or supply at least two independent historical cohorts with positive shares.",
   "study.delay": "Both groups declined at the end. Are recent outcomes still arriving?",
   "study.correction": "Delay correction requires did.att_gt. Use maturity_mode='drop' for other methods.",

@@ -8,6 +8,8 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ._tables import invalid, time_axis
+from .errors import DataProblem
+from .i18n import tr
 
 if TYPE_CHECKING:
     from .contracts import Panel
@@ -137,3 +139,45 @@ def random_waves(a: PanelArrays) -> bool:
     onset = np.where(a.D.any(axis=1), a.D.argmax(axis=1), len(a.periods))
     dates, counts = np.unique(onset, return_counts=True)
     return bool((dates < len(a.periods)).sum() >= 2 and np.all(counts >= 2))
+
+
+@dataclass(frozen=True)
+class _History:
+    frame: pd.DataFrame
+    periods: pd.Index
+    excluded: pd.Index
+    cutoff: Any
+    label: Any
+    launch: int | float
+    onsets: pd.Series | None
+    exposure: tuple[str, str, str | None, str | None]
+
+
+def panel_history(panel: "Panel", df: pd.DataFrame) -> tuple[pd.DataFrame, _History]:
+    """Preserve launch and calibration dates across windows and repeated fits."""
+    history = panel._history
+    key = (panel.unit, panel.time, panel.cohort, panel.treated)
+    observed = pd.Index(df[panel.time].unique()).sort_values()
+    periods, cutoff = observed, observed.min()
+    excluded = missing = observed[:0]
+    if history and history.frame is panel.data and history.exposure == key:
+        object.__setattr__(panel, "_launch_label", history.label)
+        object.__setattr__(panel, "_first_launch", history.launch)
+        object.__setattr__(panel, "_onsets", history.onsets)
+        cutoff = history.cutoff
+        missing = history.excluded.intersection(history.periods)
+        if panel.maturity_mode == "drop":
+            periods = history.periods
+
+    # A window remembers excluded dates, but cannot reconstruct their outcomes.
+    if len(missing) and (panel.maturity is None or panel.maturity_mode == "correct"):
+        raise DataProblem(tr("delay.original"))
+    if panel.maturity is not None:
+        excluded = panel._mature(periods, cutoff)
+        if len(missing.difference(excluded)):
+            raise DataProblem(tr("delay.original"))
+        if len(excluded):
+            df = df.loc[~df[panel.time].isin(excluded)]
+    return df, _History(
+        df, periods, excluded, cutoff, panel._launch_label, panel._first_launch, panel._onsets, key
+    )

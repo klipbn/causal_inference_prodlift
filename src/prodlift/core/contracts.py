@@ -9,22 +9,11 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ._delay import Adjustment, Maturity, calibrated_hash, prepare
-from ._panel import PanelArrays, dense, exposure, scale
+from ._panel import PanelArrays, _History, dense, exposure, panel_history, scale
 from ._tables import Table, boundary, canonical_label, fingerprint_frame, invalid
 from .aggregates import Aggregates
 from .errors import DataProblem, NotIdentified
 from .i18n import tr
-
-
-@dataclass(frozen=True)
-class _History:
-    frame: pd.DataFrame
-    periods: pd.Index
-    cutoff: Any
-    label: Any
-    launch: int | float
-    onsets: pd.Series | None
-    exposure: tuple[str, str, str | None, str | None]
 
 
 @dataclass(frozen=True)
@@ -80,37 +69,9 @@ class Panel(Table):
         )
         if self.maturity_mode not in ("drop", "correct"):
             raise invalid("maturity_mode")
-        history = self._history
-        exposure_key = (self.unit, self.time, self.cohort, self.treated)
-        # dataclasses.replace carries history only for the same observation frame.
-        if history and history.frame is self.data and history.exposure == exposure_key:
-            object.__setattr__(self, "_launch_label", history.label)
-            object.__setattr__(self, "_first_launch", history.launch)
-            object.__setattr__(self, "_onsets", history.onsets)
-            periods, cutoff = history.periods, history.cutoff
-        else:
-            periods = pd.Index(df[self.time].unique()).sort_values()
-            cutoff = periods.min()
-        if self.maturity is not None:
-            if self.maturity_mode == "correct":
-                periods = pd.Index(df[self.time].unique()).sort_values()
-            excluded = self._mature(periods, cutoff)
-            if len(excluded):
-                df = df.loc[~df[self.time].isin(excluded)]
+        df, history = panel_history(self, df)
         self._store(df, [])
-        object.__setattr__(
-            self,
-            "_history",
-            _History(
-                self.data,
-                periods,
-                cutoff,
-                self._launch_label,
-                self._first_launch,
-                self._onsets,
-                exposure_key,
-            ),
-        )
+        object.__setattr__(self, "_history", replace(history, frame=self.data))
         missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
         if missing:
             self._warn("data.holes", missing)
