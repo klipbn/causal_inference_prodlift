@@ -8,11 +8,12 @@ from prodlift import uplift
 
 class Audit:
     calls = 0
+    offset = 0.0
 
     def fit(self, X, y):
         Audit.calls += 1
         self.ids = set(X[:, 0])
-        self.avg = y.mean()
+        self.avg = y.mean() + self.offset
 
     def predict(self, X):
         assert self.ids.isdisjoint(X[:, 0])
@@ -67,3 +68,30 @@ def test_shared_fit(monkeypatch):
     cs.data.loc[0, "y"] += 200
     third = uplift.learner(cs, folds=2, repeats=1)
     assert calls == 4 and third.scores[0] != first.scores[0]
+
+
+@pytest.mark.parametrize("fixed", [False, True])
+def test_reuse_custom_nuisances(fixed):
+    df = pd.DataFrame({"x": np.arange(120), "y": np.arange(120.0) ** 2, "d": [0, 1] * 60})
+    cs = lift.CrossSection(df, "y", "d", ("x",))
+    model = Audit()
+    parts = np.arange(len(df)) % 3
+    options = {
+        "outcome_model": model,
+        "propensity": model,
+        "folds": parts if fixed else 3,
+        "repeats": 1,
+    }
+    Audit.calls = 0
+    first = uplift.learner(cs, kind="r", **options)
+    assert Audit.calls == 9
+    second = uplift.learner(cs, kind="dr", **options)
+    assert Audit.calls == 9
+    np.testing.assert_array_equal(first.scores, second.scores)
+    if fixed:
+        parts[[0, 1]] = parts[[1, 0]]
+    else:
+        model.offset = 0.01
+    third = uplift.learner(cs, **options)
+    assert Audit.calls == 18
+    assert not np.array_equal(first.scores, third.scores)

@@ -4,6 +4,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import replace
 from hashlib import sha256
+from pickle import PicklingError, dumps
 from typing import Any
 from weakref import ReferenceType, ref
 
@@ -102,11 +103,17 @@ def _shared(
 ) -> tuple[Effect, Nuisance]:
     """Reuse deterministic nuisance predictions while the same contract lives."""
     global _cache
-    cacheable = outcome_model is None and propensity is None and isinstance(folds, int)
-    if cacheable:
-        # Include row order and index: contract fingerprints ignore permutations.
+    # Snapshot mutable inputs, including row order (ignored by contract fingerprints).
+    # Store only digests. No model deserialization is needed, even for local classes.
+    try:
+        states = (object.__getstate__(outcome_model), object.__getstate__(propensity))
+        settings = sha256(dumps((states, np.asarray(folds), repeats, trim, seed, level))).digest()
+    except (PicklingError, TypeError, AttributeError, RecursionError):
+        # Copyable estimators can contain non-serializable parameters.
+        settings = None
+    if settings is not None:
         digest = sha256(pd.util.hash_pandas_object(cs.data).to_numpy().tobytes()).digest()
-        key = (digest, tuple(cs.data.columns), folds, repeats, trim, seed, level)
+        key = (digest, tuple(cs.data.columns), type(outcome_model), type(propensity), settings)
         entry = _cache
         if entry is not None and entry[0]() is cs and entry[1] == key:
             return deepcopy(entry[2]), entry[3]
@@ -124,7 +131,7 @@ def _shared(
         predictions=predictions,
     )
     nuisance = predictions[ate.meta["diagnostic_split"]]
-    if cacheable:
+    if settings is not None:
         _cache = (ref(cs, _clear), key, deepcopy(ate), nuisance)
     return ate, nuisance
 
