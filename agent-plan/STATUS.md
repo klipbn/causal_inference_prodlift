@@ -247,4 +247,4 @@
 ✅ T13.2 — Страница метода. uv run --locked --group reference --python 3.14 --group docs pytest --import-mode=importlib -q tests/test_method_pages.py — 10 passed, make check.
 ✅ T13.3 — Учебные тетради. uv run --locked --group reference --python 3.14 --group docs pytest --import-mode=importlib -q tests/test_tutorials.py — 1 passed, make check.
 ▶ T13.4 — Доказательства. Тесты приёмки → реализация → независимая проверка → make check после rebase.
-▶ T13.6 — Сервер MCP. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T13.6 — Сервер MCP. uv run --locked --group reference --python 3.13 --extra mcp pytest --import-mode=importlib -q tests/agent/test_server.py — 2 passed, make check.
