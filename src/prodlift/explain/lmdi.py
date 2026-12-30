@@ -134,12 +134,20 @@ def _balance(exact: list[Fraction], total: float) -> list[float]:
     residual = fsum(chain([total], (-v for v in values)))
     best = (error, 0.0)
     adjusted = values
-    for i, original in enumerate(values):
-        if original == exact[i]:
+    # A rounding residual from a large term must never become a real
+    # contribution of a small factor. Move ties together, preserving at least half the significand.
+    for amount in sorted(set(exact), key=abs, reverse=True):
+        original = float(amount)
+        if original == amount:
             continue
+        group = [i for i, value in enumerate(exact) if value == amount]
         candidate = values.copy()
-        candidate[i] += residual
-        distance = abs(candidate[i] - original) / ulp(original)
+        rounded = original + residual / len(group)
+        distance = abs(rounded - original) / ulp(original)
+        if abs(rounded - original) > np.sqrt(np.finfo(float).eps) * abs(original):
+            continue
+        for i in group:
+            candidate[i] = rounded
         score = (abs(total - fsum(candidate)), distance)
         if score < best:
             best, adjusted = score, candidate

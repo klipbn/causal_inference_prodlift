@@ -150,3 +150,14 @@ def test_lmdi_preserves_exact_small_term() -> None:
     result = explain.lmdi(a, b, list(a))
     assert result.total == 4
     assert result.table.contribution.tolist() == [-1e16, 1e16, 3]
+
+
+def test_equal_shares_stay_equal_below_large_factors_resolution() -> None:
+    before, after = np.ones((3, 5)), np.ones((3, 5))
+    before[0, 0], before[1, 1], before[2, 2:] = 1e16, 0.0, 0.0
+    after[1, 1] = 1e16
+    a, b = [pd.DataFrame(data, columns=list("abcde")) for data in (before, after)]
+    for order in ("abcde", "edcba", "dabec"):
+        result = explain.lmdi(a, b, list(order))
+        assert result.total == 2.0
+        assert result.table.contribution.loc[list("cde")].tolist() == [1 / 3] * 3
