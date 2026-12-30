@@ -93,3 +93,21 @@ def test_shift_share_protocol():
     s.declare("iv.shift_share", shares=np.repeat(np.eye(20), 60, axis=0), shocks=np.arange(20))
     assert s.run().effect.claim == "association"
     assert "Effective number of shocks" in s.report(lang="en")
+
+
+def test_kink_requires_explicit_cutoff():
+    s = study(running="x")
+    s.declare("rdd.kink")
+    with pytest.raises(pl.DataProblem):
+        s.run()
+    valid = study(running="x", cutoff=0)
+    assert valid.plan().recommended == "rdd.sharp"
+    valid.declare("rdd.kink")
+    assert valid.run().effect
+
+
+def test_shift_share_rejects_threshold():
+    s = study(treatment="d", running="x", cutoff=0)
+    s.declare("iv.shift_share", shares=np.repeat(np.eye(20), 60, axis=0), shocks=np.arange(20))
+    with pytest.raises(pl.DataProblem):
+        s.run()

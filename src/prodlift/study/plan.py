@@ -248,15 +248,17 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
         key, _ = _rule("synth.sdid", c.flags - {"budget"})
     if key:
         return key, rank
-    if spec.tier == "experimental":
-        return "tier", rank
     if not isinstance(c.data, spec.needs):
         return "input", rank
     design = "single_event" if "alone" in c.flags and assignment == "staged" else assignment
     if design not in spec.designs:
         return "design", rank
     if isinstance(c.data, CrossSection) and spec.id.startswith(("rdd.", "iv.")):
-        return cross_rule(c.data, spec.id)
+        reason, rank = cross_rule(c.data, spec.id)
+        if reason or spec.tier != "experimental":
+            return reason, rank
+    if spec.tier == "experimental":
+        return "tier", rank
     if isinstance(c.data, Trial) and (reason := trial_exclusion(c.data, spec.id)):
         return reason, rank
     options = _options(spec.id, c)

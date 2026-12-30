@@ -29,7 +29,12 @@ def cross_rule(cs: CrossSection, name: str) -> tuple[str | None, int]:
             return None, 1 if sharp else 0
         return (None if sharp else "input"), 0
     if name.startswith("iv."):
-        if not d or not cs.instruments or cs.weight or cs.cluster:
+        if not d or cs.weight or cs.cluster:
+            return "instrument", 100
+        if name == "iv.shift_share":
+            # Shares and shocks supply the instrument at declaration.
+            return None, 10
+        if not cs.instruments:
             return "instrument", 100
         if name.startswith("iv.dml_") and len(cs.instruments) != 1:
             return "instrument", 100
