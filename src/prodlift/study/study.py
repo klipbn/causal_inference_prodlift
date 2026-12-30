@@ -14,7 +14,7 @@ from ..core._tables import Table
 from ..core.checks import Check
 from ..core.contracts import CrossSection
 from ..core.effect import Effect, EffectTable
-from ..core.errors import DataProblem, NotIdentified
+from ..core.errors import DataProblem, NotIdentified, _ZeroFirstStage
 from ..core.i18n import language, tr
 from ..core.journal import Journal, verify
 from ..decide import Decision, Money, Verdict
@@ -285,18 +285,20 @@ class Study:
             components: list[Effect] = []
             effect = self._estimate(name, options, False, plan, components)
         except NotIdentified as exc:
-            if isinstance(exc, InsufficientClusters):
+            if isinstance(exc, (InsufficientClusters, _ZeroFirstStage)):
                 if exc.check not in plan.checks:
                     plan = replace(plan, checks=(*plan.checks, exc.check))
             elif d or self.primary:
                 raise
-            reason = f"{name} — {tr('study.unidentified', self.lang)} {exc}"
+            detail = exc.check.text(self.lang) if isinstance(exc, _ZeroFirstStage) else str(exc)
+            reason = f"{name} — {tr('study.unidentified', self.lang)} {detail}"
             plan.table.loc[plan.table.method == name, ["status", "reason", "reason_key"]] = [
                 "excluded",
                 reason,
                 "unidentified",
             ]
-            plan = replace(plan, recommended=None, missing=(reason,))
+            missing = () if isinstance(exc, _ZeroFirstStage) else (reason,)
+            plan = replace(plan, recommended=None, missing=missing)
             self._plan = deepcopy(plan)
             self.journal.append(
                 "run",

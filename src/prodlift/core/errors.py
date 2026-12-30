@@ -27,6 +27,14 @@ class NotIdentified(ProdliftError, ValueError):
     """Available variation cannot identify the requested quantity."""
 
 
+class _ZeroFirstStage(NotIdentified):
+    """Valid reduced-form inference without a point estimate."""
+
+    def __init__(self, check: Check) -> None:
+        self.check = check
+        super().__init__(check.text())
+
+
 class MissingExtra(ProdliftError, ImportError):
     """An optional dependency is required for this operation."""
 

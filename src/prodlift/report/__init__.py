@@ -164,6 +164,10 @@ def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
     e, v, m = r.effect, r.verdict, r.money
     code = v.code if v else None
     title = t(code) if code else ""
+    if not e:
+        for check in r.plan.checks:
+            if check.id == "iv.zero_stage":
+                title = f"{title} · {check.text(lang)}"
     sections: dict[str, list[str]] = {}
     if e:
         if "ar" in e.meta:

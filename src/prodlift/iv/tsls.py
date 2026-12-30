@@ -6,12 +6,13 @@ from scipy.linalg import eigvalsh
 
 from prodlift.core.checks import Check
 from prodlift.core.contracts import CrossSection
-from prodlift.core.effect import Effect, Interval, _explained, decide_claim
+from prodlift.core.effect import Effect, Interval, _explained, _format_ar, decide_claim
+from prodlift.core.errors import _ZeroFirstStage
 from prodlift.core.registry import method
 from prodlift.stats import linear
 from prodlift.stats._linear_cov import unidentified
 
-from .anderson_rubin import invert
+from .anderson_rubin import IntervalSet, invert
 from .diagnostics import Stage, sargan, stage, strength
 
 _ASSUMPTIONS = ("iv.exclusion", "iv.independence", "iv.relevance")
@@ -59,6 +60,22 @@ def _share(s: Stage, checks: list[Check], meta: dict[str, object]) -> tuple[str,
     return assumptions
 
 
+def _confidence_set(s: Stage, robust: bool, f_df: int | None, level: float) -> IntervalSet:
+    ar = invert(s, robust, f_df, level)
+    # QR roundoff can leave a tiny projection even for orthogonal columns.
+    if np.linalg.norm(s.fitted[:, 1]) <= np.finfo(float).eps * len(s.yd) * np.linalg.norm(
+        s.partial[:, 1]
+    ):
+        params = {
+            "ar": ar.parts,
+            "level": level,
+            "en": _format_ar(ar.parts, "en"),
+            "ru": _format_ar(ar.parts, "ru"),
+        }
+        raise _ZeroFirstStage(Check("iv.zero_stage", "fail", critical=True, params=params))
+    return ar
+
+
 def _estimate(
     cs: CrossSection,
     name: str,
@@ -71,10 +88,10 @@ def _estimate(
     s = stage(cs)
     y, d = s.yd.T
     k = s.z.shape[1]
+    ar = _confidence_set(s, robust, f_df, level)
     kappa = _kappa(s) if name == "iv.liml" and k > 1 else 1.0
     fit = linear.tsls(y, d, s.x, s.z, vcov="HC0" if robust else "classic", kappa=kappa)
     ols = linear.ols(y, np.column_stack((s.x, d)), vcov="classic")
-    ar = invert(s, robust, f_df, level)
     beta, se = float(fit.coef[-1]), float(fit.se[-1])
     low, high = ar.parts[0] if len(ar.parts) == 1 else (np.nan, np.nan)
     check = strength(s)

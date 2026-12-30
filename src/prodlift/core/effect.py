@@ -122,6 +122,18 @@ def _number(value: float, digits: int | None, lang: str) -> str:
     return result.replace(",", " ").replace(".", ",") if language(lang) == "ru" else result
 
 
+def _format_ar(parts: tuple[tuple[float, float], ...], lang: str) -> str:
+    return (
+        " ∪ ".join(
+            ("(-∞" if a == -math.inf else "[" + _number(a, None, lang))
+            + ("; " if lang == "ru" else ", ")
+            + ("∞)" if b == math.inf else _number(b, None, lang) + "]")
+            for a, b in parts
+        )
+        or "∅"
+    )
+
+
 @dataclass(frozen=True)
 class Effect:
     """A single estimate with uncertainty, diagnostics and replay metadata.
@@ -195,15 +207,7 @@ class Effect:
 
     def _ar_set(self, lang: str) -> str:
         """Render the complete confidence set without taking its convex hull."""
-        return (
-            " ∪ ".join(
-                ("(-∞" if a == -math.inf else "[" + _number(a, None, lang))
-                + ("; " if lang == "ru" else ", ")
-                + ("∞)" if b == math.inf else _number(b, None, lang) + "]")
-                for a, b in self.meta["ar"]
-            )
-            or "∅"
-        )
+        return _format_ar(self.meta["ar"], lang)
 
     def _ar_summary(self, lang: str, estimate: str | None = None) -> str:
         weak = next((c.text(lang) for c in self.checks if c.id == "iv.weak"), "")

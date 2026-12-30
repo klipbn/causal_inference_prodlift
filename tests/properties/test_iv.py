@@ -256,3 +256,54 @@ def test_first_stage_affine_invariance() -> None:
         sample = frame.assign(d=scale * frame.d)
         check = iv.effective_f(CrossSection(sample, "y", "d", ("x",), ("z",)))
         assert check.statistic == pytest.approx(base.statistic, rel=1e-12)
+
+
+def test_zero_first_stage_report():
+    import json
+    import re
+
+    from prodlift import Decision, Study
+
+    z, d = np.tile([[0, 0, 1, 1], [0, 1, 0, 1]], 100)
+    y = d + np.random.default_rng(0).normal(size=400)
+    for shift in (0, 2):
+        cs = CrossSection(
+            pd.DataFrame({"z": z, "d": d, "y": y + shift * z}), "y", "d", instruments=("z",)
+        )
+        ar = iv.anderson_rubin(cs).parts
+        assert len(ar) == (2 if shift else 1)
+        for method in ("iv.tsls", "iv.liml"):
+            study = Study(cs, question="Outcome?", assignment="instrument", decision=Decision(1, 1))
+            study.declare(method, assume_exclusion=True, exclusion="Only enrollment unlocks access")
+            result = study.run()
+            assert result.effect is result.money is None
+            assert result.verdict.code == "no_claim"
+            assert any(c.critical and c.params.get("ar") == ar for c in result.plan.checks)
+            for lang, warning in (("en", "point estimate"), ("ru", "точечн")):
+                report = study.report(lang=lang, format="json")
+                first = json.loads(report)["summary"]
+                assert warning in first.lower()
+                assert ("Rubin" if lang == "en" else "Рубина") in first
+                assert first in study.report(lang=lang).splitlines()[0]
+                assert first in study.report(lang=lang, format="html").split("</h1>")[0]
+                assert "-∞" in first and "∞)" in first and ("∪" in first) == bool(shift)
+                assert not re.search(r"\bnan\b", report, re.IGNORECASE)
+
+
+def test_invalid_stage_still_raises_in_manual_run():
+    import pytest
+
+    from prodlift import NotIdentified, Study
+
+    z, d = np.tile([[0, 0, 1, 1], [0, 1, 0, 1]], 100)
+    for instrument, uptake in ((z, d * 0), (z * 0, d)):
+        cs = CrossSection(
+            pd.DataFrame({"z": instrument, "d": uptake, "y": np.arange(400)}),
+            "y",
+            "d",
+            instruments=("z",),
+        )
+        study = Study(cs, question="Outcome?", assignment="instrument")
+        study.declare("iv.tsls")
+        with pytest.raises(NotIdentified):
+            study.run()
