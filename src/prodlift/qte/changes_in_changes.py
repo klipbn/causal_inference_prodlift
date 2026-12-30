@@ -64,6 +64,7 @@ def changes_in_changes(
         or not np.isfinite(z.Y).all()
         or not np.isin(z.D, [0, 1]).all()
         or z.D[:, 0].any()
+        or z.launch.any()
         or panel.weight
         or panel.cluster
         or panel.denominator

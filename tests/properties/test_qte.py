@@ -59,3 +59,17 @@ def test_bounds():
         pd.DataFrame({"y": [0, 0, 1, 1, 1, 1, 2, 2], "d": [0] * 4 + [1] * 4}), "y", "d"
     )
     assert lift.qte.effect(cs, q=0.5).absolute[1:] == (0, 2)
+
+
+def test_launch_is_not_a_full_post_period():
+    df = pd.DataFrame(
+        {
+            "i": np.repeat(range(8), 2),
+            "t": [1, 2] * 8,
+            "g": [0] * 8 + [2] * 8,
+            "y": [1, 10, 2, 20, 3, 30, 4, 40, 1.5, 28, 2.5, 31, 3.2, 38, 3.8, 44],
+        }
+    )
+    p = lift.Panel(df, "i", "t", "y", cohort="g", cohort_meaning="includes_launch")
+    with pytest.raises(lift.NotIdentified):
+        lift.qte.changes_in_changes(p, q=0.5)

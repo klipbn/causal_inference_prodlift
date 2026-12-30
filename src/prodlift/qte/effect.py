@@ -120,6 +120,19 @@ def result(
     return rows[0] if np.ndim(q) == 0 else rows
 
 
+def _propensity(x: Float, d: Float) -> Float:
+    if x.shape[1] == 1:
+        return np.full_like(d, d.mean())
+    # A saturated logit fits each stratum's treatment fraction exactly.
+    # Solver residuals can otherwise move a quantile across a CDF jump.
+    strata, group = np.unique(x, axis=0, return_inverse=True)
+    if len(strata) <= x.shape[1] and np.linalg.matrix_rank(strata) == len(strata):
+        group = group.ravel()
+        rates = np.bincount(group, weights=d) / np.bincount(group)
+        return np.asarray(rates[group], dtype=float)
+    return fit(d, x).predict(x)
+
+
 def _arm(
     y: Float, d: Float, x: Float, e: Float, p: Float, arm: int, ties: bool
 ) -> tuple[Float, Float, Float]:
@@ -179,7 +192,7 @@ def effect(
     if min(d.sum(), len(d) - d.sum()) < 2:
         raise NotIdentified(tr("qte.overlap"))
     x = np.column_stack((np.ones(len(y)), df[list(cs.covariates)].to_numpy(float)))
-    e = fit(d, x).predict(x) if cs.covariates else np.full_like(d, d.mean())
+    e = _propensity(x, d)
     if np.min(np.minimum(e, 1 - e)) < 1e-8:
         raise NotIdentified(tr("qte.overlap"))
     ties = any(len(np.unique(y[d == i])) < np.count_nonzero(d == i) for i in (0, 1))

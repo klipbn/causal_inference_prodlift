@@ -27,3 +27,12 @@ def test_transport():
     )
     p = lift.Panel(df, "i", "t", "y", treated="d")
     assert lift.qte.changes_in_changes(p, q=0.5).absolute.value == 11
+
+
+def test_weighted_median_bounds():
+    x = np.array([0, 0, 0, 1, 0, 1, 1, 1])
+    d = np.repeat([0, 1], 4)
+    cs = lift.CrossSection(pd.DataFrame({"x": x, "d": d, "y": x + d}), "y", "d", ("x",))
+    # The propensity is 1/4 or 3/4, so both strata have equal IPW mass.
+    rows = lift.qte.effect(cs, q=[0.5 - 1e-12, 0.5, 0.5 + 1e-12])
+    assert [row.absolute[1:] for row in rows] == [(1, 1), (0, 2), (1, 1)]
