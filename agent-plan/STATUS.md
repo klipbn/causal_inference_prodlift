@@ -153,3 +153,8 @@
 ## Фаза 8. Наблюдательные данные и чувствительность
 
 ✅ T8.1 — Сравнимость групп. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_obs_overlap.py tests/golden/test_overlap.py tests/obs/test_overlap.py — 23 passed, make check.
+▶ T8.2 — Регрессия и взвешивание. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+▶ T8.3 — Балансировка. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+▶ T8.4 — Мэтчинг. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+▶ T8.5 — AIPW и TMLE. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+▶ T8.6 — Double ML. Тесты приёмки → реализация → независимая проверка → make check после rebase.
