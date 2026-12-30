@@ -37,16 +37,24 @@ def report(heterogeneous: bool = True) -> str:
     evaluation = replace(test, data=test.data.iloc[target.evaluation_rows])
     n = len(evaluation.data)
     everyone = uplift.policy(evaluation, np.full(n, cost + 1), cost=cost)
-    useful = min(v.low for v in target.value.values()) > 0
-    recommendation = (
-        "Показывайте скидку по правилу дерева."
-        if useful
-        else "Не стройте таргетинг. Прогноз не доказал выгоду перед обеими простыми стратегиями."
+    # Positional predictions must follow the same held-out permutation as outcomes.
+    ranking = (
+        model
+        if isinstance(model, uplift.UpliftModel)
+        else np.asarray(model)[target.evaluation_rows]
     )
+    rate = uplift.rate(evaluation, ranking)
+    if rate.low <= 0:
+        recommendation = "Не стройте таргетинг. Прогноз не подтвердил пользу ранжирования."
+    elif min(v.low for v in target.value.values()) <= 0:
+        recommendation = "Не стройте таргетинг. Выигрыш у обеих простых стратегий не доказан."
+    else:
+        recommendation = "Показывайте скидку по правилу дерева."
     return "\n".join(
         [
             recommendation,
             f"Визиты за месяц. Контакт стоит {cost:g} ₽. Маржа уже учитывает скидку.",
+            f"RATE на клиента  {rate.value:.2f} ₽ (95% ДИ [{rate.low:.2f}, {rate.high:.2f}] ₽)",
             target.summary("ru").splitlines()[1],
             f"Охват {target.share:.1%}. Расходы на контакты {target.cost:,.0f} ₽.",
             f"Чистый прирост к отказу от рассылки на {n} клиентов",

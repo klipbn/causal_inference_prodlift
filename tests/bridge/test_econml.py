@@ -66,7 +66,11 @@ def test_forest(monkeypatch):
 
 
 def test_registry():
-    assert set(lift.methods("uplift").id) == {
+    methods = lift.methods("uplift")
+    assert len(methods) == 6
+    for row in methods.itertuples():
+        assert row.tier == ("certified" if row.id == "uplift.qini" else "validated")
+    assert set(methods.id) == {
         f"uplift.{k}" for k in ("learner", "qini", "rate", "gates", "policy", "segments")
     }
 
@@ -84,3 +88,15 @@ def test_targeting_example():
     for name in ("Всем", "Политика", "Политика минус всем"):
         row = next(line for line in result.splitlines() if line.startswith(name + "  "))
         assert "₽" in row and "95% ДИ" in row
+
+
+def test_random_ranking_despite_positive_tree_contrasts(monkeypatch):
+    import runpy
+    from pathlib import Path
+
+    report = runpy.run_path(str(Path(__file__).parents[2] / "examples/targeting.py"))["report"]
+    noise = np.random.default_rng(45).normal(18, 10, 4000)
+    monkeypatch.setattr(uplift, "select", lambda *args: noise)
+    result = report()
+    assert result.startswith("Не стройте таргетинг")
+    assert "RATE" in result
