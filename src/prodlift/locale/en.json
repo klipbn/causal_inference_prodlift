@@ -544,5 +544,15 @@
   "policy.predicted": "If the budget binds, select up to {n} people from eligible leaves by positive predicted net gain, breaking ties by input order.",
   "method.mediation.natural": "Natural direct and indirect effects",
   "mediation.ignorability": "Randomizing treatment does not randomize the mediator. Rule out hidden common causes of mediator and outcome. In sensitivity, delta is the assumed upward bias in the mediator slope.",
-  "mediation.support": "Mediator support is insufficient. Check variation in both arms."
+  "mediation.support": "Mediator support is insufficient. Check variation in both arms.",
+  "method.qte.effect": "Inverse propensity weighted quantile effects",
+  "method.qte.changes_in_changes": "Changes in changes",
+  "qte.selection": "Independent units, overlap, conditional ignorability and correct logistic assignment.",
+  "qte.ranks": "Stable rank distributions and common monotone untreated responses.",
+  "qte.options": "Supply q and level strictly between zero and one. Use a scalar or nonempty vector for q.",
+  "qte.cs": "Provide unweighted independent observations with treatment coded 0 and 1.",
+  "qte.overlap": "Check overlap and supply at least two units per group.",
+  "qte.panel": "Use two complete periods with treatment starting in the second and two or more independent units per group. Remove weights, clusters and denominators.",
+  "qte.support": "The baseline quantile is outside control support. Choose an interior quantile.",
+  "qte.bounds": "Ties give bounds [{low}, {high}]. These are not confidence limits."
 }

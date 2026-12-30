@@ -186,6 +186,16 @@ class Effect:
     def summary(self, lang: str | None = None) -> str:
         """Round to two significant digits of the standard error."""
         locale = language(lang)
+        if self.method.startswith("qte."):
+            label = f"{self.outcome} ({self.estimand})"
+            if self.inference == "bounds":
+                return (
+                    label
+                    + ". "
+                    + tr("qte.bounds", locale, low=self.absolute.low, high=self.absolute.high)
+                )
+        else:
+            label = self.outcome
         digits = (
             1 - math.floor(math.log10(self.se))
             if self.se and self.se > 0 and math.isfinite(self.se)
@@ -197,7 +207,7 @@ class Effect:
         if "ar" in self.meta:
             line = self._ar_summary(locale, estimate)
         else:
-            line = f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
+            line = f"{label}. {tr('claim.' + self.claim, locale)} {estimate}"
         notes = [
             c.text(locale)
             for c in self.checks
