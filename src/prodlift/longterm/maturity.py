@@ -354,7 +354,12 @@ def maturity_from_table(
         sq = None
         if "sum_sq" in frame:
             sq = matrix("sum_sq")
-            _require((sq >= 0).all() and (y * y <= sq * n[:, None] + 1e-12).all())
+            minimum = y * y / n[:, None]
+            # Allow rounding of both aggregates, squaring and division in squared units.
+            error = 4 * np.finfo(float).eps * np.maximum(np.abs(sq), np.abs(minimum))
+            _require(
+                (sq >= 0).all() and np.isfinite(minimum).all() and (minimum - sq <= error).all()
+            )
         elif (y >= 0).all() and (y == np.floor(y)).all() and (y.sum(axis=1) <= n).all():
             result = _estimate(pd.Index(labels), n, ages, y, y)
             return replace(result, checks=result.checks + (Check("maturity.binary", "warn"),))

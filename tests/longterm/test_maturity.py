@@ -129,3 +129,29 @@ def test_repeated_decimal_events() -> None:
     rows = pd.DataFrame({"c": 0, "t": [0, 1] * 2000, "v": [0.19, 0.01] * 2000})
     result = maturity(rows, exposed_at="c", converted_at="t", value="v", as_of=2, horizon=2)
     assert result.ready_at.iloc[0] == 1
+
+
+@pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+@pytest.mark.parametrize("amount", [-5000.02, -5000.03])
+def test_grouped_identical_refunds(scale: float, amount: float) -> None:
+    refund = amount * scale
+    data = pd.DataFrame({"c": 0, "t": 0, "v": [refund] * 3})
+    rows = maturity(data, exposed_at="c", converted_at="t", value="v", as_of=1, horizon=1)
+    table = (
+        data.assign(square=data.v**2)
+        .groupby(["c", "t"], as_index=False)
+        .agg(n=("v", "size"), v=("v", "sum"), sum_sq=("square", "sum"))
+    )
+    grouped = maturity_from_table(table, cohort="c", lag="t", exposed="n", value="v", horizon=1)
+    assert rows.matured.value == pytest.approx(refund, rel=1e-15, abs=0)
+    assert grouped.matured.value == pytest.approx(rows.matured.value, rel=1e-15, abs=0)
+    assert grouped.se == rows.se
+    pd.testing.assert_series_equal(grouped.ready_at, rows.ready_at)
+
+
+@pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+def test_impossible_refund_variance(scale: float) -> None:
+    v = -15000.060000000001 * scale
+    table = pd.DataFrame({"c": [0], "k": 0, "n": 3, "v": v, "sum_sq": v**2 / 3 * (1 - 1e-13)})
+    with pytest.raises(lift.DataProblem):
+        maturity_from_table(table, cohort="c", lag="k", exposed="n", value="v", horizon=1)
