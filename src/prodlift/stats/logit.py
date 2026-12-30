@@ -43,28 +43,33 @@ class GlmFit:
         a = np.asarray(X, dtype=float)
         if a.ndim != 2 or a.shape[1] != len(self.coef) or not np.isfinite(a).all():
             raise _invalid("X")
-        return np.asarray(expit(a @ self.coef), dtype=float)
+        return np.asarray(expit(np.sum(np.ascontiguousarray(a) * self.coef, axis=1)), dtype=float)
 
 
 def _newton(x: _Array, y: _Array, w: _Array, penalty: _Array) -> _Array | None:
     beta = np.zeros(x.shape[1])
     signed = x * (2 * y - 1)[:, None]
 
-    def loss(b: _Array) -> float:
-        return float(w @ np.logaddexp(0, -(signed @ b)) + 0.5 * penalty @ (b * b))
+    def loss(b: _Array, margins: _Array) -> float:
+        return float(np.sum(w * np.logaddexp(0, -margins)) + 0.5 * np.sum(penalty * (b * b)))
 
     for _ in range(80):
-        margin = signed @ beta
+        # Keep the reduction order independent of BLAS buffer alignment.
+        margin = np.sum(signed * beta, axis=1)
         if not penalty.any() and np.all(margin > 0):
             return None
         residual = w * expit(-margin)
-        score = signed.T @ residual - penalty * beta
-        hessian = x.T @ ((residual * expit(margin))[:, None] * x) + np.diag(penalty)
+        score = np.sum(signed * residual[:, None], axis=0) - penalty * beta
+        hessian = np.einsum(
+            "ij,ik->jk", x, (residual * expit(margin))[:, None] * x, optimize=False
+        ) + np.diag(penalty)
         step = np.linalg.lstsq(hessian, score, rcond=None)[0]
         if np.max(abs(step)) < 1e-11:
             return beta
-        current = loss(beta)
-        while loss(beta + step) > current + 1e-14 * (1 + current):
+        current = loss(beta, margin)
+        while loss(beta + step, np.sum(signed * (beta + step), axis=1)) > current + 1e-14 * (
+            1 + current
+        ):
             step *= 0.5
             if np.max(abs(step)) < 1e-14:
                 return None
@@ -158,7 +163,7 @@ def _solve(a: _Array, b: _Array, w: _Array, l2: float, *, report: bool) -> GlmFi
     coef = beta / scale
     if constants.size:
         j = constants[0]
-        coef[j] -= center @ coef / a[0, j]
+        coef[j] -= np.sum(center * coef) / a[0, j]
     return GlmFit(coef)
 
 
@@ -203,8 +208,8 @@ class Logit:
                 test = fold == i
                 for j, p in enumerate(candidates):
                     model = _solve(x[~test], b[~test], w[~test], p, report=False)
-                    margin = (2 * b[test] - 1) * (x[test] @ model.coef)
-                    losses[j] += w[test] @ np.logaddexp(0, -margin)
+                    margin = (2 * b[test] - 1) * np.sum(x[test] * model.coef, axis=1)
+                    losses[j] += np.sum(w[test] * np.logaddexp(0, -margin))
             self.l2_ = candidates[np.argmin(losses)]
         else:
             self.l2_ = candidates[0]

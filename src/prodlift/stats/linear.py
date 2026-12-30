@@ -324,25 +324,34 @@ class Ridge:
 
     def fit(self, X: ArrayLike, y: ArrayLike, sample_weight: ArrayLike | None = None) -> "Ridge":
         """Choose the penalty minimizing RSS / (n - trace(H))**2."""
-        x = _matrix(X)
+        x = np.ascontiguousarray(_matrix(X))
         b, w = _response(y, len(x), sample_weight)
         w = w / w.mean()
         center = np.average(x, axis=0, weights=w)
         mean = float(np.average(b, weights=w))
         scale = np.sqrt(np.average((x - center) ** 2, axis=0, weights=w))
         scale[scale == 0] = 1
-        u, s, vt = np.linalg.svd((x - center) / scale * np.sqrt(w[:, None]), full_matrices=False)
+        design = (x - center) / scale * np.sqrt(w[:, None])
+        # For one column the only singular value is its norm. Avoid a
+        # backend-dependent Householder reduction for this common case.
+        if design.shape[1] == 1:
+            s = np.array([np.sqrt(np.sum(design * design))])
+            u = design / s[0] if s[0] else design
+            vt = np.ones((1, 1))
+        else:
+            u, s, vt = np.linalg.svd(design, full_matrices=False)
         target = (b - mean) * np.sqrt(w)
-        response = u.T @ target
+        # BLAS dot products can regroup terms depending on buffer alignment.
+        response = np.sum(u * target[:, None], axis=0)
 
         def gcv(alpha: float) -> float:
             shrink = s**2 / (s**2 + alpha)
-            err = target - u @ (shrink * response)
-            return float(err @ err / max(len(x) - 1 - shrink.sum(), 1e-12) ** 2)
+            err = target - np.sum(u * (shrink * response), axis=1)
+            return float(np.sum(err * err) / max(len(x) - 1 - shrink.sum(), 1e-12) ** 2)
 
         self.alpha_ = float(min(np.logspace(-8, 6, 29) * len(x), key=gcv))
-        self.coef_ = vt.T @ (response * s / (s**2 + self.alpha_)) / scale
-        self.intercept_ = mean - center @ self.coef_
+        self.coef_ = np.sum(vt.T * (response * s / (s**2 + self.alpha_)), axis=1) / scale
+        self.intercept_ = mean - np.sum(center * self.coef_)
         return self
 
     def predict(self, X: ArrayLike) -> Array:
@@ -350,4 +359,6 @@ class Ridge:
         x = _matrix(X)
         if x.shape[1] != len(self.coef_):
             raise invalid_field("X")
-        return np.asarray(x @ self.coef_ + self.intercept_, float)
+        return np.asarray(
+            np.sum(np.ascontiguousarray(x) * self.coef_, axis=1) + self.intercept_, float
+        )

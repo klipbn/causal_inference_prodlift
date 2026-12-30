@@ -58,12 +58,12 @@ def _score(
     nu = np.mean(riesz)
     product_score = nu * (residual**2 - sigma) + sigma * (riesz - nu)
     influence = score / len(y)
-    se = np.linalg.norm(influence)
+    se = np.sqrt(np.sum(influence * influence))
     row = {
         "estimate": float(theta),
         "sensitivity_product": float(sigma * nu),
-        "product_variance": float(product_score @ product_score / len(y) ** 2),
-        "product_covariance": float(influence @ product_score / len(y)),
+        "product_variance": float(np.sum(product_score * product_score) / len(y) ** 2),
+        "product_covariance": float(np.sum(influence * product_score) / len(y)),
         "se": float(se),
         "outcome_rmse": float(np.sqrt(np.mean((y - fitted) ** 2))),
         "treatment_rmse": float(np.sqrt(np.mean((d - m) ** 2))),
