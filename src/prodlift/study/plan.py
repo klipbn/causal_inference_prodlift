@@ -1,7 +1,6 @@
 """Registry-driven eligibility and bounded historical screening."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from inspect import signature
 from typing import Any
 
@@ -19,38 +18,11 @@ from ..core.i18n import tr
 from ..stats import logit
 from ._delay import delay_checks
 from ._eligibility import _rule, cross_rule
+from ._graph import screen_graph
+from ._planning import PlanReport, _Context
 from ._trial import trial_checks, trial_exclusion
 
-
-@dataclass(frozen=True)
-class PlanReport:
-    """Ordered alternatives, diagnostics and evidence for the recommendation."""
-
-    table: pd.DataFrame
-    recommended: str | None
-    checks: tuple[Check, ...]
-    missing: tuple[str, ...]
-    start: Any
-    source: str | None
-
-    @property
-    def executable(self) -> bool:
-        """Whether the recommendation has an eligible registered estimator."""
-        return bool(
-            ((self.table.method == self.recommended) & (self.table.status == "eligible")).any()
-        )
-
-
-@dataclass
-class _Context:
-    data: Table
-    flags: set[str]
-    checks: list[Check]
-    start: Any = None
-    source: str | None = None
-    treated: int = 0
-    pre: int = 0
-    post: int = 0
+__all__ = ["PlanReport", "_Context", "build"]
 
 
 def _context(data: Table, budget: bool, assignment: str = "") -> _Context:
@@ -375,7 +347,9 @@ def _recommend(table: pd.DataFrame) -> str | None:
     return str(ok.method.iloc[0]) if len(ok) else None
 
 
-def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanReport, _Context]:
+def build(
+    data: Table, assignment: str, budget: bool, lang: str, graph: Any = None
+) -> tuple[PlanReport, _Context]:
     """Evaluate the decision table without fitting on post-launch outcomes."""
     budget = budget or (isinstance(data, Trial) and market_rows(data))
     c = _context(data, budget, assignment)
@@ -388,6 +362,7 @@ def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanRe
         rows.append({"method": spec.id, "tier": spec.tier, "rank": rank, **history})
     ranked = pd.DataFrame(rows).sort_values(["rank", "method"], ignore_index=True)
     t = ranked.drop(columns="rank")
+    sets, reason = screen_graph(data, graph, t, c.checks, lang)
     recommended = _recommend(t)
     missing = () if recommended else tuple(dict.fromkeys(t.reason))
     if isinstance(data, Trial) and not recommended:
@@ -397,4 +372,6 @@ def build(data: Table, assignment: str, budget: bool, lang: str) -> tuple[PlanRe
         if isinstance(data, Trial) and assignment == "random":
             recommended = "experiment.budget_split"
 
-    return PlanReport(t, recommended, tuple(c.checks), missing, c.start, c.source), c
+    if reason:
+        missing = tuple(dict.fromkeys((reason, *missing)))
+    return PlanReport(t, recommended, tuple(c.checks), missing, c.start, c.source, sets), c

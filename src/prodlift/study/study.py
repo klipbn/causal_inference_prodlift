@@ -117,6 +117,7 @@ class Study:
             self.assignment,
             self.shared_budget,
             self.lang,
+            self.graph,
         )
         if key != self._key:
             self._plan, self._context = build(
@@ -124,6 +125,7 @@ class Study:
                 self.assignment,
                 bool(self.shared_budget and self.assignment == "random"),
                 self.lang,
+                self.graph,
             )
             self._declared_history = None
             self._key = key
@@ -211,6 +213,8 @@ class Study:
         data = _input(name, self._context, self.data)
         if not isinstance(data, spec.needs):
             raise DataProblem(tr("study.input", self.lang))
+        if row.reason_key == "graph":
+            raise DataProblem(row.reason)
         if name.startswith(("rdd.", "iv.")) and row.reason_key in {
             "cutoff",
             "instrument",

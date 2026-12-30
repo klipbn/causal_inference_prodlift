@@ -1,5 +1,11 @@
 {
   "method.dag.test": "Graph implications via partial correlations with Holm correction",
+  "study.graph_input": "Use a causal graph with a cross-section and a treatment column.",
+  "study.graph_measure": "Measure {nodes} before treatment and include them in covariates.",
+  "study.graph_use": "Set covariates to {nodes} for the total effect.",
+  "study.graph_empty": "Use no covariates for the total effect.",
+  "study.graph_none": "No adjustment set exists. Review the graph and study design.",
+  "study.graph_unknown": "Review controls absent from the observed graph: {nodes}.",
   "dag.invalid": "Use named nodes and acyclic edges such as A -> Y. Declare latent nodes in the graph.",
   "dag.query": "Use distinct graph nodes and exclude endpoints from controls. Identification requires observed inputs.",
   "dag.mediator": "{node} is a mediator. Remove it to avoid blocking part of the total effect.",
