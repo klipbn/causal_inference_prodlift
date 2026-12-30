@@ -22,3 +22,13 @@ def test_roi_small_relative_error() -> None:
     sd = mean * math.sqrt(math.expm1(sigma**2))
     assert mean == pytest.approx(5000, abs=1e-9)
     assert sd == pytest.approx(0.01, abs=1e-9)
+
+
+def test_roi_large_budget() -> None:
+    effect = Effect(
+        "experiment.mean", "sales", "total", Interval(1_500_000, 1_200_000, 1_800_000), se=150_000
+    )
+    mu, sigma = bridge.mmm.roi_prior(effect, 500_000)
+    prior = lognorm(sigma, scale=math.exp(mu))
+    assert prior.mean() * 500_000 == pytest.approx(1_500_000, abs=1e-9)
+    assert prior.std() * 500_000 == pytest.approx(150_000, abs=1e-9)

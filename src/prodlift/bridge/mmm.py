@@ -96,7 +96,10 @@ def roi_prior(
     variance = math.log1p(ratio * ratio)
     if not math.isfinite(variance) or variance == 0:
         raise DataProblem(tr("mmm.input"))
-    prior = _Prior((math.log(y) - math.log(cost) - variance / 2, math.sqrt(variance)))
+    # Avoid cancellation between large currency logs unless division loses range.
+    roi = y / cost
+    log_roi = math.log(roi) if 0 < roi < math.inf else math.log(y) - math.log(cost)
+    prior = _Prior((log_roi - variance / 2, math.sqrt(variance)))
     prior.attrs = _context([effect], mmm_period, mmm_geo)
     return prior
 
