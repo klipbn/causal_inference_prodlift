@@ -406,5 +406,8 @@
   "interference.variance": "Unstable network variance. Collect more independent neighborhoods.",
   "interference.draws": "For large neighborhoods specify positive simulation draws.",
   "interference.support": "Check both labels have positive probability and at least two observations each. Increase draws if simulating.",
-  "interference.saturation": "Specify clusters and two assigned fractions below one matching actual shares, with replication per fraction."
+  "interference.saturation": "Specify clusters and two assigned fractions below one matching actual shares, with replication per fraction.",
+  "method.obs.entropy_balance": "Entropy balancing",
+  "method.obs.cbps": "Covariate balancing propensity score",
+  "obs.infeasible": "No stable exact balance for {features}. Check group support and redundant constraints."
 }

@@ -86,6 +86,8 @@ study.report("report.html", format="html")
 | `interference.exposure` | CrossSection | validated |
 | `interference.two_stage` | CrossSection | validated |
 | `meta.pool` | EffectTable | validated |
+| `obs.cbps` | CrossSection | experimental |
+| `obs.entropy_balance` | CrossSection | validated |
 | `obs.ipw` | CrossSection | certified |
 | `obs.regression` | CrossSection | certified |
 | `refute.run` | Effect | validated |
