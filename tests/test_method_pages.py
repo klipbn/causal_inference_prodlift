@@ -40,7 +40,17 @@ def test_method_pages(tmp_path: Path) -> None:
         script = tmp_path / f"{row.id}.py"
         script.write_text(example, encoding="utf-8")
         try:
-            runpy.run_path(str(script))
+            namespace = runpy.run_path(str(script))
+            if row.id == "experiment.mean":
+                trial = namespace["t"]
+                means = trial.data.groupby(trial.variant)["y"].mean()
+                treated, control = means[1], means[trial.control]
+                effect = lift.experiment.mean(trial, metric="m").absolute.value
+                assert effect == treated - control
+                assert (
+                    f"Δ = mean(Y treated) − mean(Y control) = {treated:g} − {control:g} = {effect:g}"
+                    in page
+                )
         except lift.MissingExtra as exc:
             assert row.id in {
                 "bridge.causal_learn.pc",
@@ -67,3 +77,22 @@ def test_evidence_refresh(tmp_path: Path) -> None:
     updated = page.read_text(encoding="utf-8")
     assert "../evidence/coverage.md" in updated
     assert "94.1%" in updated and "88%" not in updated
+
+
+def test_design_formulas(tmp_path: Path) -> None:
+    generate(tmp_path)
+
+    def calculation(name: str) -> str:
+        page = (tmp_path / f"methods/design.{name}.md").read_text(encoding="utf-8")
+        return page.split("## Formula and calculation")[1].split("## Example")[0]
+
+    for name in ("sample_size", "mde"):
+        formula = calculation(name)
+        assert "λ = |Δ| √n / S" in formula
+        assert "Φ(λ − z) + Φ(−λ − z)" in formula
+        assert "n (1 + r) / m − 2" in formula
+    assert "n = (λ S / |Δ|)²" in calculation("sample_size")
+    assert "MDE = λ S / √n" in calculation("mde")
+    srm = calculation("srm")
+    assert "χ² = Σᵢ (Oᵢ − Eᵢ)² / Eᵢ" in srm
+    assert "Eᵢ = N πᵢ" in srm and "K − 1" in srm

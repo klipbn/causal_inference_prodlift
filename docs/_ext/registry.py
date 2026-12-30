@@ -136,7 +136,33 @@ def evidence(spec: MethodSpec, values: dict, tables: dict[str, str]) -> str:
 
 
 # Worked contrasts for examples where the API documentation names the operation.
+POWER = """Let n be the control count, r the treatment/control allocation ratio,
+m the cluster size, σ the unit SD and Δ the absolute effect.
+S² = σ² (1 + 1/r) (1 − r2) [1 + (m − 1) icc]
+SE = S / √n,  λ = |Δ| √n / S
+Normal power = Φ(λ − z) + Φ(−λ − z), where Φ is the standard normal
+CDF and z its 1 − α/2 quantile.
+For the t model, ν = n (1 + r) / m − 2 and q is the 1 − α/2 quantile
+of the central t distribution with ν degrees of freedom.
+Power = P(T < −q) + P(T > q) for noncentral T with df ν and shift λ.
+"""
+
 CONTRASTS = {
+    "design.sample_size": POWER
+    + (
+        "Solve for n at the requested power. For normal power, n = (λ S / |Δ|)².\n"
+        "For t power, update ν with n. At α = 0.05 and power = 0.80 the normal\n"
+        "example gives S = √2 and n ≈ 1569.77, so plan 1570 units per arm."
+    ),
+    "design.mde": POWER + ("With n fixed, solve for λ at the requested power. MDE = λ S / √n."),
+    "design.srm": (
+        "For K arms, Oᵢ counts independent assignments (one per cluster if clustered).\n"
+        "N = Σᵢ Oᵢ and Eᵢ = N πᵢ for planned share πᵢ (default 1/K).\n"
+        "χ² = Σᵢ (Oᵢ − Eᵢ)² / Eᵢ\n"
+        "Return p = P(X ≥ χ²) for X distributed as chi-square with K − 1 degrees\n"
+        "of freedom. Fail if p < α. With 10 assignments per arm and equal planned\n"
+        "shares, χ² = 0 and p = 1."
+    ),
     "experiment.mean": "Δ = mean(Y treated) − mean(Y control) = 7.5 − 4.5 = 3",
     "experiment.ratio": "Δ = ΣY₁ / ΣN₁ − ΣY₀ / ΣN₀ = 15/4 − 9/4 = 1.5",
     "experiment.cuped": "Y_adj = Y − (X − mean(X)) β",
