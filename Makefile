@@ -24,3 +24,9 @@ build:
 
 public:
 	uv run --locked python tools/check_public.py
+
+.PHONY: docs
+docs:
+	uv sync --locked --python 3.14 --group docs --group reference
+	.venv/bin/sphinx-build -W --keep-going -E -b html -d build/docs/cache docs build/docs/html
+	.venv/bin/sphinx-build -W --keep-going -b linkcheck -d build/docs/cache docs build/docs/links

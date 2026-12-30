@@ -26,6 +26,7 @@ mcp = ["mcp>=2"]
 all = ["prodlift[ml,plot,forest,graph,mcp]"]
 
 [dependency-groups]
+docs = ["sphinx>=9.2,<10", "pydata-sphinx-theme", "myst-nb", "numpydoc"]
 test = ["pytest", "pytest-xdist", "hypothesis", "polars", "duckdb"]
 sql = ["chdb"]
 lint = ["ruff", "mypy"]
@@ -64,3 +65,6 @@ mypy_path = "src"
 [[tool.mypy.overrides]]
 module = ["pandas.*", "scipy.*"]
 ignore_missing_imports = true
+
+[tool.uv.dependency-groups]
+docs = {requires-python = ">=3.14,<3.15"}
