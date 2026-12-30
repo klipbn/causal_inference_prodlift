@@ -1,4 +1,13 @@
 {
+  "method.dag.test": "Graph implications via partial correlations with Holm correction",
+  "dag.invalid": "Use named nodes and acyclic edges such as A -> Y. Declare latent nodes in the graph.",
+  "dag.query": "Use distinct graph nodes and exclude endpoints from controls. Identification requires observed inputs.",
+  "dag.mediator": "{node} is a mediator. Remove it to avoid blocking part of the total effect.",
+  "dag.descendant": "{node} follows treatment. Choose pre-treatment controls.",
+  "dag.collider": "Conditioning on {node} opens a path through a collider. Remove {node}.",
+  "dag.open": "An open back-door path links {a} and {b}. Check for unmeasured common causes.",
+  "dag.data": "Check {cols}. Supply enough complete numeric observations with no collinearity or duplicate names.",
+  "dag.independence": "{restriction}, partial r = {r:.3g}, Holm p = {statistic:.3g}. Review the graph if p ≤ {threshold}.",
   "delay.count": "Excluded periods: {count}. Corrected periods: {corrected}.",
   "delay.input": "Supply a single delay profile with an age for every panel date.",
   "delay.original": "Immature periods were removed. Use the original table to change the delay adjustment.",

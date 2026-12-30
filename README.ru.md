@@ -43,6 +43,7 @@ study.report("report.html", format="html")
 <!-- methods -->
 | Метод | Вход | Уровень |
 | --- | --- | --- |
+| `dag.test` | Graph | validated |
 | `decide.money` | Effect | validated |
 | `decide.verdict` | Effect | validated |
 | `design.aa` | Trial | validated |

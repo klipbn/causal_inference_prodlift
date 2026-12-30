@@ -43,6 +43,7 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 <!-- methods -->
 | Method | Input | Tier |
 | --- | --- | --- |
+| `dag.test` | Graph | validated |
 | `decide.money` | Effect | validated |
 | `decide.verdict` | Effect | validated |
 | `design.aa` | Trial | validated |
