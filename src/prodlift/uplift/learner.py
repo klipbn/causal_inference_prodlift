@@ -82,13 +82,36 @@ def _cate(
 
 
 Nuisance = tuple[Vector, Vector, Vector]
-_cache: tuple[ReferenceType[CrossSection], tuple[Any, ...], Effect, Nuisance] | None = None
+_cache: tuple[ReferenceType[CrossSection], tuple[Any, ...], Effect, Nuisance, Vector] | None = None
 
 
 def _clear(owner: ReferenceType[CrossSection]) -> None:
     global _cache
     if _cache is not None and _cache[0] is owner:
         _cache = None
+
+
+def _scores(cs: CrossSection, nuisance: Nuisance, trim: float) -> Vector:
+    p, m0, m1 = nuisance
+    d = cs.data[cs.treatment].to_numpy(float)
+    y = cs.data[cs.outcome].to_numpy(float)
+    use = (p >= trim) & (p <= 1 - trim)
+    scores = np.full(len(y), np.nan)
+    scores[use] = (m1 - m0)[use] + np.where(
+        d[use], (y - m1)[use] / p[use], -(y - m0)[use] / (1 - p[use])
+    )
+    return scores
+
+
+def _median_scores(
+    cs: CrossSection, ate: Effect, predictions: list[Nuisance], trim: float
+) -> Vector:
+    if len(predictions) % 2:
+        return _scores(cs, predictions[ate.meta["diagnostic_split"]], trim)
+    order = np.argsort(ate.tables["splits"]["estimate"].to_numpy(), kind="stable")
+    mid = len(order) // 2
+    left, right = order[mid - 1 : mid + 1]
+    return (_scores(cs, predictions[left], trim) + _scores(cs, predictions[right], trim)) / 2
 
 
 def _shared(
@@ -100,7 +123,7 @@ def _shared(
     trim: float,
     seed: int,
     level: float,
-) -> tuple[Effect, Nuisance]:
+) -> tuple[Effect, Nuisance, Vector]:
     """Reuse deterministic nuisance predictions while the same contract lives."""
     global _cache
     # Snapshot mutable inputs, including row order (ignored by contract fingerprints).
@@ -116,7 +139,7 @@ def _shared(
         key = (digest, tuple(cs.data.columns), type(outcome_model), type(propensity), settings)
         entry = _cache
         if entry is not None and entry[0]() is cs and entry[1] == key:
-            return deepcopy(entry[2]), entry[3]
+            return deepcopy(entry[2]), entry[3], entry[4]
     predictions: list[tuple[Vector, Vector, Vector]] = []
     ate = _estimate(
         cs,
@@ -131,9 +154,10 @@ def _shared(
         predictions=predictions,
     )
     nuisance = predictions[ate.meta["diagnostic_split"]]
+    scores = _median_scores(cs, ate, predictions, trim)
     if settings is not None:
-        _cache = (ref(cs, _clear), key, deepcopy(ate), nuisance)
-    return ate, nuisance
+        _cache = (ref(cs, _clear), key, deepcopy(ate), nuisance, scores)
+    return ate, nuisance, scores
 
 
 @method(
@@ -166,8 +190,10 @@ def learner(
     effects (arXiv:1706.03461). R regresses residual ratios with squared
     treatment residual weights (1712.04912). DR regresses augmented inverse
     probability scores (2004.14497). All return the same AIPW marginal
-    estimate for identical nuisances. Scores use the split nearest the
-    median. Use a fixed partition or repeats=1 to avoid split selection.
+    estimate for identical nuisances. Scores use the median split by ATE.
+    For even counts, average the two central splits' OOF scores row by row.
+    Rows trimmed in either split receive NaN. Use a fixed partition or
+    repeats=1 to avoid split selection.
     Supply copyable estimators, including sample_weight support for R.
     Re-supply custom models when replaying the effect.
 
@@ -185,14 +211,8 @@ def learner(
         raise invalid_field("folds")
     if effect_model is not None and not hasattr(effect_model, "fit"):
         raise invalid_field("effect_model")
-    ate, nuisance = _shared(cs, outcome_model, propensity, folds, repeats, trim, seed, level)
-    p, m0, m1 = nuisance
-    d = cs.data[cs.treatment].to_numpy(float)
-    y = cs.data[cs.outcome].to_numpy(float)
-    use = ate.tables["weights"]["keep"].to_numpy()
-    scores = np.full(len(y), np.nan)
-    scores[use] = (m1 - m0)[use] + np.where(
-        d[use], (y - m1)[use] / p[use], -(y - m0)[use] / (1 - p[use])
+    ate, nuisance, scores = _shared(
+        cs, outcome_model, propensity, folds, repeats, trim, seed, level
     )
     predict = _cate(
         cs,

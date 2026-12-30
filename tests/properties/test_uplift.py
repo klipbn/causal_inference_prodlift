@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from prodlift import CrossSection, uplift
+from prodlift.stats import crossfit
 from prodlift.stats.linear import Ridge
 
 
@@ -27,3 +28,19 @@ def test_interaction():
         model = uplift.learner(cs, kind=kind, folds=2, repeats=1)
         expected = Ridge().fit(np.column_stack((x, d)), y).coef_[1] if kind == "s" else 2 - 3 * x
         np.testing.assert_allclose(model.predict(cs.data), expected, atol=1e-5)
+
+
+def test_even_repeats_average_middle_oof_scores():
+    rng = np.random.default_rng(37)
+    x = rng.normal(size=600)
+    d = rng.integers(2, size=len(x))
+    df = pd.DataFrame({"x": x, "d": d, "y": x + d + rng.normal(size=len(x))})
+    cs = CrossSection(df, "y", "d", ("x",))
+    splits = np.random.default_rng(17)
+    scores = []
+    for _ in range(4):
+        parts = crossfit.folds(len(x), 3, strata=df.d, rng=splits)
+        scores.append(uplift.learner(cs, folds=parts).scores)
+    scores.sort(key=np.mean)
+    actual = uplift.learner(cs, folds=3, repeats=4, seed=17)
+    np.testing.assert_allclose(actual.scores, (scores[1] + scores[2]) / 2, rtol=0, atol=1e-12)
