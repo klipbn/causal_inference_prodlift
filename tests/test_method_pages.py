@@ -96,3 +96,20 @@ def test_design_formulas(tmp_path: Path) -> None:
     srm = calculation("srm")
     assert "χ² = Σᵢ (Oᵢ − Eᵢ)² / Eᵢ" in srm
     assert "Eᵢ = N πᵢ" in srm and "K − 1" in srm
+
+
+def test_diagnostic_formulas(tmp_path: Path) -> None:
+    generate(tmp_path)
+
+    def calculation(key: str) -> str:
+        page = (tmp_path / f"methods/{key}.md").read_text(encoding="utf-8")
+        return page.split("## Formula and calculation")[1].split("## Example")[0]
+
+    strength = calculation("iv.effective_f")
+    assert "F = ‖P d‖² / ((n / ν) Σᵢ Pᵢᵢ vᵢ²)" in strength
+    assert "ν = n − rank(X) − K" in strength
+    assert "F = 475.2" in strength
+    sensitivity = calculation("sens.ovb")
+    assert "f = |β / SE| / √ν" in sensitivity
+    assert "RV(f) = 2f / (√(f² + 4) + f)" in sensitivity
+    assert "RV(max(0, f − c))" in sensitivity

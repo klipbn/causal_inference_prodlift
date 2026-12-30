@@ -148,6 +148,25 @@ Power = P(T < −q) + P(T > q) for noncentral T with df ν and shift λ.
 """
 
 CONTRASTS = {
+    "iv.effective_f": """Let X contain the intercept and controls. Residualize treatment and
+the K excluded instruments on X to obtain d and Z. Project d onto Z:
+P = Z (Zᵀ Z)⁻¹ Zᵀ, v = d − P d, ν = n − rank(X) − K.
+F = ‖P d‖² / ((n / ν) Σᵢ Pᵢᵢ vᵢ²)
+The denominator is the HC1 variance trace. Each observation contributes
+its squared first-stage residual weighted by its instrument leverage.
+In the example ν = 198 and F = 475.2 exceeds the cutoff of 23.109.
+Passing this strength check does not establish instrument validity.""",
+    "sens.ovb": """For coefficient β, classical standard error SE and residual degrees
+of freedom ν, set f = |β / SE| / √ν. Treatment partial R² = f² / (1 + f²).
+RV(f) = 2f / (√(f² + 4) + f)
+This is the common partial R² an omitted variable would need with
+treatment given controls and with outcome given treatment and controls
+to erase the estimate in the adverse direction.
+For loss of significance at 5%, let c = t₀.₉₇₅(ν − 1) / √(ν − 1).
+rv_alpha = RV(max(0, f − c)) if f c ≤ 1 + c²,
+           (f² − c²) / (1 + f²) otherwise.
+Here β = 1.1, SE = √0.07 and ν = 2 give RV = 0.9052, yet rv_alpha = 0.
+The estimate already fails the two-sided 5% test.""",
     "design.sample_size": POWER
     + (
         "Solve for n at the requested power. For normal power, n = (λ S / |Δ|)².\n"
