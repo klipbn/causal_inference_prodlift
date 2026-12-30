@@ -158,4 +158,4 @@
 ✅ T8.4 — Мэтчинг. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_match.py tests/golden/test_match.py tests/properties/test_match.py — 10 passed, make check.
 ✅ T8.5 — AIPW и TMLE. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_aipw.py tests/golden/test_aipw.py tests/properties/test_aipw.py — 12 passed, make check.
 ✅ T8.6 — Double ML. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_dml.py tests/golden/test_dml.py tests/properties/test_dml.py — 7 passed, make check.
-▶ T8.7 — Чувствительность. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T8.7 — Чувствительность. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sens.py tests/golden/test_sens.py tests/properties/test_sens.py — 9 passed, make check.
