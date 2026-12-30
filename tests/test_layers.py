@@ -64,7 +64,13 @@ def violations(source: str, file: Path) -> list[str]:
                     rest == "core.errors" or rest.startswith("core.errors.")
                 )
             elif layer in METHODS:
-                bad = target not in {layer, "core", "stats"} and (layer, target) != ("geo", "synth")
+                bad = (
+                    target not in {layer, "core", "stats"}
+                    and (layer, target) != ("geo", "synth")
+                    and not (
+                        file.as_posix() == "uplift/learner.py" and rest == "obs.aipw._estimate"
+                    )
+                )
             else:
                 bad = layer in {"study", "refute", "decide", "report"} and target in METHODS
             if bad:

@@ -1,0 +1,201 @@
+"""Meta-learners using the same held-out nuisance fits as marginal AIPW."""
+
+from collections.abc import Callable
+from copy import deepcopy
+from dataclasses import replace
+from hashlib import sha256
+from typing import Any
+from weakref import ReferenceType, ref
+
+import numpy as np
+import pandas as pd
+from numpy.typing import ArrayLike
+
+from ..core.contracts import CrossSection
+from ..core.effect import Effect
+from ..core.errors import invalid_field
+from ..core.registry import lookup, method
+from ..obs.aipw import _estimate
+from ..stats.crossfit import _forecast
+from ..stats.linear import Ridge
+from ..stats.logit import Logit
+from .model import UpliftModel, Vector
+
+Predict = Callable[[Vector], Vector]
+
+
+def _fit(model: Any, x: Vector, y: Vector, w: Vector | None) -> Predict:
+    fitted = deepcopy(model)
+    kwargs = {} if w is None else {"sample_weight": w.copy()}
+    fitted.fit(x.copy(), y.copy(), **kwargs)
+    return lambda z: _forecast(fitted, z)
+
+
+def _cate(
+    cs: CrossSection,
+    kind: str,
+    outcome: Any,
+    propensity: Any,
+    effect: Any,
+    nuisance: tuple[Vector, Vector, Vector],
+    scores: Vector,
+) -> Predict:
+    x = cs.data[list(cs.covariates)].to_numpy(float)
+    d = cs.data[cs.treatment].to_numpy(float)
+    y = cs.data[cs.outcome].to_numpy(float)
+    w = None if cs.weight is None else cs.data[cs.weight].to_numpy(float)
+    p, m0, m1 = nuisance
+    keep = np.isfinite(scores)
+    if kind == "s":
+        predict = _fit(outcome, np.column_stack((x, d)), y, w)
+        return lambda z: predict(np.c_[z, np.ones(len(z))]) - predict(np.c_[z, np.zeros(len(z))])
+    if kind == "dr":
+        return _fit(effect, x[keep], scores[keep], None if w is None else w[keep])
+    if kind == "r":
+        residual = (d - p)[keep]
+        marginal = (1 - p) * m0 + p * m1
+        weights = residual**2
+        if w is not None:
+            weights *= w[keep]
+        return _fit(effect, x[keep], (y - marginal)[keep] / residual, weights)
+
+    def arm(group: int, target: Vector) -> Predict:
+        use = d == group
+        return _fit(
+            outcome if kind == "t" else effect, x[use], target[use], None if w is None else w[use]
+        )
+
+    if kind == "t":
+        control, treated = arm(0, y), arm(1, y)
+        return lambda z: treated(z) - control(z)
+    tau0, tau1 = arm(0, m1 - y), arm(1, y - m0)
+    prob = _fit(propensity, x, d, w)
+
+    def blend(z: Vector) -> Vector:
+        e = prob(z)
+        if np.any((e < 0) | (e > 1)):
+            raise invalid_field("propensity")
+        return e * tau0(z) + (1 - e) * tau1(z)
+
+    return blend
+
+
+Nuisance = tuple[Vector, Vector, Vector]
+_cache: tuple[ReferenceType[CrossSection], tuple[Any, ...], Effect, Nuisance] | None = None
+
+
+def _clear(owner: ReferenceType[CrossSection]) -> None:
+    global _cache
+    if _cache is not None and _cache[0] is owner:
+        _cache = None
+
+
+def _shared(
+    cs: CrossSection,
+    outcome_model: Any,
+    propensity: Any,
+    folds: ArrayLike,
+    repeats: int,
+    trim: float,
+    seed: int,
+    level: float,
+) -> tuple[Effect, Nuisance]:
+    """Reuse deterministic nuisance predictions while the same contract lives."""
+    global _cache
+    cacheable = outcome_model is None and propensity is None and isinstance(folds, int)
+    if cacheable:
+        # Include row order and index: contract fingerprints ignore permutations.
+        digest = sha256(pd.util.hash_pandas_object(cs.data).to_numpy().tobytes()).digest()
+        key = (digest, tuple(cs.data.columns), folds, repeats, trim, seed, level)
+        entry = _cache
+        if entry is not None and entry[0]() is cs and entry[1] == key:
+            return deepcopy(entry[2]), entry[3]
+    predictions: list[tuple[Vector, Vector, Vector]] = []
+    ate = _estimate(
+        cs,
+        outcome_model,
+        propensity,
+        folds,
+        repeats,
+        trim,
+        "ATE",
+        seed,
+        level,
+        predictions=predictions,
+    )
+    nuisance = predictions[ate.meta["diagnostic_split"]]
+    if cacheable:
+        _cache = (ref(cs, _clear), key, deepcopy(ate), nuisance)
+    return ate, nuisance
+
+
+@method(
+    id="uplift.learner",
+    tier="validated",
+    needs=CrossSection,
+    estimands=("ATE", "CATE"),
+    designs=("random", "self_selected"),
+    assumptions=("obs.exchangeability", "obs.positivity"),
+    references=("arXiv:1706.03461", "arXiv:1712.04912", "arXiv:2004.14497"),
+    coverage=("test_uplift.py::test_accuracy", "test_uplift.py::test_interval"),
+    inference="influence",
+)
+def learner(
+    cs: CrossSection,
+    *,
+    kind: str = "dr",
+    outcome_model: Any = None,
+    propensity: Any = None,
+    effect_model: Any = None,
+    folds: ArrayLike = 5,
+    repeats: int = 5,
+    trim: float = 0.01,
+    seed: int = 0,
+    level: float = 0.95,
+) -> UpliftModel:
+    """Estimate conditional effects under exchangeability and overlap.
+
+    S contrasts a pooled regression, T separate arms and X blends imputed
+    effects (arXiv:1706.03461). R regresses residual ratios with squared
+    treatment residual weights (1712.04912). DR regresses augmented inverse
+    probability scores (2004.14497). All return the same AIPW marginal
+    estimate for identical nuisances. Scores use the split nearest the
+    median. Use a fixed partition or repeats=1 to avoid split selection.
+    Supply copyable estimators, including sample_weight support for R.
+    Re-supply custom models when replaying the effect.
+
+    Examples
+    --------
+    >>> df = pd.DataFrame(dict(x=[0,1]*20,d=[0,0,1,1]*10,y=[1,2,3,4]*10))
+    >>> learner(CrossSection(df,"y","d",("x",))).predict(df).shape
+    (40,)
+    """
+    if kind not in ("s", "t", "x", "r", "dr") or not cs.covariates:
+        raise invalid_field("kind, covariates")
+    if {cs.treatment, cs.outcome}.intersection(cs.covariates):
+        raise invalid_field("covariates")
+    if np.unique(folds).size < 2 and (not isinstance(folds, (int, np.integer)) or folds < 2):
+        raise invalid_field("folds")
+    if effect_model is not None and not hasattr(effect_model, "fit"):
+        raise invalid_field("effect_model")
+    ate, nuisance = _shared(cs, outcome_model, propensity, folds, repeats, trim, seed, level)
+    p, m0, m1 = nuisance
+    d = cs.data[cs.treatment].to_numpy(float)
+    y = cs.data[cs.outcome].to_numpy(float)
+    use = ate.tables["weights"]["keep"].to_numpy()
+    scores = np.full(len(y), np.nan)
+    scores[use] = (m1 - m0)[use] + np.where(
+        d[use], (y - m1)[use] / p[use], -(y - m0)[use] / (1 - p[use])
+    )
+    predict = _cate(
+        cs,
+        kind,
+        Ridge() if outcome_model is None else outcome_model,
+        Logit() if propensity is None else propensity,
+        Ridge() if effect_model is None else effect_model,
+        nuisance,
+        scores,
+    )
+    return UpliftModel.from_fit(
+        cs, scores, replace(ate, meta={**ate.meta, "kind": kind}), lookup("uplift.learner"), predict
+    )

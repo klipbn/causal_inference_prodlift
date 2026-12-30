@@ -48,6 +48,7 @@ def _split(
     outcome: Any,
     propensity: Any,
     target: Any,
+    predictions: list[tuple[Vector, Vector, Vector]] | None = None,
 ) -> _Result:
     df = cs.data
     x = df[list(cs.covariates)].to_numpy(float) if cs.covariates else np.ones((len(df), 1))
@@ -73,6 +74,8 @@ def _split(
         base *= w
     m0 = _predict(outcome, x, y, parts, w, d == 0)
     m1 = y if estimand == "ATT" else _predict(outcome, x, y, parts, w, d == 1)
+    if predictions is not None:
+        predictions.append((p, m0, m1))
     if target is not None:
         m1, m0 = target(y, d, m1, m0, h1, h0, base, params["bounds"], estimand == "ATT")
     correction = d * h1 * (y - m1) - (1 - d) * h0 * (y - m0)
@@ -104,6 +107,7 @@ def _estimate(
     level: float,
     target: Any = None,
     bounds: tuple[float, float] | None = None,
+    predictions: list[tuple[Vector, Vector, Vector]] | None = None,
 ) -> Effect:
     if not cs.treatment or set(cs.data[cs.treatment]) != {0, 1}:
         raise invalid_field("treatment")
@@ -149,6 +153,7 @@ def _estimate(
                 Ridge() if outcome_model is None else outcome_model,
                 Logit() if propensity_model is None else propensity_model,
                 target,
+                predictions,
             )
         )
         if parts is None or not isinstance(folds, (int, np.integer)):

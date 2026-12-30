@@ -135,7 +135,7 @@ def _obs_settings(params: dict[str, Any]) -> dict[str, Any]:
     """Keep fitted objects and training data out of the audit log."""
     result = params.copy()
     for key, value in params.items():
-        if key.endswith("_model") and value is not None:
+        if (key.endswith("_model") or key == "propensity") and value is not None:
             result[key] = type(value).__name__
         elif isinstance(value, (np.ndarray, np.generic)):
             result[key] = value.tolist()
@@ -158,7 +158,7 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
                 params.update(value)
             else:
                 params[name] = value
-        if spec.id.startswith(("obs.", "iv.dml_", "iv.shift_share")):
+        if spec.id.startswith(("obs.", "uplift.learner", "iv.dml_", "iv.shift_share")):
             params = _obs_settings(params)
         params = deepcopy(params)
         result = fn(*args, **kwargs)
@@ -176,6 +176,8 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
 
         if isinstance(result, EffectTable) and all(e.method == spec.id for e in result):
             return EffectTable(record(e) for e in result)
+        if spec.id == "uplift.learner":
+            return replace(result, effect=record(result.effect))
         return record(result) if isinstance(result, Effect) else result
 
     return cast(F, call)
@@ -291,6 +293,8 @@ def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
     except TypeError as exc:
         raise DataProblem(error) from exc
     result = fn(data, **options)
+    if spec.id == "uplift.learner":
+        result = result.effect
     if isinstance(result, EffectTable):
         index = effect.meta.get("index")
         if type(index) is int and 0 <= index < len(result) and result[index].method == spec.id:
