@@ -22,7 +22,7 @@ plot = ["matplotlib>=3.8"]
 forest = ["econml>=0.17; python_version < '3.15'"]
 graph = ["dowhy>=0.14; python_version < '3.15'"]
 bayes = ["causalpy>=0.9"]
-mcp = ["mcp>=2"]
+mcp = ["mcp>=2", "pyarrow>=21"]
 all = ["prodlift[ml,plot,forest,graph,mcp]"]
 
 [dependency-groups]

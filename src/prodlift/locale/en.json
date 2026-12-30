@@ -1,4 +1,10 @@
 {
+  "agent.serve": "Serve MCP over stdio using existing data and report directories",
+  "agent.extra": "Install MCP support with pip install 'prodlift[mcp]'",
+  "agent.path": "Use a relative CSV or Parquet input or a new MD or HTML report in an existing directory without symlinks.",
+  "agent.load": "Call load_table first.",
+  "agent.columns": "Specify variant for trial, unit and time for panel, time and start for series.",
+  "agent.declare": "Choose an eligible method from plan. Only a nonnegative integer seed is allowed.",
   "guide.question": "Keep data local. Define population, assignment unit, alternative, metric and horizon.",
   "guide.data": "Count comparable untreated units at each date. Trace shared budget caps across arms. Check selection preceded outcome access and follow-up plus ingestion lag fits before cutoff. If any check fails or lacks evidence, withhold attribution and explain the gap.",
   "guide.plan": "Inspect study.plan() for eligible methods and unmet assumptions.",

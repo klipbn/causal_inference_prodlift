@@ -33,10 +33,25 @@ def _install(target: Path) -> None:
 def main() -> None:
     """Dispatch the local CLI."""
     parser = argparse.ArgumentParser(prog="python -m prodlift.agent")
-    commands = parser.add_subparsers(required=True)
+    commands = parser.add_subparsers(required=True, dest="command")
+    local = commands.add_parser("serve", help=tr("agent.serve"))
+    local.add_argument("--data-dir", type=Path, required=True)
+    local.add_argument("--report-dir", type=Path, required=True)
     install = commands.add_parser("install", help=tr("guide.install"))
     install.add_argument("--target", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "serve":
+        from prodlift.core.errors import DataProblem, MissingExtra
+
+        from .server import serve
+
+        try:
+            serve(args.data_dir, args.report_dir)
+        except (DataProblem, MissingExtra) as error:
+            parser.error(str(error))
+        except OSError:
+            parser.error(tr("agent.path"))
+        return
     try:
         _install(args.target)
     except (OSError, ValueError):
