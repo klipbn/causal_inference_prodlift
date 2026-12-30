@@ -1,7 +1,7 @@
 """Shared inputs and reporting for accounting decompositions."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import import_module
 from typing import Any, ClassVar
 
@@ -28,6 +28,7 @@ class Contributions:
 
     table: pd.DataFrame
     total: float
+    meta: dict[str, str] = field(default_factory=dict)
     claim: ClassVar[str] = "accounting"
 
     def summary(self, lang: str | None = None) -> str:

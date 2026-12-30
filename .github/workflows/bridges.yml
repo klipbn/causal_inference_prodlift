@@ -1,0 +1,74 @@
+name: Bridges
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      latest:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  adapters:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [ml, plot, forest, graph, bayes, mcp, all, causalml, stochtree]
+    env:
+      GROUP: ${{ matrix.group }}
+      LATEST: ${{ inputs.latest }}
+      MPLBACKEND: Agg
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - run: |
+          if [[ "$LATEST" == true ]]; then uv lock --upgrade; fi
+          case "$GROUP" in
+            causalml|stochtree)
+              uv sync --locked --extra ml
+              package=causalml==0.18.0
+              if [[ "$GROUP" == stochtree ]]; then package=stochtree==0.4.5; fi
+              if [[ "$LATEST" == true ]]; then package="$GROUP"; fi
+              uv pip install --python .venv/bin/python "$package" ;;
+            *) uv sync --locked --extra "$GROUP" ;;
+          esac
+          uv pip check --python .venv/bin/python
+      - run: |
+          python=.venv/bin/python
+          case "$GROUP" in
+            ml|plot|mcp|all) "$python" -m pytest -q tests/bridge/groups.py ;;
+          esac
+          case "$GROUP" in
+            forest|all)
+              "$python" -c "import econml.grf"
+              "$python" -m pytest -q tests/bridge/test_econml.py ;;
+          esac
+          case "$GROUP" in
+            graph|all) export PRODLIFT_BRIDGE=dowhy ;;
+            bayes) export PRODLIFT_BRIDGE=causalpy ;;
+            causalml|stochtree) export PRODLIFT_BRIDGE="$GROUP" ;;
+          esac
+          if [[ -n "$PRODLIFT_BRIDGE" ]]; then
+            "$python" -m pytest -q tests/bridge/test_models.py
+          fi
+          export PRODLIFT_RUNS=300
+          if [[ "$LATEST" == true ]]; then export PRODLIFT_RUNS=2000; fi
+          case "$GROUP" in
+            bayes)
+              "$python" -m pytest -qs tests/golden/test_bridge.py tests/properties/test_bridge.py tests/coverage/test_bridge.py ;;
+            causalml|stochtree)
+              model=tree
+              if [[ "$GROUP" == stochtree ]]; then model=bcf; fi
+              "$python" -m pytest -qs tests/golden/test_uplift.py tests/coverage/test_uplift.py::test_interval -k "$model" ;;
+          esac

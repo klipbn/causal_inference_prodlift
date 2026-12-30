@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from prodlift import CrossSection, uplift
+from prodlift.bridge import causalml, stochtree
 from prodlift.bridge.econml import forest
 from prodlift.stats.linear import Ridge
 from prodlift.stats.logit import Logit
@@ -75,7 +76,18 @@ def test_accuracy(fit):
     assert wins >= 95
 
 
-@models
+@pytest.mark.parametrize(
+    "fit",
+    [
+        uplift.learner,
+        *([forest] if find_spec("econml") else []),
+        *[
+            fn
+            for pkg, fn in (("causalml", causalml.tree), ("stochtree", stochtree.bcf))
+            if find_spec(pkg)
+        ],
+    ],
+)
 def test_interval(fit):
     runs = int(os.getenv("PRODLIFT_RUNS", "300"))
     rng = np.random.default_rng(987)

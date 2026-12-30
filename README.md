@@ -43,8 +43,13 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 <!-- methods -->
 | Method | Input | Tier |
 | --- | --- | --- |
+| `bridge.causalml.tree` | CrossSection | validated |
+| `bridge.causalpy.synthetic_control` | Panel | validated |
+| `bridge.dowhy.attribute` | DataFrame | experimental |
+| `bridge.dowhy.refute` | Effect | experimental |
 | `bridge.mmm.lift_tests` | Effect | validated |
 | `bridge.mmm.roi_prior` | Effect | validated |
+| `bridge.stochtree.bcf` | CrossSection | validated |
 | `dag.test` | Graph | validated |
 | `decide.money` | Effect | validated |
 | `decide.verdict` | Effect | validated |

@@ -36,3 +36,8 @@ jobs:
           enable-cache: false
       - run: uv lock --upgrade
       - run: make check golden coverage-quick build
+
+  bridges:
+    uses: ./.github/workflows/bridges.yml
+    with:
+      latest: true

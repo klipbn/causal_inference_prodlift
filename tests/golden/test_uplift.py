@@ -6,6 +6,7 @@ import pytest
 
 import prodlift as lift
 from prodlift import obs, uplift
+from prodlift.bridge import causalml, stochtree
 from prodlift.bridge.econml import forest
 from prodlift.stats import crossfit
 
@@ -15,6 +16,11 @@ from prodlift.stats import crossfit
     "fit",
     [
         uplift.learner,
+        *[
+            fn
+            for pkg, fn in (("causalml", causalml.tree), ("stochtree", stochtree.bcf))
+            if find_spec(pkg)
+        ],
         pytest.param(
             forest,
             marks=pytest.mark.skipif(find_spec("econml") is None, reason="requires forest extra"),

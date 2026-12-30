@@ -1,7 +1,7 @@
 """Negative controls and sensitivity checks for registered estimators."""
 
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
@@ -33,6 +33,7 @@ class RefutationReport:
     """Ordered diagnostics suitable for Effect.with_checks(*report.checks)."""
 
     checks: tuple[Check, ...]
+    meta: dict[str, str] = field(default_factory=dict)
 
 
 class _Skip(Exception):
@@ -294,6 +295,8 @@ def _defaults(e: Effect) -> tuple[str, ...]:
     family = e.method.partition(".")[0]
     if family == "switchback":
         return ("switchback.carryover",)
+    if e.method == "bridge.causalpy.synthetic_control":
+        return _TIME
     if family == "synth":
         return (*_TIME, "leave_one_out", "placebo_units", "placebo_outcome")
     if family == "did":

@@ -1,7 +1,8 @@
 """Shared prediction and evaluation boundary for uplift estimators."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -45,6 +46,11 @@ class UpliftModel:
     covariates: tuple[str, ...]
     _predict: Callable[[Vector], Vector]
     _training: NDArray[np.uint64]
+
+    @property
+    def meta(self) -> Mapping[str, Any]:
+        """Metadata of the marginal estimate and its fitted predictor."""
+        return self.effect.meta
 
     @classmethod
     def from_fit(

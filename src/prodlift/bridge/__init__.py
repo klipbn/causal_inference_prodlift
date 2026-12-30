@@ -1,5 +1,5 @@
 """Adapters for optional estimators."""
 
-from . import econml, mmm
+from . import causalml, causalpy, dowhy, econml, mmm, stochtree
 
-__all__ = ["econml", "mmm"]
+__all__ = ["causalml", "causalpy", "dowhy", "econml", "mmm", "stochtree"]

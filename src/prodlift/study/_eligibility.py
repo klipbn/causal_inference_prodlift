@@ -98,6 +98,8 @@ _PRIORITY = {
 
 
 def _rule(name: str, flags: set[str]) -> tuple[str | None, int]:
+    if name == "bridge.causalpy.synthetic_control":
+        return "bayes", 100
     for flag, pattern, key, exception in _EXCLUDE:
         if flag in flags and fnmatchcase(name, pattern) and not fnmatchcase(name, exception):
             return key, 100
