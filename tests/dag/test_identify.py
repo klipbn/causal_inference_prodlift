@@ -30,3 +30,12 @@ def test_iv() -> None:
 def test_minimal() -> None:
     g = Graph("A->Y; B->A; C->B; C->Y; D->A; D->Y")
     assert g.adjustment_sets("A", "Y") == ({"B", "D"}, {"C", "D"})
+
+
+def test_parallel_colliders() -> None:
+    g = Graph("U->A;U->C;V->C;V->Y;A->Y;U->D;V->D;U->W", latent=["U", "V"])
+    checks = g.check_adjustment("A", "Y", ["D", "W", "C"])
+    assert [c.params["node"] for c in checks] == ["C", "D"]
+    for c in checks:
+        assert c.status == "fail"
+        assert "collider" in c.text("en") and "коллайдер" in c.text("ru")

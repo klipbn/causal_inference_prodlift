@@ -109,9 +109,16 @@ def check(g: Graph, a: str, b: str, z: set[str]) -> tuple[Check, ...]:
         key = "dag.mediator" if x in ancestors else "dag.descendant"
         checks.append(Check(key, "fail", params={"node": x}))
     if path(g._moral(z | {a, b}, [a]), a, b, z):
+        # Keep non-colliders blocked throughout. Vary only which conditioned
+        # nodes activate colliders in the ancestral moral graph.
+        def connected(active: set[str]) -> bool:
+            return bool(path(g._moral(active | {a, b}, [a]), a, b, z))
+
+        baseline = connected(set())
         for x in sorted(z):
-            reduced = z - {x}
-            if not path(g._moral(reduced | {a, b}, [a]), a, b, reduced):
+            # A single activation can suffice on parallel paths, while a
+            # chain of colliders may require several activations together.
+            if (not baseline and connected({x})) or not connected(z - {x}):
                 checks.append(Check("dag.collider", "fail", params={"node": x}))
         if not checks:
             checks.append(Check("dag.open", "fail", params={"a": a, "b": b}))
