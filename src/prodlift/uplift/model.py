@@ -27,12 +27,16 @@ def _rows(cs: CrossSection) -> NDArray[np.uint64]:
 class UpliftModel:
     """CATE predictor with training-order AIPW scores and marginal inference.
 
-    Scores outside propensity support are NaN. Use fresh observations for
-    ranking and policy evaluation. Row hashes detect exact copies even
+    scores decompose the median AIPW estimate for description only.
+    Use oof_scores for training and as evaluation pseudo-outcomes for
+    independently trained policies. They average all splits without
+    outcome-based selection. Trimmed scores are NaN. Evaluate predict
+    on fresh observations. Row hashes detect exact copies even
     after reindexing, but cannot distinguish identical observations.
     """
 
     scores: Vector
+    oof_scores: Vector
     effect: Effect
     spec: MethodSpec
     covariates: tuple[str, ...]
@@ -47,13 +51,21 @@ class UpliftModel:
         effect: Effect,
         spec: MethodSpec,
         predict: Callable[[Vector], Vector],
+        *,
+        oof_scores: Vector,
     ) -> "UpliftModel":
         """Wrap a fitted array predictor, including optional bridge models."""
-        values = np.array(scores, dtype=float, copy=True)
-        if values.shape != (len(cs.data),):
-            raise invalid_field("scores")
-        values.setflags(write=False)
-        return cls(values, effect, spec, cs.covariates, predict, _rows(cs))
+
+        def snapshot(source: Vector) -> Vector:
+            values = np.array(source, dtype=float, copy=True)
+            if values.shape != (len(cs.data),):
+                raise invalid_field("scores")
+            values.setflags(write=False)
+            return values
+
+        return cls(
+            snapshot(scores), snapshot(oof_scores), effect, spec, cs.covariates, predict, _rows(cs)
+        )
 
     def overlaps(self, cs: CrossSection) -> bool:
         """Check for any shared training row, ignoring the frame index."""

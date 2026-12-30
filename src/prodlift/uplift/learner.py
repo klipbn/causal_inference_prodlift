@@ -82,7 +82,9 @@ def _cate(
 
 
 Nuisance = tuple[Vector, Vector, Vector]
-_cache: tuple[ReferenceType[CrossSection], tuple[Any, ...], Effect, Nuisance, Vector] | None = None
+_cache: (
+    tuple[ReferenceType[CrossSection], tuple[Any, ...], Effect, Nuisance, Vector, Vector] | None
+) = None
 
 
 def _clear(owner: ReferenceType[CrossSection]) -> None:
@@ -123,7 +125,7 @@ def _shared(
     trim: float,
     seed: int,
     level: float,
-) -> tuple[Effect, Nuisance, Vector]:
+) -> tuple[Effect, Nuisance, Vector, Vector]:
     """Reuse deterministic nuisance predictions while the same contract lives."""
     global _cache
     # Snapshot mutable inputs, including row order (ignored by contract fingerprints).
@@ -139,7 +141,7 @@ def _shared(
         key = (digest, tuple(cs.data.columns), type(outcome_model), type(propensity), settings)
         entry = _cache
         if entry is not None and entry[0]() is cs and entry[1] == key:
-            return deepcopy(entry[2]), entry[3], entry[4]
+            return deepcopy(entry[2]), entry[3], entry[4], entry[5]
     predictions: list[tuple[Vector, Vector, Vector]] = []
     ate = _estimate(
         cs,
@@ -153,11 +155,14 @@ def _shared(
         level,
         predictions=predictions,
     )
-    nuisance = predictions[ate.meta["diagnostic_split"]]
+    # Split ranks depend on every outcome, including the held-out row.
+    p, m0, m1 = np.mean(predictions, axis=0)
+    nuisance = (p, m0, m1)
+    oof_scores = np.mean([_scores(cs, fit, trim) for fit in predictions], axis=0)
     scores = _median_scores(cs, ate, predictions, trim)
     if settings is not None:
-        _cache = (ref(cs, _clear), key, deepcopy(ate), nuisance, scores)
-    return ate, nuisance, scores
+        _cache = (ref(cs, _clear), key, deepcopy(ate), nuisance, scores, oof_scores)
+    return ate, nuisance, scores, oof_scores
 
 
 @method(
@@ -190,10 +195,13 @@ def learner(
     effects (arXiv:1706.03461). R regresses residual ratios with squared
     treatment residual weights (1712.04912). DR regresses augmented inverse
     probability scores (2004.14497). All return the same AIPW marginal
-    estimate for identical nuisances. Scores use the median split by ATE.
+    estimate for identical nuisances. The descriptive scores use the median split by ATE.
     For even counts, average the two central splits' OOF scores row by row.
-    Rows trimmed in either split receive NaN. Use a fixed partition or
-    repeats=1 to avoid split selection.
+    Rows trimmed in either central split receive NaN. Never use these
+    outcome-selected scores for training, ranking or policy evaluation.
+    R and X use row-wise means of held-out nuisance predictions. DR uses
+    oof_scores, the mean of held-out pseudo-outcomes across all repeats.
+    Trimming in any repeat excludes the row from DR and R.
     Supply copyable estimators, including sample_weight support for R.
     Re-supply custom models when replaying the effect.
 
@@ -211,7 +219,7 @@ def learner(
         raise invalid_field("folds")
     if effect_model is not None and not hasattr(effect_model, "fit"):
         raise invalid_field("effect_model")
-    ate, nuisance, scores = _shared(
+    ate, nuisance, scores, oof_scores = _shared(
         cs, outcome_model, propensity, folds, repeats, trim, seed, level
     )
     predict = _cate(
@@ -221,8 +229,13 @@ def learner(
         Logit() if propensity is None else propensity,
         Ridge() if effect_model is None else effect_model,
         nuisance,
-        scores,
+        oof_scores,
     )
     return UpliftModel.from_fit(
-        cs, scores, replace(ate, meta={**ate.meta, "kind": kind}), lookup("uplift.learner"), predict
+        cs,
+        scores,
+        replace(ate, meta={**ate.meta, "kind": kind}),
+        lookup("uplift.learner"),
+        predict,
+        oof_scores=oof_scores,
     )

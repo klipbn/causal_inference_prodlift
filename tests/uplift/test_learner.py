@@ -95,3 +95,56 @@ def test_reuse_custom_nuisances(fixed):
     third = uplift.learner(cs, **options)
     assert Audit.calls == 18
     assert not np.array_equal(first.scores, third.scores)
+
+
+class Half:
+    def fit(self, X, y):
+        self.n = len(X)
+
+    def predict(self, X):
+        return np.full(len(X), 0.5)
+
+
+@pytest.mark.parametrize("kind", ["r", "x", "dr"])
+def test_repeat_selection_never_enters_training(kind):
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=120)
+    d = rng.integers(2, size=120)
+    y = x + d + rng.normal(size=120)
+    targets = []
+
+    class Capture:
+        def fit(self, X, target, sample_weight=None):
+            targets.extend(target[X[:, 0] == x[0]])
+
+    models = []
+    for delta in (0, 5):
+        frame = pd.DataFrame({"x": x, "d": d, "y": y})
+        frame.loc[0, "y"] += delta
+        cs = lift.CrossSection(frame, "y", "d", ("x",))
+        model = uplift.learner(cs, kind=kind, propensity=Half(), effect_model=Capture(), repeats=5)
+        assert model.scores.mean() == pytest.approx(model.effect.absolute.value, abs=1e-12)
+        models.append(model)
+    assert [m.effect.meta["diagnostic_split"] for m in models] == [3, 2]
+    sign = 2 * d[0] - 1
+    assert targets[1] - targets[0] == pytest.approx(5 * sign * (1 if kind == "x" else 2))
+    before, after = models
+    assert after.oof_scores[0] - before.oof_scores[0] == pytest.approx(10 * sign, abs=1e-12)
+    with pytest.raises(ValueError):
+        before.oof_scores[0] = 0
+
+
+@pytest.mark.parametrize("kind", ["s", "t", "x", "r", "dr"])
+def test_prediction_ignores_evaluation_outcomes(kind):
+    rng = np.random.default_rng(11)
+    x = rng.normal(size=200)
+    d = rng.integers(2, size=len(x))
+    df = pd.DataFrame({"x": x, "d": d, "y": x + d + rng.normal(size=len(x))})
+    train = lift.CrossSection(df.iloc[:160], "y", "d", ("x",))
+    test = lift.CrossSection(df.iloc[160:], "y", "d", ("x",))
+    model = uplift.learner(train, kind=kind)
+    assert not model.overlaps(test)
+    before = test.data.copy()
+    expected = model.predict(test.data)
+    np.testing.assert_array_equal(model.predict(test.data.assign(y=np.nan, d=np.nan)), expected)
+    pd.testing.assert_frame_equal(test.data, before)

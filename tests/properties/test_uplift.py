@@ -44,3 +44,4 @@ def test_even_repeats_average_middle_oof_scores():
     scores.sort(key=np.mean)
     actual = uplift.learner(cs, folds=3, repeats=4, seed=17)
     np.testing.assert_allclose(actual.scores, (scores[1] + scores[2]) / 2, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(actual.oof_scores, np.mean(scores, axis=0), rtol=0, atol=1e-12)
