@@ -7,6 +7,7 @@ from typing import Any
 __version__ = "0.1.0.dev0"
 
 _EXPORTS: dict[str, str] = {
+    "Contributions": "explain",
     "Curve": "uplift",
     "Maturity": "longterm",
     "UpliftModel": "uplift",

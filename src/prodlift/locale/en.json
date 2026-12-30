@@ -554,5 +554,18 @@
   "qte.overlap": "Check overlap and supply at least two units per group.",
   "qte.panel": "Use two complete periods with treatment starting in the second and two or more independent units per group. Remove weights, clusters and denominators.",
   "qte.support": "The baseline quantile is outside control support. Choose an interior quantile.",
-  "qte.bounds": "Ties give bounds [{low}, {high}]. These are not confidence limits."
+  "qte.bounds": "Ties give bounds [{low}, {high}]. These are not confidence limits.",
+  "method.explain.lmdi": "Product decomposition",
+  "method.explain.shapley": "Shapley decomposition",
+  "method.explain.kitagawa": "Rate and mix decomposition",
+  "method.explain.segments": "Segment search",
+  "explain.total": "Observed change {total:+.6g}",
+  "explain.none": "No segments passed the threshold.",
+  "explain.rate": "Rate",
+  "explain.mix": "Mix",
+  "explain.invalid": "Check distinct column names, matching factors and finite numeric values in both periods.",
+  "explain.weight": "Use nonnegative weights with positive totals in both periods.",
+  "explain.negative": "LMDI requires nonnegative factors. Use Shapley (explain.shapley) for negative values.",
+  "explain.unique": "Match rows by position or supply unique group keys in by.",
+  "explain.permutation": "Use positive permutations and alpha between zero and one."
 }

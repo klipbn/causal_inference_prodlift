@@ -79,6 +79,10 @@ study.report("report.html", format="html")
 | `experiment.sequential` | Trial | validated |
 | `experiment.shrinkage` | EffectTable | validated |
 | `experiment.stratified` | Trial | validated |
+| `explain.kitagawa` | DataFrame | certified |
+| `explain.lmdi` | DataFrame | certified |
+| `explain.segments` | DataFrame | validated |
+| `explain.shapley` | dict | certified |
 | `geo.design` | Panel | validated |
 | `geo.lift` | Panel | validated |
 | `geo.tbr` | Panel | validated |
