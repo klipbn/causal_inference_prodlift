@@ -81,7 +81,8 @@ def test_safe_claims() -> None:
     assert decide_claim("experiment.mean", "random", ()) == Claim.CAUSAL
     assert decide_claim("obs.ipw", "self_selected", ()) == Claim.ASSOCIATION
     assert (
-        decide_claim("obs.ipw", "self_selected", (Check("sensitivity", "pass"),)) == Claim.CAUSAL_IF
+        decide_claim("obs.ipw", "self_selected", (Check("sensitivity", "pass"),))
+        == Claim.ASSOCIATION
     )
     assert decide_claim("series.its", "single_event", ()) == Claim.FORECAST
     assert (
@@ -125,7 +126,14 @@ def test_nullable_table_roundtrip() -> None:
 def test_claim_tracks_checks(method: str, key: str) -> None:
     effect = example(method=method, claim=Claim.CAUSAL_IF)
     assert effect.claim == decide_claim(method, "single_event", ())
-    upgraded = effect.with_checks(Check(key, "pass"))
+    check = Check(key, "pass")
+    if method == "obs.ipw":
+        from prodlift.study._observational import _sensitivity
+
+        assert effect.with_checks(check).claim == Claim.ASSOCIATION
+        check = _sensitivity(effect)
+        assert decide_claim(method, "self_selected", (check,)) == Claim.CAUSAL_IF
+    upgraded = effect.with_checks(check)
     assert upgraded.claim == Claim.CAUSAL_IF
     assert upgraded.with_checks(Check("bad", "fail", True)).claim == Claim.ASSOCIATION
 

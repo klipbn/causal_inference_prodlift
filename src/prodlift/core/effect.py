@@ -47,7 +47,26 @@ def _failed(checks: Iterable[Check]) -> bool:
     return any(c.critical and c.status == "fail" for c in checks)
 
 
-def decide_claim(spec: _Spec | str, assignment: str, checks: Sequence[Check]) -> Claim:
+@dataclass(frozen=True, kw_only=True)
+class _TippingCheck(Check):
+    """A computed zero-crossing threshold bound to the signed contrast."""
+
+    estimate: float
+
+    def supports(self, value: float | None) -> bool:
+        return (
+            self.id == "sensitivity"
+            and self.status == "pass"
+            and self.params.get("method") == "sens.tipping_point"
+            and math.isfinite(self.estimate)
+            and self.statistic == abs(self.estimate)
+            and (value is None or self.estimate == value)
+        )
+
+
+def decide_claim(
+    spec: _Spec | str, assignment: str, checks: Sequence[Check], *, estimate: float | None = None
+) -> Claim:
     """Return the strongest claim allowed by the design and diagnostics.
 
     Examples
@@ -60,9 +79,10 @@ def decide_claim(spec: _Spec | str, assignment: str, checks: Sequence[Check]) ->
         return Claim.ASSOCIATION
     if family == "explain":
         return Claim.ACCOUNTING
-    passed = {c.id for c in checks if c.status == "pass"}
     if family == "obs":
-        return Claim.CAUSAL_IF if "sensitivity" in passed else Claim.ASSOCIATION
+        supported = any(isinstance(c, _TippingCheck) and c.supports(estimate) for c in checks)
+        return Claim.CAUSAL_IF if supported else Claim.ASSOCIATION
+    passed = {c.id for c in checks if c.status == "pass"}
     if family == "series" and "untreated_controls" not in passed:
         return Claim.FORECAST
     return Claim.CAUSAL if assignment == "random" else Claim.CAUSAL_IF
@@ -110,7 +130,7 @@ class Effect:
         claim = Claim(self.claim)
         if self.method.startswith(("obs.", "series.", "explain.")):
             assignment = self.meta.get("assignment", "random" if claim == Claim.CAUSAL else "")
-            claim = decide_claim(self.method, assignment, self.checks)
+            claim = decide_claim(self.method, assignment, self.checks, estimate=self.absolute.value)
         elif _failed(self.checks):
             claim = Claim.ASSOCIATION
         object.__setattr__(self, "claim", claim)
@@ -190,7 +210,9 @@ class Effect:
         for name in ("absolute", "relative", "total"):
             if result.get(name) is not None:
                 result[name] = Interval(**result[name])
-        result["checks"] = tuple(Check(**c) for c in result.get("checks", ()))
+        result["checks"] = tuple(
+            _TippingCheck(**c) if "estimate" in c else Check(**c) for c in result.get("checks", ())
+        )
         result["assumptions"] = tuple(result.get("assumptions", ()))
         return cls(**result)
 

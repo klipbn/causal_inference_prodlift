@@ -67,3 +67,19 @@ def test_catalog():
         for filename in ("README.md", "README.ru.md"):
             rows = (Path(__file__).parents[2] / filename).read_text(encoding="utf-8")
             assert rows.count(f"| `{name}` |") == 1
+
+
+def test_sensitivity_requires_result_for_current_estimate():
+    from prodlift.core.checks import Check
+
+    cs = sample()
+    direct = lift.obs.aipw(cs)
+    assert direct.with_checks(Check("sensitivity", "pass")).claim == "association"
+    study = lift.Study(cs, question="Impact?", assignment="self_selected")
+    e = study.run().effect
+    result = next(c for c in e.checks if c.id == "sensitivity")
+    imitation = Check("sensitivity", "pass", statistic=result.statistic, params=result.params)
+    assert e.with_checks(imitation).claim == "causal_if"
+    assert direct.with_checks(imitation).claim == "association"
+    assert lift.Effect.from_json(e.to_json()).claim == "causal_if"
+    assert replace(e, absolute=e.absolute._replace(value=-e.absolute.value)).claim == "association"
