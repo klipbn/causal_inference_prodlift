@@ -64,6 +64,17 @@ class Study:
 
     verify = staticmethod(verify)
 
+    @property
+    def graph(self) -> Any:
+        """Return the reviewed graph, if supplied."""
+        return self._graph
+
+    @graph.setter
+    def graph(self, value: Any) -> None:
+        if getattr(value, "hypothesis", False):
+            raise DataProblem(tr("other.review", getattr(self, "lang", None)))
+        self._graph = value
+
     def __init__(
         self,
         data: Table,
@@ -83,8 +94,8 @@ class Study:
         self.primary = primary
         self.decision = decision
         self.shared_budget = shared_budget
-        self.graph = graph
         self.lang = language(lang)
+        self.graph = graph
         self.journal = journal if isinstance(journal, Journal) else Journal(journal)
         self.journal.append(
             "create", data, params={"assignment": assignment, "shared_budget": shared_budget}

@@ -614,5 +614,12 @@
   "mmm.input": "Supply one channel and finite values per experiment. Use nonnegative baseline spend, positive spend change and positive SE.",
   "mmm.positive": "A lognormal ROI or positive lift cannot represent zero or negative effects. Keep the sign and fit a signed likelihood such as Normal directly.",
   "mmm.period": "Row {row} has period {actual}. Check alignment with MMM period {target}.",
-  "mmm.geo": "Row {row} has geography {actual}. Check alignment with MMM geography {target}."
+  "mmm.geo": "Row {row} has geography {actual}. Check alignment with MMM geography {target}.",
+  "method.bridge.pyfixest.feols": "OLS coefficient with optional fixed effects",
+  "method.bridge.causal_learn.pc": "PC graph hypothesis with bootstrap stability",
+  "other.missing": "Install the missing package with pip install {package}.",
+  "other.term": "Fit a single model and select an estimable coefficient with term=.",
+  "other.review": "Review the graph hypothesis and call graph.confirm() before using Study.",
+  "other.conflict": "PC directions conflict. Review the assumptions and supply a DAG manually.",
+  "other.warning": "Graph hypothesis. Discovery can be sensitive to feature scale (arXiv:2102.13647). Edges {edges}. Review arbitrary directions {ambiguous} before confirm(). Bootstrap adjacency frequencies {stability}."
 }

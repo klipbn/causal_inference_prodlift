@@ -144,7 +144,7 @@ def _obs_settings(params: dict[str, Any]) -> dict[str, Any]:
 
 def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
     sig = signature(fn)
-    first = next(iter(sig.parameters), None)
+    first = "data" if spec.id == "bridge.pyfixest.feols" else next(iter(sig.parameters), None)
 
     @wraps(fn)
     def call(*args: Any, **kwargs: Any) -> Any:
@@ -288,7 +288,7 @@ def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
     fn = _functions[spec.id]
     params = effect.meta.get("params", {})
     sig = signature(fn)
-    first = next(iter(sig.parameters), None)
+    first = "data" if spec.id == "bridge.pyfixest.feols" else next(iter(sig.parameters), None)
     error = tr("registry.replay", id=spec.id)
     if spec.kind != "estimator" or not isinstance(params, Mapping) or first is None:
         raise DataProblem(error)
@@ -301,11 +301,14 @@ def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
     options.update(overrides)
     if first in options:
         raise DataProblem(error)
+    args = () if spec.id == "bridge.pyfixest.feols" else (data,)
+    if not args:
+        options[first] = data
     try:
-        sig.bind(data, **options)
+        sig.bind(*args, **options)
     except TypeError as exc:
         raise DataProblem(error) from exc
-    result = fn(data, **options)
+    result = fn(*args, **options)
     if spec.id == "uplift.learner":
         result = result.effect
     if isinstance(result, EffectTable):
