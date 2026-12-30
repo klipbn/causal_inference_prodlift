@@ -170,3 +170,22 @@ def test_impossible_joint_variance(scale: float) -> None:
     table = pd.DataFrame({"c": 0, "k": [0, 1], "n": 2, "v": -2 * scale, "sum_sq": 2 * scale**2})
     with pytest.raises(lift.DataProblem):
         maturity_from_table(table, cohort="c", lag="k", exposed="n", value="v", horizon=2)
+
+
+@pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+@pytest.mark.parametrize("delta", [0.0, 0.000001])
+def test_many_refund_cohorts(scale: float, delta: float) -> None:
+    cohorts = pd.Series(range(118)).repeat(3).reset_index(drop=True)
+    values = (-5000.02 + delta * (cohorts % 2)) * scale
+    data = pd.DataFrame({"c": cohorts, "t": cohorts, "v": values})
+    rows = maturity(data, exposed_at="c", converted_at="t", value="v", as_of=118, horizon=1)
+    table = (
+        data.assign(square=data.v**2, k=0)
+        .groupby(["c", "k"], as_index=False)
+        .agg(n=("v", "size"), v=("v", "sum"), sum_sq=("square", "sum"))
+    )
+    grouped = maturity_from_table(table, cohort="c", lag="k", exposed="n", value="v", horizon=1)
+    assert grouped.at_risk.tolist() == rows.at_risk.tolist() == [354]
+    assert grouped.matured.value == pytest.approx(rows.matured.value, rel=1e-15, abs=0)
+    assert rows.se == pytest.approx(delta * scale / (2 * 354**0.5), rel=1e-5, abs=0)
+    assert grouped.se == pytest.approx(rows.se, rel=1e-5, abs=0)

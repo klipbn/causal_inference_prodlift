@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 from itertools import accumulate
+from math import fsum
 from typing import Any
 
 import numpy as np
@@ -13,7 +14,7 @@ def _curve(
     y: _Array, risk: _Array, n: _Array, sq: _Array | None, events: tuple[_Array, _Array] | None
 ) -> tuple[_Array, float, _Array, int | None, _Array]:
     pos, values = events if events is not None else (np.flatnonzero(y), y[y != 0])
-    sums = y.sum(axis=0)
+    sums = np.asarray([fsum(column) for column in y.T])
     rate = sums / risk
     cumulative = np.cumsum(rate)
     total = float(cumulative[-1])
@@ -104,12 +105,27 @@ def _variance(
         return float(np.sum(residual**2) + missing @ (center**2))
 
     assert sq is not None
-    second = sq.sum(axis=0) @ (1 / risk**2)
-    cross = 2 * (y @ (1 / risk)) @ center
-    offset = n @ (center**2)
-    var = float(second - cross + offset)
-    # Propagate rounded cell sums through the cross term. At zero variance
-    # the first-order change from moving the fitted center cancels.
-    mass = np.sqrt(n[:, None] * sq) @ (1 / risk)
-    error = np.finfo(float).eps * (second + 2 * mass @ np.abs(center) + offset)
-    return 0.0 if abs(var) <= error else var
+    # One event per exposure makes the weighted second moments additive.
+    # Center within each cohort before combining nonnegative contributions.
+    eps = np.finfo(float).eps
+    contributions = []
+    for amounts, squares, size, fitted in zip(y, sq, n, center, strict=True):
+        weighted = fsum(amounts / risk)
+        second = fsum(squares / risk**2)
+        offset = weighted**2 / size
+        within = second - offset
+        # Rounded cell totals can hide cancellation. Bound their absolute
+        # mass by Cauchy-Schwarz before propagating error through W²/n.
+        mass = fsum(np.sqrt(size * squares) / risk)
+        mean = weighted / size
+        error = eps * (second + 2 * mass * abs(mean) + offset)
+        if within < -error:
+            return float(within)
+        if within > error:
+            contributions.append(within)
+        # Compare means in first-moment units so a small real difference
+        # survives even when its square is below the second-moment error.
+        gap = mean - fitted
+        if abs(gap) > eps * (mass / size + abs(mean) + 2 * abs(fitted)):
+            contributions.append(size * gap**2)
+    return fsum(contributions)
