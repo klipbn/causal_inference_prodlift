@@ -176,4 +176,4 @@
 ✅ T9.2 — Выбор полосы. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_rdd.py tests/golden/test_bandwidth.py tests/properties/test_bandwidth.py — 10 passed, make check.
 ✅ T9.6 — Инструменты с признаками. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_iv_dml.py tests/golden/test_iv_dml.py tests/properties/test_iv_dml.py — 9 passed, make check.
 ✅ T9.3 — Проверки порога. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_density.py tests/golden/test_density.py tests/properties/test_density.py — 5 passed, make check.
-▶ T9.4 — Нечёткий порог, излом, случайное окно. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T9.4 — Нечёткий порог, излом, случайное окно. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_rdd_extensions.py tests/golden/test_fuzzy.py tests/properties/test_rdd.py — 11 passed, make check.
