@@ -43,6 +43,8 @@ study.report("report.html", format="html")
 <!-- methods -->
 | Метод | Вход | Уровень |
 | --- | --- | --- |
+| `bridge.mmm.lift_tests` | Effect | validated |
+| `bridge.mmm.roi_prior` | Effect | validated |
 | `dag.test` | Graph | validated |
 | `decide.money` | Effect | validated |
 | `decide.verdict` | Effect | validated |

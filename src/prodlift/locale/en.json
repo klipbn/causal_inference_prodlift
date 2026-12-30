@@ -591,5 +591,11 @@
   "longterm.representative": "Mature outcomes represent each randomized arm.",
   "longterm.surrogacy": "All effects pass through the surrogates and the historical linear relationship transports to the trial.",
   "longterm.sensitivity": "Residual dependence scenarios range from {low:.4g} to {high:.4g}. Inspect the sensitivity table before interpreting the index.",
-  "longterm.rare": "An arm has fewer than 100 observed or predicted events. Coverage may be poor. Collect more outcomes."
+  "longterm.rare": "An arm has fewer than 100 observed or predicted events. Coverage may be poor. Collect more outcomes.",
+  "method.bridge.mmm.roi_prior": "Meridian ROI prior",
+  "method.bridge.mmm.lift_tests": "PyMC-Marketing lift measurements",
+  "mmm.input": "Supply one channel and finite values per experiment. Use nonnegative baseline spend, positive spend change and positive SE.",
+  "mmm.positive": "A lognormal ROI or positive lift cannot represent zero or negative effects. Keep the sign and fit a signed likelihood such as Normal directly.",
+  "mmm.period": "Row {row} has period {actual}. Check alignment with MMM period {target}.",
+  "mmm.geo": "Row {row} has geography {actual}. Check alignment with MMM geography {target}."
 }

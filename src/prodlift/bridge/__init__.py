@@ -1,5 +1,5 @@
 """Adapters for optional estimators."""
 
-from . import econml
+from . import econml, mmm
 
-__all__ = ["econml"]
+__all__ = ["econml", "mmm"]

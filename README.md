@@ -43,6 +43,8 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 <!-- methods -->
 | Method | Input | Tier |
 | --- | --- | --- |
+| `bridge.mmm.lift_tests` | Effect | validated |
+| `bridge.mmm.roi_prior` | Effect | validated |
 | `dag.test` | Graph | validated |
 | `decide.money` | Effect | validated |
 | `decide.verdict` | Effect | validated |
