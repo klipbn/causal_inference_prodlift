@@ -113,7 +113,11 @@ class Graph:
         return not identify.path(self._moral(z | {a, b}), a, b, z)
 
     def adjustment_sets(self, treatment: str, outcome: str) -> Sets:
-        """Enumerate minimal observed back-door sets for the total effect."""
+        """Enumerate minimal observed back-door sets for the total effect.
+
+        The complete result can contain exponentially many sets, requiring
+        exponential time and memory even for independent paths.
+        """
         self._validate(treatment, outcome)
         return identify.adjustment(self, treatment, outcome)
 
