@@ -192,5 +192,5 @@
 ✅ T10.1 — Модели эффекта. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_uplift.py tests/golden/test_uplift.py tests/properties/test_uplift.py — 34 passed, make check.
 ✅ T10.2 — Качество ранжирования. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_rate.py tests/golden/test_qini.py tests/properties/test_ranking.py — 4 passed, make check.
 ✅ T10.3 — Группы и сегменты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_segments.py tests/golden/test_segments.py tests/properties/test_segments.py — 11 passed, make check.
-▶ T10.4 — Кому показывать. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T10.4 — Кому показывать. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_policy.py tests/golden/test_policy.py tests/properties/test_policy.py — 22 passed, make check.
 ▶ T10.5 — Выбор модели. Тесты приёмки → реализация → независимая проверка → make check после rebase.
