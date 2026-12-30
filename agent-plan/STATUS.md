@@ -242,5 +242,5 @@
 
 ## Фаза 13. Документация и агенты
 
-▶ T13.1 — Сайт. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T13.1 — Сайт. uv run --locked --group reference pytest --import-mode=importlib -q tests/test_docs_site.py — 2 passed, make check.
 ▶ T13.5 — Навык и руководство для агента. Тесты приёмки → реализация → независимая проверка → make check после rebase.
