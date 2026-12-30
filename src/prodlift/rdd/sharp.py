@@ -12,14 +12,13 @@ from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
 from ._local import Array, kernel_weights, side
+from .bandwidth import ratio, select
 
 _ASSUMPTIONS = ("rdd.continuity",)
 Bandwidth = float | Literal["auto"]
 
 
 def _bandwidth(value: Bandwidth) -> float:
-    if value == "auto":
-        raise DataProblem(tr("rdd.fixed"))
     if (
         not isinstance(value, (float, int))
         or isinstance(value, bool)
@@ -124,22 +123,37 @@ def _intervals(
     return coef - width, coef + width, prob_normal, inference
 
 
+def _sensitivity(
+    cs: CrossSection, h: float, b: float, p: int, kernel: str, inference: str, values: Array
+) -> pd.DataFrame:
+    """Keep the bias correction ratio fixed across the grid."""
+    sensitivity = []
+    for scale in (0.5, 1.0, 2.0):
+        try:
+            fit = values if scale == 1 else _fit(cs, h * scale, b * scale, p, kernel, inference)[0]
+            estimate = fit[1]
+        except NotIdentified:
+            estimate = np.nan
+        sensitivity.append((scale, h * scale, b * scale, estimate))
+    return pd.DataFrame(sensitivity, columns=["scale", "h", "b", "coef"]).set_index("scale")
+
+
 @method(
     id="rdd.sharp",
     needs=CrossSection,
     estimands=("RD",),
     designs=("threshold",),
     assumptions=_ASSUMPTIONS,
-    references=("doi:10.3982/ECTA11757",),
+    references=("doi:10.3982/ECTA11757", "arXiv:1809.00236"),
     tier="certified",
     golden=("rd_iv.rd_senate",),
-    coverage=("test_sharp.py::test_sharp_null",),
+    coverage=("test_sharp.py::test_sharp_null", "test_rdd.py::test_bandwidth_coverage"),
     inference="nn",
 )
 def sharp(
     cs: CrossSection,
     *,
-    h: Bandwidth = "auto",
+    h: Bandwidth | Literal["cer"] = "auto",
     b: Bandwidth = "auto",
     kernel: str = "triangular",
     p: int = 1,
@@ -153,7 +167,13 @@ def sharp(
     -----
     Requires smooth potential means and no sorting at the threshold.
     Calonico, Cattaneo and Titiunik (2014), doi:10.3982/ECTA11757.
-    Supply positive bandwidths h and b for degree p and p+1 fits.
+    By default select h and pilot_b by regularized plug-in MSE for the jump
+    and its leading bias derivative. Set h="cer" for the coverage-error
+    rule of thumb in arXiv:1809.00236, scaling h by n^(-p/((2p+3)(p+3))).
+    For inference use b=h/rho with Table 1 ratios (equal widths for p>4).
+    Numeric h or b overrides the corresponding automatic choice.
+    The bandwidth table scales both widths together and reports corrected
+    jumps. Missing estimates indicate insufficient local support.
     Subtract the fitted leading bias before computing sandwich scores.
     Influence columns are conventional and corrected, by row for nn or
     hc0 and by group for cluster (default when cs.cluster is present).
@@ -179,7 +199,19 @@ def sharp(
         or not 0 < level < 1
     ):
         raise DataProblem(tr("rdd.options"))
-    values, scores, n = _fit(cs, _bandwidth(h), _bandwidth(b), p, kernel, inference)
+    if not cs.running or not np.isfinite(cs.cutoff):
+        raise DataProblem(tr("rdd.running"))
+    pilot = None
+    if h in ("auto", "cer"):
+        main, pilot = select(cs, p, kernel, inference, h == "cer")
+        h = main
+    if b == "auto":
+        b = _bandwidth(h) / ratio(p, kernel)
+    h, b = _bandwidth(h), _bandwidth(b)
+    values, scores, n = _fit(cs, h, b, p, kernel, inference)
+    widths = _sensitivity(cs, h, b, p, kernel, inference, values)
+    if pilot is not None:
+        widths["pilot_b"] = pilot
     coef = values[[0, 1, 1]]
     se = np.linalg.norm(scores, axis=0)[[0, 0, 1]]
     low, high, probability, inference = _intervals(coef, se, scores, level, seed, inference)
@@ -203,6 +235,6 @@ def sharp(
         claim=decide_claim("rdd.sharp", "threshold", checks),
         checks=checks,
         assumptions=_ASSUMPTIONS + (("rdd.symmetry",) if inference == "permutation" else ()),
-        tables={"estimates": table},
+        tables={"estimates": table, "bandwidth": widths},
         influence=scores,
     )
