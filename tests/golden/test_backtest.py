@@ -16,7 +16,9 @@ def test_exact_ranks():
         effects=(0,),
         params={"time_weights": False, "unit_weights": False},
     )
-    assert sorted(b.runs.estimate) == [-1, -1, 2]
+    expected = [-1, -1, 2]
+    print(sorted(b.runs.estimate), expected)
+    assert sorted(b.runs.estimate) == expected
     assert b.p_value(-2) == 0.5
     assert b.p_value(1) == 1
     assert b.p_value(3) == 0.25
@@ -35,5 +37,7 @@ def test_pair_placebos():
         columns=["i", "t", "y", "g"],
     )
     e = sdid(Panel(df, "i", "t", "y", cohort="g"), unit_weights=False, time_weights=False)
-    assert sorted(e.tables["placebo"].att) == [-5, -3, -2, 2, 3, 5]
+    expected = [-5, -3, -2, 2, 3, 5]
+    print(sorted(e.tables["placebo"].att), expected)
+    assert sorted(e.tables["placebo"].att) == expected
     assert e.p_value == 1 / 7

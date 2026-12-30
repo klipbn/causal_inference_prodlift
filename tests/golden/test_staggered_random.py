@@ -22,5 +22,7 @@ def test_two_waves() -> None:
     )
     panel = lift.Panel(df, "i", "t", "y", treated="d")
     result = lift.did.staggered_random(panel)
-    assert result.absolute.value == pytest.approx(3)
+    expected = 3
+    print(result.absolute.value, expected)
+    assert result.absolute.value == pytest.approx(expected)
     assert result.se == pytest.approx(np.sqrt(8 / 3))

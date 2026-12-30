@@ -12,7 +12,10 @@ def test_six_units():
         return sum(pair) / 2 - (15 - sum(pair)) / 4
 
     # Only {0,1} and {4,5} attain the extreme absolute difference.
-    assert permutation(diff, itertools.combinations(range(6), 2), diff((0, 1))) == 2 / 15
+    observed = permutation(diff, itertools.combinations(range(6), 2), diff((0, 1)))
+    expected = 2 / 15
+    print(observed, expected)
+    assert observed == expected
 
 
 @pytest.mark.parametrize("dist", ["webb", "rademacher"])
@@ -36,5 +39,6 @@ def test_direct_refits(dist):
         ts.append(abs((b.coef[1] - null) / b.se[1]))
     result = wild_cluster(fit, 1, null=null, draws=199, dist=dist, rng=np.random.default_rng(0))
     t = (fit.coef[1] - null) / fit.se[1]
+    print(result.statistic, t)
     assert result.statistic == pytest.approx(t)
     assert result.pvalue == np.mean(np.array(ts) >= abs(t) - 1e-12)

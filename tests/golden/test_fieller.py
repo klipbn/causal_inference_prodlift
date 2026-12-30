@@ -21,6 +21,7 @@ def test_fieller_welch(
     cov = np.array([[va + vb, -vb], [-vb, vb]])
     result = relative(a.mean() - b.mean(), b.mean(), cov, level=0.95, df=df)
     assert result is not None
+    print(result[1:])
     assert result[1:] == pytest.approx(
         golden("experiments.mean_rel_fieller_welch"), rel=1e-6, abs=0
     )
@@ -42,6 +43,7 @@ def test_fieller_welch_float64(dataset: Callable[[str], pd.DataFrame]) -> None:
     expected = (brentq(gap, 0, mid) - 1, brentq(gap, mid, 5 * mid) - 1)
     result = relative(treated - control, control, [[va + vb, -vb], [-vb, vb]], level=0.95, df=df)
     assert result is not None
+    print(result[1:], expected)
     assert result[1:] == pytest.approx(expected, rel=1e-12, abs=0)
     from prodlift import Mean, Trial, experiment
 

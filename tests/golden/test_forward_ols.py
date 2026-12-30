@@ -16,6 +16,8 @@ def test_forward_orthogonal() -> None:
     result = lift.synth.forward(lift.Panel(df, "i", "t", "y", cohort="g"))
     steps = result.tables["selection"]
     assert steps.unit.tolist() == [1, 2]
-    np.testing.assert_allclose(steps.r2, [0.8, 1], atol=1e-12, rtol=0)
+    expected = [0.8, 1]
+    print(steps.r2, expected)
+    np.testing.assert_allclose(steps.r2, expected, atol=1e-12, rtol=0)
     np.testing.assert_allclose(result.absolute.value, 3, atol=1e-12, rtol=0)
     np.testing.assert_allclose(result.tables["path"].gap, [0, 0, 0, 0, 3, 3], atol=1e-12, rtol=0)

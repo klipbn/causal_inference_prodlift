@@ -11,7 +11,9 @@ def test_roi_moments() -> None:
     effect = Effect("experiment.mean", "sales", "total", Interval(120, 60, 180), se=30)
     mu, sigma = bridge.mmm.roi_prior(effect, 40)
     prior = lognorm(sigma, scale=math.exp(mu))
-    assert prior.mean() * 40 == pytest.approx(120, abs=1e-9)
+    expected = 120
+    print(prior.mean() * 40, expected)
+    assert prior.mean() * 40 == pytest.approx(expected, abs=1e-9)
     assert prior.std() * 40 == pytest.approx(30, abs=1e-9)
 
 
@@ -21,7 +23,9 @@ def test_roi_small_relative_error() -> None:
     # Subtracting one from exp(sigma**2) loses precision for narrow priors.
     mean = 40 * math.exp(mu + sigma**2 / 2)
     sd = mean * math.sqrt(math.expm1(sigma**2))
-    assert mean == pytest.approx(5000, abs=1e-9)
+    expected = 5000
+    print(mean, expected)
+    assert mean == pytest.approx(expected, abs=1e-9)
     assert sd == pytest.approx(0.01, abs=1e-9)
 
 
@@ -31,7 +35,9 @@ def test_roi_large_budget() -> None:
     )
     mu, sigma = bridge.mmm.roi_prior(effect, 500_000)
     prior = lognorm(sigma, scale=math.exp(mu))
-    assert prior.mean() * 500_000 == pytest.approx(1_500_000, abs=1e-9)
+    expected = 1500000
+    print(prior.mean() * 500000, expected)
+    assert prior.mean() * 500_000 == pytest.approx(expected, abs=1e-9)
     assert prior.std() * 500_000 == pytest.approx(150_000, abs=1e-9)
 
 
@@ -41,7 +47,9 @@ def test_roi_high_revenue() -> None:
     )
     mu, sigma = bridge.mmm.roi_prior(effect, 100_000)
     prior = lognorm(sigma, scale=math.exp(mu))
-    assert prior.mean() == pytest.approx(48, abs=1e-9)
+    expected = 48
+    print(prior.mean(), expected)
+    assert prior.mean() == pytest.approx(expected, abs=1e-9)
     assert prior.std() == pytest.approx(4.8, abs=1e-9)
     assert prior.mean() * 100_000 == pytest.approx(4_800_000, abs=1e-9)
     assert prior.std() * 100_000 == pytest.approx(480_000, abs=1e-9)

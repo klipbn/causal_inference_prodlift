@@ -58,4 +58,5 @@ def test_segmented(dataset: Data, golden: Ref) -> None:
         vcov="HAC:2",
     )
     ref = golden("timeseries.segmented_ols_hac2")
+    print(fit.coef, fit.se)
     np.testing.assert_allclose([fit.coef, fit.se], [ref["coef"], ref["se"]], rtol=1e-6, atol=0)

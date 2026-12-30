@@ -32,6 +32,7 @@ def test_r_aggregates(golden: Callable[[str], Any]) -> None:
                 if r["scenario"] == "mpdta_" + scenario
                 and r["type"] == ("dynamic" if kind == "event" else kind)
             ]
+            print(scenario, kind, result.absolute.value, result.se)
             assert len(expected) == (1 if kind == "simple" else len(result.tables[kind]))
             for r in expected:
                 np.testing.assert_allclose(

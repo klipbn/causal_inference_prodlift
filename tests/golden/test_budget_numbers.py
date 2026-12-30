@@ -23,5 +23,7 @@ def test_period_and_total():
     t = lift.Trial(rows, "d", 0, (lift.Mean("a", "a"), lift.Mean("b", "b")), unit="u")
     assert ex.holdout(t, metric="a").absolute.value == 5
     table = ex.cannibalization(t, own="a", siblings=["b"])
-    assert [e.absolute.value for e in table] == [5, -4, 1]
+    expected = [5, -4, 1]
+    print([e.absolute.value for e in table], expected)
+    assert [e.absolute.value for e in table] == expected
     assert table[-1].se == pytest.approx(0)

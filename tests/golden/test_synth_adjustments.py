@@ -16,7 +16,10 @@ def test_two_donors() -> None:
     )
     p = lift.Panel(df, "i", "t", "y", cohort="g")
     # Centered donor variance sum is two. Ridge two halves the extrapolation.
-    assert synth.augmented(p, ridge=2).absolute.value == pytest.approx(1)
+    observed = synth.augmented(p, ridge=2).absolute.value
+    expected = 1
+    print(observed, expected)
+    assert observed == pytest.approx(expected)
     assert synth.multi_outcome([p, p])[0].absolute.value == pytest.approx(2)
     df.loc[0, "y"] = 0.5
     q = lift.Panel(df, "i", "t", "y", cohort="g")
@@ -32,7 +35,9 @@ def test_prop99_cv() -> None:
     df["g"] = 1989 * (df.State == "California")
     panel = lift.Panel(df, "State", "Year", "PacksPerCapita", cohort="g")
     result = synth.penalized(panel)
-    assert result.tables["weights"].weight.sum() == pytest.approx(1)
+    expected = 1
+    print(result.tables["weights"].weight.sum(), expected)
+    assert result.tables["weights"].weight.sum() == pytest.approx(expected)
     assert (
         result.absolute.value
         == synth.penalized(panel, penalty=result.meta["penalty"]).absolute.value
@@ -52,7 +57,9 @@ def test_refit_rank() -> None:
     )
     p = lift.Panel(df, "i", "t", "y", cohort="g")
     e = synth.augmented(p, ridge=1, level=0.6)
-    assert e.absolute.value == pytest.approx(5)
+    expected = 5
+    print(e.absolute.value, expected)
+    assert e.absolute.value == pytest.approx(expected)
     assert e.tables["placebos"].att.tolist() == pytest.approx([-4, -8 / 3, 0, 20 / 3])
     assert e.p_value == 2 / 5 and e.meta["min_p_value"] == 1 / 5
     assert e.absolute.low == pytest.approx(5 - 20 / 3)

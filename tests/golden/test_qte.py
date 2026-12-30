@@ -11,7 +11,9 @@ def test_firpo():
     )
     cs = lift.CrossSection(data, "y", "d", ("x",))
     result = lift.qte.effect(cs, q=0.4)
-    assert result.absolute.value == 4 - 3
+    expected = 4 - 3
+    print(result.absolute.value, expected)
+    assert result.absolute.value == expected
     assert lift.qte.effect(lift.CrossSection(data, "y", "d"), q=0.4).absolute.value == 10 - 2
 
 
@@ -26,7 +28,10 @@ def test_transport():
         }
     )
     p = lift.Panel(df, "i", "t", "y", treated="d")
-    assert lift.qte.changes_in_changes(p, q=0.5).absolute.value == 11
+    observed = lift.qte.changes_in_changes(p, q=0.5).absolute.value
+    expected = 11
+    print(observed, expected)
+    assert observed == expected
 
 
 def test_weighted_median_bounds():
@@ -35,4 +40,6 @@ def test_weighted_median_bounds():
     cs = lift.CrossSection(pd.DataFrame({"x": x, "d": d, "y": x + d}), "y", "d", ("x",))
     # The propensity is 1/4 or 3/4, so both strata have equal IPW mass.
     rows = lift.qte.effect(cs, q=[0.5 - 1e-12, 0.5, 0.5 + 1e-12])
-    assert [row.absolute[1:] for row in rows] == [(1, 1), (0, 2), (1, 1)]
+    expected = [(1, 1), (0, 2), (1, 1)]
+    print([row.absolute[1:] for row in rows], expected)
+    assert [row.absolute[1:] for row in rows] == expected

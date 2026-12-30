@@ -33,5 +33,7 @@ def test_prop99(golden: Callable[[str], Any]) -> None:
 def test_all_231_pairs() -> None:
     p = lift.sim.panel(n=24, periods=60, start=50, treated=2, staggered=False).data
     effect = lift.synth.sdid(p, draws=200)
-    assert len(effect.tables["placebo"]) == 231
+    expected = 231
+    print(len(effect.tables["placebo"]), expected)
+    assert len(effect.tables["placebo"]) == expected
     assert effect.meta["min_p_value"] == 1 / 232

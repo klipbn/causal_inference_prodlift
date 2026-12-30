@@ -21,6 +21,7 @@ def test_mpdta_pair(golden: Callable[[str], Any]) -> None:
             .loc[(2006, 2006)]
         )
         e = lift.did.two_by_two(small, method=method)
+        print(method, cov, e.absolute.value, e.se)
         np.testing.assert_allclose([e.absolute.value, e.se], [cell.att, cell.se], rtol=1e-6, atol=0)
         if method == "reg" or not cov:
             scenario = "mpdta_nev_reg_cov" if cov else "mpdta_nev_dr"

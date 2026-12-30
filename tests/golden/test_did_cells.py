@@ -34,6 +34,7 @@ def test_r_cells(golden: Reference) -> None:
             for r in rows
             if r["scenario"] == "mpdta_" + scenario
         }
+        print(scenario, cells[["att", "se"]].to_dict("index"))
         assert len(cells) == len(expected) == 12
         for key, pair in expected.items():
             np.testing.assert_allclose(
@@ -44,6 +45,7 @@ def test_r_cells(golden: Reference) -> None:
 @pytest.mark.parametrize("method", ["dr", "ipw"])
 def test_lpop(method: str, golden: Reference) -> None:
     e = lift.did.att_gt(mpdta(True), control="never", method=method)
+    print(e.absolute.value, e.se)
     np.testing.assert_allclose(
         [e.absolute.value, e.se], golden(f"did_mpdta.cs_never_{method}_lpop"), rtol=1e-6, atol=0
     )
@@ -55,6 +57,7 @@ def test_castle(label: str, shift: int, golden: Reference) -> None:
     d["y"] = np.log(d.homicide)
     d["g"] = d.sid.map(d[d.post > 0].groupby("sid").year.min()) + shift
     e = lift.did.att_gt(lift.Panel(d, "sid", "year", "y", cohort="g"), control="never")
+    print(e.absolute.value, e.se)
     np.testing.assert_allclose(
         [e.absolute.value, e.se],
         golden(f"did_castle.cohort_{label}.cs_never_dr"),

@@ -21,4 +21,5 @@ def test_imputation(golden: Callable[[str], object], shift: int | None, se: str,
         panel = lift.Panel(d, "sid", "year", "y", cohort="g")
         key = "did_castle.cohort_" + ("one_year_earlier" if shift else "first_post_year")
     e = lift.did.imputation(panel, se=se)
+    print(e.absolute.value, e.se)
     np.testing.assert_allclose([e.absolute.value, e.se], golden(f"{key}.{ref}"), rtol=1e-6, atol=0)

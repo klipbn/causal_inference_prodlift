@@ -12,6 +12,8 @@ def test_four_shocks():
     z = np.array([-3, -1, 1, 3])
     df = pd.DataFrame({"d": z, "y": 2 * z + [1, -1, -1, 1]})
     e = iv.shift_share(CrossSection(df, "y", "d"), np.eye(4), z)
-    assert e.absolute.value == pytest.approx(2)
+    expected = 2
+    print(e.absolute.value, expected)
+    assert e.absolute.value == pytest.approx(expected)
     assert e.se == pytest.approx(5 / 7)
     assert e.meta["effective_shocks"] == 4

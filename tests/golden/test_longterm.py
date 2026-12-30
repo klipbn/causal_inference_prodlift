@@ -18,7 +18,9 @@ def test_linear_identity() -> None:
     df["y"] = (history.y + 3 * df.a).where(df.m == 1)
     trial = Trial(df, "a", 0, (Mean("s", "s"),))
     r = ppi(trial, metric="y", surrogates=["s"], labeled="m")
-    assert r.absolute.value == pytest.approx(7)
+    expected = 7
+    print(r.absolute.value, expected)
+    assert r.absolute.value == pytest.approx(expected)
     assert r.se == pytest.approx((4 * (3.5 + 15.5) / 6) ** 0.5)
     index = surrogate_index(trial, history=history, surrogates=["s"], outcome="y")
     assert index.absolute.value == pytest.approx(4)
@@ -30,7 +32,9 @@ def test_binary_tail_couplings() -> None:
     df = pd.DataFrame({"a": [0, 0, 1, 1], "s": [0, 1, 0, 1]})
     trial = Trial(df, "a", 0, (Mean("s", "s"),))
     result = surrogate_index(trial, history=df.assign(y=df.a), surrogates=["s"], outcome="y")
-    assert result.tables["sensitivity"].ate.tolist() == pytest.approx([-1, -0.5, 0, 0.5, 1])
+    expected = [-1, -0.5, 0, 0.5, 1]
+    print(result.tables["sensitivity"].ate.tolist(), expected)
+    assert result.tables["sensitivity"].ate.tolist() == pytest.approx(expected)
     assert any(c.id == "longterm.rare" and c.status == "warn" for c in result.checks)
     for lang in ("ru", "en"):
         assert all(c.text(lang) for c in result.checks)

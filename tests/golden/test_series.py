@@ -15,6 +15,7 @@ def test_series_reference(dataset, golden):
         np.testing.assert_allclose(table[key], ref[key], atol=0, rtol=1e-6)
     ref = golden("timeseries.local_level_with_donor_mean")
     e = series.structural(s)
+    print(e.absolute.value, e.tables["forecast"].se.iloc[-1], e.meta["loglike"])
     assert e.absolute.value == pytest.approx(ref["att_mean"], abs=0.01)
     assert e.tables["forecast"].se.iloc[-1] == pytest.approx(ref["forecast_se_last"], abs=0.01)
     assert e.meta["loglike"] == pytest.approx(ref["loglike"], abs=0.001)

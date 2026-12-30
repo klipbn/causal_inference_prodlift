@@ -5,6 +5,7 @@ import json
 import math
 import os
 import platform
+import subprocess
 import sys
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
@@ -83,6 +84,24 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
             row.setdefault("references", {})[value[0]] = value[1]
 
 
+def complete_collection(targets: list[str]) -> bool:
+    """Compare executed IDs with a fresh collection free of command-line filters."""
+    env = os.environ.copy()
+    env.pop("PYTEST_ADDOPTS", None)
+    env.pop("PRODLIFT_EVIDENCE", None)
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "--color=no", *targets],
+        env=env,
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
+    ids = [
+        line for line in result.stdout.splitlines() if line.startswith("tests/") and "::" in line
+    ]
+    return result.returncode == 0 and bool(ids) and sorted(ids) == sorted(_rows)
+
+
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     if exitstatus not in (0, 1) or session.testscollected != len(_rows):
         return
@@ -115,6 +134,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         and not session.config.option.keyword
         and not session.config.option.markexpr
         and runs in (None, 2000)
+        and complete_collection(expected)
     )
     data = {
         "date": datetime.now(UTC).date().isoformat(),

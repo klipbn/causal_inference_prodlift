@@ -12,5 +12,7 @@ def test_exact_null() -> None:
     data = pd.DataFrame({"X": x, "Y": y, "Z": [0, 0, 0, 0, 1, -1]})
     checks = Graph([], nodes="XYZ").test(data)
     assert len(checks) == 3
-    assert checks[0].params["p"] == pytest.approx(0.3125, abs=1e-12)
+    expected = 0.3125
+    print(checks[0].params["p"], expected)
+    assert checks[0].params["p"] == pytest.approx(expected, abs=1e-12)
     assert checks[0].statistic == pytest.approx(0.9375, abs=1e-12)

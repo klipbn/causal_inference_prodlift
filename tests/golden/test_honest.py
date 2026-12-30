@@ -17,7 +17,9 @@ def test_att_gt_universal() -> None:
     e = lift.did.att_gt(_panel(), aggregate="event", base="universal")
     result = lift.did.honest(e)
     bounds = result.table.loc[result.table.m == 2, ["low", "high"]]
-    np.testing.assert_allclose(bounds, [[-0.000017, 0.087467]], atol=1e-6, rtol=0)
+    expected = [[-1.7e-05, 0.087467]]
+    print(bounds, expected)
+    np.testing.assert_allclose(bounds, expected, atol=1e-6, rtol=0)
 
 
 def test_honest(golden: Callable[[str], Any]) -> None:
@@ -44,7 +46,11 @@ def test_honest_benchmark(capsys) -> None:
 
     script = Path(__file__).resolve().parents[2] / "tools" / "bench_honest.py"
     runpy.run_path(str(script), run_name="__main__")
-    assert [line.split()[0] for line in capsys.readouterr().out.splitlines()] == [
+    lines = capsys.readouterr().out.splitlines()
+    for line in lines:
+        kind, _, breakdown = line.split()
+        print(kind, breakdown)
+    assert [line.split()[0] for line in lines] == [
         "relative",
         "smoothness",
     ]

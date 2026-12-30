@@ -61,3 +61,34 @@ def test_known_failures_keep_measurements() -> None:
         for row in snapshot["tests"]:
             if row["status"] == "skipped":
                 assert row["reason"]
+
+
+def test_filtered_collection_is_partial(tmp_path: Path) -> None:
+    path = tmp_path / "coverage.json"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "tools.collect_evidence",
+            "tests/sim/test_coverage.py",
+            "tests/coverage",
+            "-o",
+            "python_files=test_contract_ratio.py",
+        ],
+        env=dict(os.environ, PRODLIFT_RUNS="2000", PRODLIFT_EVIDENCE=str(path)),
+        check=True,
+    )
+    assert not json.loads(path.read_text(encoding="utf-8"))["full"]
+
+
+def test_golden_measurements() -> None:
+    rows = json.loads(Path("tools/evidence/golden.json").read_text(encoding="utf-8"))["tests"]
+    budget = next(row for row in rows if row["scenario"].endswith("::test_period_and_total"))
+    metric = budget["metrics"][0]
+    assert metric["[e.absolute.value for e in table]"] == metric["expected"] == [5, -4, 1]
+    for row in rows:
+        if row["status"] == "passed":
+            assert row["metrics"], row["scenario"]

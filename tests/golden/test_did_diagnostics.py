@@ -15,6 +15,7 @@ def test_bacon(label: str, shift: int, golden: Callable[[str], Any]) -> None:
     result = lift.did.bacon(lift.Panel(d, "sid", "year", "y", cohort="g"))
     key = f"did_castle.cohort_{label}"
     ref = golden(key + ".bacon")
+    print(result.weight @ result.estimate)
     assert result.type.nunique() == 3
     for name, rows in result.groupby("type"):
         np.testing.assert_allclose(

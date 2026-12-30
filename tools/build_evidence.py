@@ -82,8 +82,8 @@ def render(kind: str, data: dict[str, Any]) -> str:
         ]
     else:
         lines += [
-            "References show the inputs requested from `research/golden/golden.json`.",
-            "Tests may compare only selected elements. Other checks use independent calculations.",
+            "The first row per scenario lists inputs from `research/golden/golden.json`.",
+            "Tests may compare selected elements. Inline targets appear alongside measurements.",
             "",
         ]
     header = "| Scenario | Outcome | Measurements |"
@@ -93,10 +93,10 @@ def render(kind: str, data: dict[str, Any]) -> str:
     ]
     for row in data["tests"]:
         name = row["scenario"].removeprefix(f"tests/{kind}/")
-        for measurement in measurements(row):
+        for index, measurement in enumerate(measurements(row)):
             line = f"| {cell(name)} | {result(row)} | {measurement} |"
             if not coverage:
-                refs = row.get("references", {})
+                refs = row.get("references", {}) if index == 0 else {}
                 line += " " + (cell(display(refs)) if refs else "—") + " |"
             lines.append(line)
     return "\n".join(lines) + "\n"

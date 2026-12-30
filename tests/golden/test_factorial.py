@@ -22,6 +22,7 @@ def test_hand_contrasts():
         (lift.experiment.interaction, {"other": "b"}, 4),
     ]:
         e = fn(t, metric="m", **kwargs)
+        print(e.absolute.value, value)
         assert e.absolute.value == pytest.approx(value, abs=1e-9)
         assert lift.rerun(e, t).to_json() == e.to_json()
 

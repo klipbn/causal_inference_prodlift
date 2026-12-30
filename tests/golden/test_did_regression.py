@@ -35,6 +35,7 @@ def test_regression(golden: Callable[[str], object], shift: int | None) -> None:
             lift.did.imputation(p).absolute.value
         )
     for ref, e in results.items():
+        print(ref, e.absolute.value, e.se)
         np.testing.assert_allclose(
             [e.absolute.value, e.se], golden(f"{key}.{ref}"), rtol=1e-6, atol=0, err_msg=ref
         )
@@ -45,6 +46,7 @@ def test_event(golden: Callable[[str], object]) -> None:
     d = raw[(raw.year < 2016) & (raw.yexp2 != 2015)].copy()
     d["g"] = d.yexp2.where(d.yexp2 == 2014)
     e = lift.did.twfe(lift.Panel(d, "stfips", "year", "dins", cohort="g"), event=True)
+    print(e.tables["event"][["att", "se"]].to_numpy())
     for col, key in [("att", "betahat"), ("se", "se")]:
         np.testing.assert_allclose(
             e.tables["event"][col], golden("honest." + key), rtol=1e-6, atol=0

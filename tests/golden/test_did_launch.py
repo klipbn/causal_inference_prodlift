@@ -19,7 +19,9 @@ def test_launch(golden: Callable[[str], Any]) -> None:
     sizes = df.groupby("first.treat").countyreal.nunique()
     assert len(cells) == 3
     target = np.average([r["att"] for r in cells], weights=[sizes[r["group"]] for r in cells])
-    assert lift.did.switchers(panel).absolute.value == pytest.approx(target, rel=1e-6)
+    observed = lift.did.switchers(panel).absolute.value
+    print(observed, target)
+    assert observed == pytest.approx(target, rel=1e-6)
 
 
 def test_dose_means() -> None:
@@ -34,7 +36,9 @@ def test_dose_means() -> None:
         }
     )
     e = lift.did.continuous(lift.Panel(df, "i", "t", "y", treated="d"), dose="x")
-    assert e.absolute.value == 4
+    expected = 4
+    print(e.absolute.value, expected)
+    assert e.absolute.value == expected
     assert e.se == pytest.approx(np.sqrt(5 / 4 + 1 / 2))
     np.testing.assert_allclose(e.tables["dose"].att, [2, 6])
     assert "stronger" in e.summary("en")

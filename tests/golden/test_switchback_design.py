@@ -11,7 +11,9 @@ def test_theorem_two_and_normal_mde():
     # Orthogonal to intercept and trend, residual SS=4, df=2.
     df = pd.DataFrame({"i": 0, "t": range(4), "y": [1, -1, -1, 1], "d": 0})
     plan = switchback.design(8, 1, 0, Panel(df, "i", "t", "y", treated="d"))
-    assert plan.mde == pytest.approx(2.801585218112968, abs=1e-10)
+    expected = 2.801585218112968
+    print(plan.mde, expected)
+    assert plan.mde == pytest.approx(expected, abs=1e-10)
     assert np.sum(plan.schedule) == 4
 
 
@@ -29,5 +31,7 @@ def test_shared_shock_penalty():
     )
     history = Panel(df, "i", "t", "y", treated="d", cluster="g")
     plan = switchback.design(8, 2, 0, history)
-    assert plan.floor == pytest.approx(2.801585218112968 * (5 / 8) ** 0.5, abs=1e-10)
+    expected = 2.801585218112968 * (5 / 8) ** 0.5
+    print(plan.floor, expected)
+    assert plan.floor == pytest.approx(expected, abs=1e-10)
     assert plan.mde == plan.floor

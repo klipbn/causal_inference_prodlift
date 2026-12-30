@@ -20,6 +20,7 @@ def test_four_blocks(assignment, truth):
     )
     # Only the observed vector and its complement attain the maximal centered score.
     p = switchback.randomization_test(panel, plan, draws=50000, seed=18).statistic
+    print(p, truth)
     assert p == pytest.approx(truth, abs=0.01)
 
 
@@ -40,6 +41,7 @@ def test_two_blocks(null, truth):
     panel = Panel(df, "i", "t", "y", treated="d")
     # Four independent coins, two extreme signs. Pairwise inference doubles the tail.
     p = switchback.randomization_test(panel, plan, null=null, draws=50000, seed=18).statistic
+    print(p, truth)
     assert p == pytest.approx(truth, abs=0.01)
 
 
@@ -60,6 +62,7 @@ def test_balanced_carryover_exact_tail():
     truth = (1 + int(free.sum() == 3)) / comb(6, int(free.sum()))
     for seed in range(3):
         check = switchback.randomization_test(panel, plan, 1, null="carryover", seed=seed)
+        print(check.statistic, truth)
         assert check.statistic == truth
         assert check.status == "warn"
         assert check.params["power"] == 0

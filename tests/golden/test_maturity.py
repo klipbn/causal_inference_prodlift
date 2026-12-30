@@ -11,7 +11,9 @@ def test_hand_calculated() -> None:
         {"c": [0, 0, 0, 1, 1, 2], "k": [0, 1, 2, 0, 1, 0], "n": 2, "y": [0, 0, 1, 1, 1, 1]}
     )
     agg = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="y", horizon=3)
-    assert rows.at_risk.tolist() == [6, 4, 2]
+    expected = [6, 4, 2]
+    print(rows.at_risk.tolist(), expected)
+    assert rows.at_risk.tolist() == expected
     assert rows.matured == agg.matured
     pd.testing.assert_frame_equal(rows.table, agg.table)
     assert rows.matured.value == pytest.approx(2 / 6 + 1 / 4 + 1 / 2)

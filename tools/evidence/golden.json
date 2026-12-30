@@ -21,12 +21,44 @@
   "tests": [
     {
       "scenario": "tests/golden/test_aggregates.py::test_population_moments",
-      "metrics": [],
+      "metrics": [
+        {
+          "a.table.to_dict('records')": [
+            {
+              "v": 1,
+              "n": 3,
+              "mean_x": 3.0,
+              "mean_y": 3.0,
+              "cov_x_x": 2.6666666666666665,
+              "cov_x_y": 0.0,
+              "cov_y_y": 2.0
+            }
+          ],
+          "expected": [
+            {
+              "v": 1,
+              "n": 3,
+              "mean_x": 3,
+              "mean_y": 3,
+              "cov_x_x": 2.6666666666666665,
+              "cov_x_y": 0,
+              "cov_y_y": 2
+            }
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_aggregates.py::test_table_preserves_fractional_means",
-      "metrics": [],
+      "metrics": [
+        {
+          "stats.n": 150,
+          "expected": 150,
+          "stats.means[0] - 1000000000.0": 1.5,
+          "stats.cov[0, 0]": 0.9166666666666665
+        }
+      ],
       "status": "passed"
     },
     {
@@ -47,12 +79,44 @@
     },
     {
       "scenario": "tests/golden/test_backtest.py::test_exact_ranks",
-      "metrics": [],
+      "metrics": [
+        {
+          "sorted(b.runs.estimate)": [
+            -1.0,
+            -1.0,
+            2.0
+          ],
+          "expected": [
+            -1,
+            -1,
+            2
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_backtest.py::test_pair_placebos",
-      "metrics": [],
+      "metrics": [
+        {
+          "sorted(e.tables['placebo'].att)": [
+            -5.0,
+            -3.0,
+            -2.0,
+            2.0,
+            3.0,
+            5.0
+          ],
+          "expected": [
+            -5,
+            -3,
+            -2,
+            2,
+            3,
+            5
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
@@ -179,7 +243,12 @@
     },
     {
       "scenario": "tests/golden/test_bridge.py::test_gaussian_predictive",
-      "metrics": [],
+      "metrics": [
+        {
+          "se": 0.5,
+          "expected": 0.5
+        }
+      ],
       "status": "passed"
     },
     {
@@ -203,12 +272,47 @@
     },
     {
       "scenario": "tests/golden/test_budget_numbers.py::test_period_and_total",
-      "metrics": [],
+      "metrics": [
+        {
+          "[e.absolute.value for e in table]": [
+            5.0,
+            -4.0,
+            1.0
+          ],
+          "expected": [
+            5,
+            -4,
+            1
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_cs_width.py::test_half_width",
-      "metrics": [],
+      "metrics": [
+        {
+          "n": "100",
+          "bounds": [
+            -0.38550546335303104,
+            0.38550546335303104
+          ]
+        },
+        {
+          "n": "1000",
+          "bounds": [
+            -0.09598173584209047,
+            0.09598173584209047
+          ]
+        },
+        {
+          "n": "5000",
+          "bounds": [
+            -0.04459058408946412,
+            0.04459058408946412
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "formulas.confidence_sequence_half_width": {
@@ -249,12 +353,21 @@
     },
     {
       "scenario": "tests/golden/test_dag.py::test_exact_null",
-      "metrics": [],
+      "metrics": [
+        {
+          "checks[0].params['p']": 0.3124999999999998,
+          "expected": 0.3125
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_data.py::test_catalog",
-      "metrics": [],
+      "metrics": [
+        {
+          "len(catalog)": 12
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets": {
@@ -318,7 +431,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[mpdta]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            2500,
+            6
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.mpdta": {
@@ -329,7 +449,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[prop99]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            1209,
+            4
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.prop99": {
@@ -340,7 +467,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[basque]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            774,
+            17
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.basque": {
@@ -351,7 +485,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[senate]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            1390,
+            8
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.senate": {
@@ -362,7 +503,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[ehec]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            552,
+            5
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.ehec": {
@@ -373,7 +521,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[castle]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            550,
+            139
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.castle": {
@@ -385,7 +540,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[close_college]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            3010,
+            8
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.close_college": {
@@ -397,7 +559,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[nsw_mixtape]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            445,
+            11
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.nsw_mixtape": {
@@ -409,7 +578,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[cps_mixtape]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            15992,
+            11
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.cps_mixtape": {
@@ -421,7 +597,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[nhefs_complete]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            1566,
+            67
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.nhefs_complete": {
@@ -433,7 +616,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[sipp1991]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            9915,
+            14
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.sipp1991": {
@@ -445,7 +635,14 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_shape[darfur]",
-      "metrics": [],
+      "metrics": [
+        {
+          "frame.shape": [
+            1276,
+            14
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "datasets.darfur": {
@@ -457,7 +654,11 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_hint",
-      "metrics": [],
+      "metrics": [
+        {
+          "att": -15.603827872733769
+        }
+      ],
       "status": "passed",
       "references": {
         "synth.sdid.att": -15.603827872733769
@@ -465,17 +666,33 @@
     },
     {
       "scenario": "tests/golden/test_data.py::test_network_policy",
-      "metrics": [],
+      "metrics": [
+        {
+          "required.type.__name__": "ConnectionError",
+          "optional.type.__name__": "Skipped",
+          "corrupt.type.__name__": "DataProblem"
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_decide.py::test_gaussian_profit",
-      "metrics": [],
+      "metrics": [
+        {
+          "m.p50": 25.599999999999994,
+          "expected": 25.599999999999994
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_delayed_panel.py::test_shared_lags",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 10.0,
+          "expected": 10
+        }
+      ],
       "status": "passed"
     },
     {
@@ -496,7 +713,16 @@
     },
     {
       "scenario": "tests/golden/test_design.py::test_sizes",
-      "metrics": [],
+      "metrics": [
+        {
+          "distribution": "normal",
+          "n": 1569.7721018652403
+        },
+        {
+          "distribution": "t",
+          "n": 1570.733043014299
+        }
+      ],
       "status": "passed",
       "references": {
         "experiments": {
@@ -554,7 +780,11 @@
     },
     {
       "scenario": "tests/golden/test_design.py::test_srm",
-      "metrics": [],
+      "metrics": [
+        {
+          "statistic": 0.02739189721224575
+        }
+      ],
       "status": "passed",
       "references": {
         "experiments.srm_50000_vs_50700": 0.02739189721224575
@@ -562,7 +792,104 @@
     },
     {
       "scenario": "tests/golden/test_did_aggregate.py::test_r_aggregates",
-      "metrics": [],
+      "metrics": [
+        {
+          "scenario": "nev_dr",
+          "kind": "simple",
+          "result.absolute.value": -0.03995127515517632,
+          "result.se": 0.01203401277018542
+        },
+        {
+          "scenario": "nev_dr",
+          "kind": "group",
+          "result.absolute.value": -0.031018282228748428,
+          "result.se": 0.012446059320997904
+        },
+        {
+          "scenario": "nev_dr",
+          "kind": "event",
+          "result.absolute.value": -0.07723982145731514,
+          "result.se": 0.019964989061849386
+        },
+        {
+          "scenario": "nev_dr",
+          "kind": "calendar",
+          "result.absolute.value": -0.04170043213128222,
+          "result.se": 0.015971851884559955
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "simple",
+          "result.absolute.value": -0.039763625623043676,
+          "result.se": 0.012052424787341892
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "group",
+          "result.absolute.value": -0.030462228112564965,
+          "result.se": 0.01257512013168179
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "event",
+          "result.absolute.value": -0.07739931397058472,
+          "result.se": 0.019560176946394354
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "calendar",
+          "result.absolute.value": -0.04426708347588368,
+          "result.se": 0.015570904421144881
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "simple",
+          "result.absolute.value": -0.03995127515517632,
+          "result.se": 0.01203401277018542
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "group",
+          "result.absolute.value": -0.031018282228748428,
+          "result.se": 0.012446059320997904
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "event",
+          "result.absolute.value": -0.07723982145731514,
+          "result.se": 0.019964989061849386
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "calendar",
+          "result.absolute.value": -0.04170043213128222,
+          "result.se": 0.015971851884559955
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "simple",
+          "result.absolute.value": -0.04196861242154323,
+          "result.se": 0.011444829768215075
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "group",
+          "result.absolute.value": -0.03292924022900418,
+          "result.se": 0.011860308766261665
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "event",
+          "result.absolute.value": -0.08078174533376155,
+          "result.se": 0.01874585471147551
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "calendar",
+          "result.absolute.value": -0.04453233135317452,
+          "result.se": 0.014885027813048346
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.r_did_aggte": [
@@ -1111,7 +1438,220 @@
     },
     {
       "scenario": "tests/golden/test_did_cells.py::test_r_cells",
-      "metrics": [],
+      "metrics": [
+        {
+          "scenario": "nev_dr",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.010503246220962395,
+              "se": 0.023251036368166327
+            },
+            "(2004, 2005)": {
+              "att": -0.07042315810314673,
+              "se": 0.030984766757276648
+            },
+            "(2004, 2006)": {
+              "att": -0.13725873888940324,
+              "se": 0.03643566428768648
+            },
+            "(2004, 2007)": {
+              "att": -0.10081136308540416,
+              "se": 0.03435922583467326
+            },
+            "(2006, 2004)": {
+              "att": 0.006520112424233004,
+              "se": 0.023326805141804713
+            },
+            "(2006, 2005)": {
+              "att": -0.0027508187505188124,
+              "se": 0.019558561035881657
+            },
+            "(2006, 2006)": {
+              "att": -0.004594606952863043,
+              "se": 0.017755196659276284
+            },
+            "(2006, 2007)": {
+              "att": -0.04122447154621747,
+              "se": 0.020229180704106835
+            },
+            "(2007, 2004)": {
+              "att": 0.030506655583292824,
+              "se": 0.015033560280130037
+            },
+            "(2007, 2005)": {
+              "att": -0.0027258928861162626,
+              "se": 0.016395832895534427
+            },
+            "(2007, 2006)": {
+              "att": -0.031087119389688875,
+              "se": 0.0178775113133435
+            },
+            "(2007, 2007)": {
+              "att": -0.02605441071919662,
+              "se": 0.01665543534925217
+            }
+          }
+        },
+        {
+          "scenario": "nyt_dr",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.019372363675922148,
+              "se": 0.022310112883680584
+            },
+            "(2004, 2005)": {
+              "att": -0.07831909906206069,
+              "se": 0.030390228543397242
+            },
+            "(2004, 2006)": {
+              "att": -0.13627434632867796,
+              "se": 0.035403384968910045
+            },
+            "(2004, 2007)": {
+              "att": -0.10081136308540416,
+              "se": 0.03435922583467326
+            },
+            "(2006, 2004)": {
+              "att": -0.002562550942611,
+              "se": 0.02253023514533881
+            },
+            "(2006, 2005)": {
+              "att": -0.0019392460957887436,
+              "se": 0.019042158605818947
+            },
+            "(2006, 2006)": {
+              "att": 0.004660876319976151,
+              "se": 0.01633558424682359
+            },
+            "(2006, 2007)": {
+              "att": -0.04122447154621747,
+              "se": 0.020229180704106835
+            },
+            "(2007, 2004)": {
+              "att": 0.02975936476103115,
+              "se": 0.01453354163865146
+            },
+            "(2007, 2005)": {
+              "att": -0.0024106128000969153,
+              "se": 0.016031296375517846
+            },
+            "(2007, 2006)": {
+              "att": -0.031087119389688875,
+              "se": 0.0178775113133435
+            },
+            "(2007, 2007)": {
+              "att": -0.02605441071919662,
+              "se": 0.01665543534925217
+            }
+          }
+        },
+        {
+          "scenario": "nev_ipw",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.010503246220962395,
+              "se": 0.023251036368166327
+            },
+            "(2004, 2005)": {
+              "att": -0.07042315810314673,
+              "se": 0.030984766757276648
+            },
+            "(2004, 2006)": {
+              "att": -0.13725873888940324,
+              "se": 0.03643566428768648
+            },
+            "(2004, 2007)": {
+              "att": -0.10081136308540416,
+              "se": 0.03435922583467326
+            },
+            "(2006, 2004)": {
+              "att": 0.006520112424233004,
+              "se": 0.023326805141804713
+            },
+            "(2006, 2005)": {
+              "att": -0.0027508187505188124,
+              "se": 0.019558561035881657
+            },
+            "(2006, 2006)": {
+              "att": -0.004594606952863043,
+              "se": 0.017755196659276284
+            },
+            "(2006, 2007)": {
+              "att": -0.04122447154621747,
+              "se": 0.020229180704106835
+            },
+            "(2007, 2004)": {
+              "att": 0.030506655583292824,
+              "se": 0.015033560280130037
+            },
+            "(2007, 2005)": {
+              "att": -0.0027258928861162626,
+              "se": 0.016395832895534427
+            },
+            "(2007, 2006)": {
+              "att": -0.031087119389688875,
+              "se": 0.0178775113133435
+            },
+            "(2007, 2007)": {
+              "att": -0.02605441071919662,
+              "se": 0.01665543534925217
+            }
+          }
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.014911237790360991,
+              "se": 0.022055693076319587
+            },
+            "(2004, 2005)": {
+              "att": -0.07699632296605127,
+              "se": 0.028359745510149647
+            },
+            "(2004, 2006)": {
+              "att": -0.14108010462858767,
+              "se": 0.03483628695361846
+            },
+            "(2004, 2007)": {
+              "att": -0.10754427467304639,
+              "se": 0.03273769264341198
+            },
+            "(2006, 2004)": {
+              "att": -0.002066058118439538,
+              "se": 0.022122286483577985
+            },
+            "(2006, 2005)": {
+              "att": -0.006968283067270735,
+              "se": 0.01834578562936947
+            },
+            "(2006, 2006)": {
+              "att": 0.0007655250263959102,
+              "se": 0.019195907032878504
+            },
+            "(2006, 2007)": {
+              "att": -0.04153563652932529,
+              "se": 0.01971687364537287
+            },
+            "(2007, 2004)": {
+              "att": 0.026365831746980265,
+              "se": 0.014018949322675113
+            },
+            "(2007, 2005)": {
+              "att": -0.004759835338669518,
+              "se": 0.015669966037328925
+            },
+            "(2007, 2006)": {
+              "att": -0.028502106413859026,
+              "se": 0.018132065892470264
+            },
+            "(2007, 2007)": {
+              "att": -0.028789488193824275,
+              "se": 0.016167867253691823
+            }
+          }
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.r_did_attgt": [
@@ -1456,7 +1996,12 @@
     },
     {
       "scenario": "tests/golden/test_did_cells.py::test_lpop[dr]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": -0.04175149709306422,
+          "e.se": 0.011502919956817874
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.cs_never_dr_lpop": [
@@ -1467,7 +2012,12 @@
     },
     {
       "scenario": "tests/golden/test_did_cells.py::test_lpop[ipw]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": -0.04177708219913919,
+          "e.se": 0.01149971936398139
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.cs_never_ipw_lpop": [
@@ -1478,7 +2028,12 @@
     },
     {
       "scenario": "tests/golden/test_did_cells.py::test_castle[first_post_year-0]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 0.01940280800157565,
+          "e.se": 0.03838864669140263
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_first_post_year.cs_never_dr": [
@@ -1489,7 +2044,12 @@
     },
     {
       "scenario": "tests/golden/test_did_cells.py::test_castle[one_year_earlier--1]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 0.11038303545755612,
+          "e.se": 0.038724239502177335
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_one_year_earlier.cs_never_dr": [
@@ -1500,7 +2060,11 @@
     },
     {
       "scenario": "tests/golden/test_did_diagnostics.py::test_bacon[first_post_year-0]",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.weight @ result.estimate": 0.06939842928390741
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_first_post_year.bacon": {
@@ -1519,7 +2083,11 @@
     },
     {
       "scenario": "tests/golden/test_did_diagnostics.py::test_bacon[one_year_earlier--1]",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.weight @ result.estimate": 0.08181161693064741
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_one_year_earlier.bacon": {
@@ -1538,7 +2106,12 @@
     },
     {
       "scenario": "tests/golden/test_did_imputation.py::test_imputation[bjs-imputation_bjs-None]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": -0.04770991827845242,
+          "e.se": 0.01322248865001657
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.imputation_bjs": [
@@ -1549,7 +2122,12 @@
     },
     {
       "scenario": "tests/golden/test_did_imputation.py::test_imputation[bjs-imputation_bjs-0]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 0.06689983755213036,
+          "e.se": 0.056693550812678385
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_first_post_year.imputation_bjs": [
@@ -1560,7 +2138,12 @@
     },
     {
       "scenario": "tests/golden/test_did_imputation.py::test_imputation[bjs-imputation_bjs--1]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 0.07980154717142487,
+          "e.se": 0.060883979527583246
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_one_year_earlier.imputation_bjs": [
@@ -1571,7 +2154,12 @@
     },
     {
       "scenario": "tests/golden/test_did_imputation.py::test_imputation[gmm-two_stage_gardner-None]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": -0.04770991827845242,
+          "e.se": 0.013478408807759412
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.two_stage_gardner": [
@@ -1582,7 +2170,12 @@
     },
     {
       "scenario": "tests/golden/test_did_imputation.py::test_imputation[gmm-two_stage_gardner-0]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 0.06689983755213036,
+          "e.se": 0.05701448033288181
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_first_post_year.two_stage_gardner": [
@@ -1593,7 +2186,12 @@
     },
     {
       "scenario": "tests/golden/test_did_imputation.py::test_imputation[gmm-two_stage_gardner--1]",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 0.07980154717142487,
+          "e.se": 0.06097898814353703
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_one_year_earlier.two_stage_gardner": [
@@ -1604,7 +2202,12 @@
     },
     {
       "scenario": "tests/golden/test_did_launch.py::test_launch",
-      "metrics": [],
+      "metrics": [
+        {
+          "observed": -0.0189221990834249,
+          "target": -0.018922199083425167
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.r_did_attgt": [
@@ -1949,12 +2552,38 @@
     },
     {
       "scenario": "tests/golden/test_did_launch.py::test_dose_means",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 4.0,
+          "expected": 4
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_did_regression.py::test_regression[None]",
-      "metrics": [],
+      "metrics": [
+        {
+          "ref": "twfe",
+          "e.absolute.value": -0.03654893667406673,
+          "e.se": 0.013265155429338793
+        },
+        {
+          "ref": "sun_abraham",
+          "e.absolute.value": -0.039951275155175825,
+          "e.se": 0.011796277441754195
+        },
+        {
+          "ref": "etwfe_wooldridge",
+          "e.absolute.value": -0.04770991827845282,
+          "e.se": 0.01326495778827858
+        },
+        {
+          "ref": "stacked",
+          "e.absolute.value": -0.03155493662268988,
+          "e.se": 0.01550057023814199
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.twfe": [
@@ -1977,7 +2606,18 @@
     },
     {
       "scenario": "tests/golden/test_did_regression.py::test_regression[0]",
-      "metrics": [],
+      "metrics": [
+        {
+          "ref": "twfe",
+          "e.absolute.value": 0.06939842928390737,
+          "e.se": 0.0558596352600619
+        },
+        {
+          "ref": "sun_abraham",
+          "e.absolute.value": 0.019402808001575705,
+          "e.se": 0.03658939307597173
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_first_post_year.twfe": [
@@ -1992,7 +2632,18 @@
     },
     {
       "scenario": "tests/golden/test_did_regression.py::test_regression[-1]",
-      "metrics": [],
+      "metrics": [
+        {
+          "ref": "twfe",
+          "e.absolute.value": 0.0818116169306474,
+          "e.se": 0.05887421807922283
+        },
+        {
+          "ref": "sun_abraham",
+          "e.absolute.value": 0.1103830354575562,
+          "e.se": 0.04131688968586385
+        }
+      ],
       "status": "passed",
       "references": {
         "did_castle.cohort_one_year_earlier.twfe": [
@@ -2007,7 +2658,40 @@
     },
     {
       "scenario": "tests/golden/test_did_regression.py::test_event",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.tables['event'][['att', 'se']].to_numpy()": [
+            [
+              -0.005285354532720727,
+              0.00865360250756742
+            ],
+            [
+              -0.011297324648151157,
+              0.008524377171968075
+            ],
+            [
+              -0.0026759918117936045,
+              0.007107778795209471
+            ],
+            [
+              -0.001419312252110747,
+              0.0063271020430666364
+            ],
+            [
+              0.0003396635189716725,
+              0.007390982483441781
+            ],
+            [
+              0.046446854159945504,
+              0.009151868019523397
+            ],
+            [
+              0.06920617547902191,
+              0.010350049421623236
+            ]
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "honest.betahat": [
@@ -2032,7 +2716,38 @@
     },
     {
       "scenario": "tests/golden/test_did_simple_reference.py::test_mpdta_pair",
-      "metrics": [],
+      "metrics": [
+        {
+          "method": "dr",
+          "cov": [],
+          "e.absolute.value": -0.004594606952863043,
+          "e.se": 0.017755196659276287
+        },
+        {
+          "method": "reg",
+          "cov": [
+            "lpop"
+          ],
+          "e.absolute.value": 0.0007655250263959102,
+          "e.se": 0.019195907032878497
+        },
+        {
+          "method": "dr",
+          "cov": [
+            "lpop"
+          ],
+          "e.absolute.value": 0.0009613949844391621,
+          "e.se": 0.019401475960878958
+        },
+        {
+          "method": "ipw",
+          "cov": [
+            "lpop"
+          ],
+          "e.absolute.value": 0.001208045239730813,
+          "e.se": 0.0194879291034491
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.r_did_attgt": [
@@ -2593,7 +3308,20 @@
     },
     {
       "scenario": "tests/golden/test_factorial.py::test_hand_contrasts",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 5.0,
+          "value": 5
+        },
+        {
+          "e.absolute.value": 10.0,
+          "value": 10
+        },
+        {
+          "e.absolute.value": 4.0,
+          "value": 4
+        }
+      ],
       "status": "passed"
     },
     {
@@ -2685,7 +3413,14 @@
     },
     {
       "scenario": "tests/golden/test_fieller.py::test_fieller_welch",
-      "metrics": [],
+      "metrics": [
+        {
+          "result[1:]": [
+            0.09662136696146083,
+            0.7527782331891955
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "experiments.mean_rel_fieller_welch": [
@@ -2696,12 +3431,34 @@
     },
     {
       "scenario": "tests/golden/test_fieller.py::test_fieller_welch_float64",
-      "metrics": [],
+      "metrics": [
+        {
+          "result[1:]": [
+            0.09662119562947236,
+            0.7527779356954835
+          ],
+          "expected": [
+            0.09662119562947047,
+            0.7527779356954836
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_forward_ols.py::test_forward_orthogonal",
-      "metrics": [],
+      "metrics": [
+        {
+          "steps.r2": {
+            "0": 0.8,
+            "1": 1.0
+          },
+          "expected": [
+            0.8,
+            1
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
@@ -2821,17 +3578,44 @@
     },
     {
       "scenario": "tests/golden/test_geo_methods_numbers.py::test_prediction_sum",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.total.value": 6.0,
+          "expected": 6
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_geo_methods_numbers.py::test_trimmed_location",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 3.0,
+          "expected": 3
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_honest.py::test_att_gt_universal",
-      "metrics": [],
+      "metrics": [
+        {
+          "bounds": {
+            "low": {
+              "3": -1.6882315795135883e-05
+            },
+            "high": {
+              "3": 0.0874671403372731
+            }
+          },
+          "expected": [
+            [
+              -1.7e-05,
+              0.087467
+            ]
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
@@ -3012,22 +3796,56 @@
     },
     {
       "scenario": "tests/golden/test_honest.py::test_honest_benchmark",
-      "metrics": [],
+      "metrics": [
+        {
+          "kind": "relative",
+          "breakdown": "2.0"
+        },
+        {
+          "kind": "smoothness",
+          "breakdown": "0.03"
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_interference.py::test_network_numbers",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 4.0,
+          "expected": 4
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_interference.py::test_cluster_numbers",
-      "metrics": [],
+      "metrics": [
+        {
+          "[e.absolute.value for e in table]": [
+            3.0,
+            1.0,
+            4.0,
+            2.5
+          ],
+          "expected": [
+            3,
+            1,
+            4,
+            2.5
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_interference.py::test_simulated_probabilities",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 3.859379155743001,
+          "expected": 3.857142857142857
+        }
+      ],
       "status": "passed"
     },
     {
@@ -3188,12 +4006,26 @@
     },
     {
       "scenario": "tests/golden/test_iv.py::test_liml_reference",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 1.0319635221528634,
+          "expected": 1.0319635221528634
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_iv.py::test_diagnostics_card",
-      "metrics": [],
+      "metrics": [
+        {
+          "nparts": [
+            [
+              0.031098289811019517,
+              0.2544451735022971
+            ]
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "rd_iv.card": {
@@ -3336,7 +4168,22 @@
     },
     {
       "scenario": "tests/golden/test_linear.py::test_segmented",
-      "metrics": [],
+      "metrics": [
+        {
+          "fit.coef": [
+            132.22578914663163,
+            -1.7794736477543882,
+            -20.05809662955464,
+            -1.4946523787141435
+          ],
+          "fit.se": [
+            4.788704239802043,
+            0.42749849755058694,
+            5.38825265963182,
+            0.4400832986614136
+          ]
+        }
+      ],
       "status": "passed",
       "references": {
         "timeseries.segmented_ols_hac2": {
@@ -3390,12 +4237,34 @@
     },
     {
       "scenario": "tests/golden/test_longterm.py::test_linear_identity",
-      "metrics": [],
+      "metrics": [
+        {
+          "r.absolute.value": 7.0,
+          "expected": 7
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_longterm.py::test_binary_tail_couplings",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.tables['sensitivity'].ate.tolist()": [
+            -1.0,
+            -0.5,
+            0.0,
+            0.5,
+            1.0
+          ],
+          "expected": [
+            -1,
+            -0.5,
+            0,
+            0.5,
+            1
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
@@ -3416,42 +4285,98 @@
     },
     {
       "scenario": "tests/golden/test_many.py::test_hartung_knapp",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.meta['tau2']": 7.547619047619046,
+          "expected": 7.5476190476190474
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_match.py::test_reuse_variance",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 4.0,
+          "expected": 4
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_maturity.py::test_hand_calculated",
-      "metrics": [],
+      "metrics": [
+        {
+          "rows.at_risk.tolist()": [
+            6,
+            4,
+            2
+          ],
+          "expected": [
+            6,
+            4,
+            2
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_mediation.py::test_four_cells",
-      "metrics": [],
+      "metrics": [
+        {
+          "[e.absolute.value for e in effects]": [
+            2.749999999999989,
+            2.000000000000011,
+            4.75
+          ],
+          "[2.75, 2, 4.75]": [
+            2.75,
+            2,
+            4.75
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_mmm.py::test_roi_moments",
-      "metrics": [],
+      "metrics": [
+        {
+          "prior.mean() * 40": 120.0,
+          "expected": 120
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_mmm.py::test_roi_small_relative_error",
-      "metrics": [],
+      "metrics": [
+        {
+          "mean": 5000.000000000002,
+          "expected": 5000
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_mmm.py::test_roi_large_budget",
-      "metrics": [],
+      "metrics": [
+        {
+          "prior.mean() * 500000": 1499999.9999999998,
+          "expected": 1500000
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_mmm.py::test_roi_high_revenue",
-      "metrics": [],
+      "metrics": [
+        {
+          "prior.mean()": 47.99999999999999,
+          "expected": 48
+        }
+      ],
       "status": "passed"
     },
     {
@@ -3512,7 +4437,11 @@
     },
     {
       "scenario": "tests/golden/test_mpdta_absorb.py::test_mpdta_twfe",
-      "metrics": [],
+      "metrics": [
+        {
+          "x @ y / (x @ x)": -0.03654893667406698
+        }
+      ],
       "status": "passed",
       "references": {
         "did_mpdta.twfe_cr1.beta": -0.036548936674066945
@@ -3520,12 +4449,22 @@
     },
     {
       "scenario": "tests/golden/test_mpdta_absorb.py::test_mpdta_untreated_singletons",
-      "metrics": [],
+      "metrics": [
+        {
+          "singleton.sum()": 20,
+          "expected": 20
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_neighbours.py::test_joint_se",
-      "metrics": [],
+      "metrics": [
+        {
+          "net.absolute.value": 1.0,
+          "expected": 1
+        }
+      ],
       "status": "passed"
     },
     {
@@ -3670,17 +4609,58 @@
     },
     {
       "scenario": "tests/golden/test_qte.py::test_firpo",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.absolute.value": 1.0,
+          "expected": 1
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_qte.py::test_transport",
-      "metrics": [],
+      "metrics": [
+        {
+          "observed": 11.0,
+          "expected": 11
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_qte.py::test_weighted_median_bounds",
-      "metrics": [],
+      "metrics": [
+        {
+          "[row.absolute[1:] for row in rows]": [
+            [
+              1.0,
+              1.0
+            ],
+            [
+              0.0,
+              2.0
+            ],
+            [
+              1.0,
+              1.0
+            ]
+          ],
+          "expected": [
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
@@ -3757,27 +4737,52 @@
     },
     {
       "scenario": "tests/golden/test_refute.py::test_exact_rank",
-      "metrics": [],
+      "metrics": [
+        {
+          "c.statistic": 0.09090909090909091,
+          "expected": 0.09090909090909091
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_refute.py::test_short_its_confirmation",
-      "metrics": [],
+      "metrics": [
+        {
+          "c.params['adjusted_low']": -1.080740949911685,
+          "expected": -1.0807409499116876
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_resample_reference.py::test_six_units",
-      "metrics": [],
+      "metrics": [
+        {
+          "observed": 0.13333333333333333,
+          "expected": 0.13333333333333333
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_resample_reference.py::test_direct_refits[webb]",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.statistic": -1.270135655518282,
+          "t": -1.270135655518282
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_resample_reference.py::test_direct_refits[rademacher]",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.statistic": -1.270135655518282,
+          "t": -1.270135655518282
+        }
+      ],
       "status": "passed"
     },
     {
@@ -3895,27 +4900,58 @@
     },
     {
       "scenario": "tests/golden/test_sdid.py::test_all_231_pairs",
-      "metrics": [],
+      "metrics": [
+        {
+          "len(effect.tables['placebo'])": 231,
+          "expected": 231
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_segments.py::test_hand_calculation",
-      "metrics": [],
+      "metrics": [
+        {
+          "[e.absolute.value for e in table]": [
+            1.5,
+            4.5
+          ],
+          "expected": [
+            1.5,
+            4.5
+          ]
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_segments.py::test_binary_sampling_variance",
-      "metrics": [],
+      "metrics": [
+        {
+          "table[0].meta['raw_se'] ** 2": 0.1284722222222222,
+          "expected": 0.1284722222222222
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_segments.py::test_known_variance_limit",
-      "metrics": [],
+      "metrics": [
+        {
+          "overall": 0.045500263896358445,
+          "expected": 0.04550026389636
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_select.py::test_dr_loss",
-      "metrics": [],
+      "metrics": [
+        {
+          "loss": 6.5,
+          "expected": 6.5
+        }
+      ],
       "status": "passed"
     },
     {
@@ -4000,7 +5036,13 @@
     },
     {
       "scenario": "tests/golden/test_series.py::test_series_reference",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": -20.855724299379897,
+          "e.tables['forecast'].se.iloc[-1]": 7.0958316267243955,
+          "e.meta['loglike']": -38.44786905220934
+        }
+      ],
       "status": "passed",
       "references": {
         "timeseries.segmented_ols_hac2": {
@@ -4037,7 +5079,12 @@
     },
     {
       "scenario": "tests/golden/test_shift_share.py::test_four_shocks",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 2.0,
+          "expected": 2
+        }
+      ],
       "status": "passed"
     },
     {
@@ -4075,72 +5122,150 @@
     },
     {
       "scenario": "tests/golden/test_staggered_random.py::test_two_waves",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.absolute.value": 3.0,
+          "expected": 3
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback.py::test_known_exposure",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 1.4285714285714284,
+          "expected": 1.4285714285714286
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback.py::test_joint_probability[random-4]",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.absolute.value": 4.0,
+          "expected": 4.0
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback.py::test_joint_probability[balanced-6]",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.absolute.value": 6.0,
+          "expected": 6.0
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback_design.py::test_theorem_two_and_normal_mde",
-      "metrics": [],
+      "metrics": [
+        {
+          "plan.mde": 2.8015852181129683,
+          "expected": 2.801585218112968
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback_design.py::test_shared_shock_penalty",
-      "metrics": [],
+      "metrics": [
+        {
+          "plan.floor": 2.214847587074149,
+          "expected": 2.2148475870741486
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback_randomization.py::test_four_blocks[balanced-0.3333333333333333]",
-      "metrics": [],
+      "metrics": [
+        {
+          "p": 0.3355732885342293,
+          "truth": 0.3333333333333333
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback_randomization.py::test_four_blocks[random-0.125]",
-      "metrics": [],
+      "metrics": [
+        {
+          "p": 0.12411751764964701,
+          "truth": 0.125
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback_randomization.py::test_two_blocks[carryover-0.125]",
-      "metrics": [],
+      "metrics": [
+        {
+          "p": 0.125317493650127,
+          "truth": 0.125
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback_randomization.py::test_two_blocks[anticipation-0.25]",
-      "metrics": [],
+      "metrics": [
+        {
+          "p": 0.25439491210175796,
+          "truth": 0.25
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_switchback_randomization.py::test_balanced_carryover_exact_tail",
-      "metrics": [],
+      "metrics": [
+        {
+          "check.statistic": 0.06666666666666667,
+          "truth": 0.06666666666666667
+        },
+        {
+          "check.statistic": 0.06666666666666667,
+          "truth": 0.06666666666666667
+        },
+        {
+          "check.statistic": 0.06666666666666667,
+          "truth": 0.06666666666666667
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_synth_adjustments.py::test_two_donors",
-      "metrics": [],
+      "metrics": [
+        {
+          "observed": 1.0,
+          "expected": 1
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_synth_adjustments.py::test_prop99_cv",
-      "metrics": [],
+      "metrics": [
+        {
+          "result.tables['weights'].weight.sum()": 1.0,
+          "expected": 1
+        }
+      ],
       "status": "passed"
     },
     {
       "scenario": "tests/golden/test_synth_adjustments.py::test_refit_rank",
-      "metrics": [],
+      "metrics": [
+        {
+          "e.absolute.value": 5.0,
+          "expected": 5
+        }
+      ],
       "status": "passed"
     },
     {

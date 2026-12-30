@@ -37,7 +37,9 @@ def test_shared_lags() -> None:
         maturity_mode="correct",
     )
     e = lift.did.att_gt(p, aggregate="event")
-    assert e.absolute.value == pytest.approx(10)
+    expected = 10
+    print(e.absolute.value, expected)
+    assert e.absolute.value == pytest.approx(expected)
     assert e.se == pytest.approx(10 / np.sqrt(27))
     np.testing.assert_allclose(
         e.tables["event_cov"].to_numpy()[-2:, -2:], 100 / 27, atol=1e-10, rtol=0

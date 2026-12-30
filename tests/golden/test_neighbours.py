@@ -13,5 +13,7 @@ def test_joint_se() -> None:
     )
     s = lift.Study(p, question="Net?", assignment="staged", primary="did.two_by_two")
     net = s.run().neighbours[-1]
-    assert net.absolute.value == pytest.approx(1)
+    expected = 1
+    print(net.absolute.value, expected)
+    assert net.absolute.value == pytest.approx(expected)
     assert net.se == pytest.approx((2 * 8 / 3**2) ** 0.5)

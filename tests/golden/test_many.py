@@ -14,7 +14,9 @@ def test_hartung_knapp() -> None:
         for v, s in zip(x, np.sqrt(var), strict=True)
     ]
     result = lift.meta.pool(effects)
-    assert result.meta["tau2"] == pytest.approx(ref.tau2)
+    expected = ref.tau2
+    print(result.meta["tau2"], expected)
+    assert result.meta["tau2"] == pytest.approx(expected)
     assert result.meta["i2"] == pytest.approx(ref.i2)
     np.testing.assert_allclose(
         result.absolute, [ref.mean_effect_re, *ref.conf_int(use_t=True)[3]], atol=1e-10, rtol=0

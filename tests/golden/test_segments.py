@@ -14,7 +14,9 @@ def test_hand_calculation() -> None:
     )
     cs = CrossSection(frame, "y", "d", ("x",))
     table = segments(cs, "x")
-    assert [e.absolute.value for e in table] == pytest.approx([1.5, 4.5])
+    expected = [1.5, 4.5]
+    print([e.absolute.value for e in table], expected)
+    assert [e.absolute.value for e in table] == pytest.approx(expected)
     # Four independent equal variance contributions with one df each.
     # Q=4 now follows F(1,4), equivalently |t(4)| >= 2.
     assert table[0].meta["heterogeneity_p"] == pytest.approx(0.11611652351681556)
@@ -32,7 +34,9 @@ def test_binary_sampling_variance() -> None:
         {"x": [0] * 6 + [1] * 6, "d": [0] * 4 + [1] * 2 + [0] * 4 + [1] * 2, "y": [0] * 11 + [1]}
     )
     table = segments(CrossSection(frame, "y", "d"), "x", shrink=False)
-    assert table[0].meta["raw_se"] ** 2 == pytest.approx(5 / 144 + 3 / 32)
+    expected = 5 / 144 + 3 / 32
+    print(table[0].meta["raw_se"] ** 2, expected)
+    assert table[0].meta["raw_se"] ** 2 == pytest.approx(expected)
     assert table[1].meta["raw"] == 0.5
     assert table[1].meta["raw_se"] ** 2 == pytest.approx(5 / 144 + 1 / 8)
 
@@ -42,5 +46,7 @@ def test_known_variance_limit() -> None:
     df = np.full(2, np.inf)
     overall = _heterogeneity(np.array([1.0, 5.0]), np.full(2, 2.0), df)
     contrasts = _p(np.array([-4.0, 4.0]), np.full(2, 4.0), df)
-    assert overall == pytest.approx(0.04550026389636)
+    expected = 0.04550026389636
+    print(overall, expected)
+    assert overall == pytest.approx(expected)
     assert contrasts == pytest.approx([0.04550026389636] * 2)

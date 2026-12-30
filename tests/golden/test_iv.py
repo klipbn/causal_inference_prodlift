@@ -53,7 +53,9 @@ def test_liml_reference():
     )
     ref = IVLIML(y, np.ones(len(y)), d, np.column_stack((z, w))).fit()
     e = iv.liml(cs)
-    assert e.absolute.value == pytest.approx(ref.params.iloc[-1], abs=1e-8)
+    expected = ref.params.iloc[-1]
+    print(e.absolute.value, expected)
+    assert e.absolute.value == pytest.approx(expected, abs=1e-8)
     assert e.meta["sargan_p"] == pytest.approx(ref.sargan.pval, abs=1e-8)
 
 
@@ -68,6 +70,7 @@ def test_diagnostics_card(golden):
     )
     assert abs(iv.effective_f(cs).statistic / ref["first_stage_F_HC1"] - 1) < 1e-6
     nparts = iv.anderson_rubin(cs).parts
+    print(nparts)
     assert len(nparts) == 1
     assert nparts[0] == pytest.approx(ref["anderson_rubin_ci_HC1"], rel=1e-6, abs=0)
 
