@@ -180,7 +180,7 @@ class Effect:
             estimate += " ± " + _number(self.se, digits, locale)
         line = f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
         notes = [c.text(locale) for c in self.checks if c.params.get("summary")]
-        if self.method.startswith("iv.") and "ar" in self.meta:
+        if (self.method.startswith("iv.") or self.method == "rdd.fuzzy") and "ar" in self.meta:
             parts = " ∪ ".join(
                 ("(-∞" if a == -math.inf else "[" + _number(a, None, locale))
                 + ("; " if locale == "ru" else ", ")

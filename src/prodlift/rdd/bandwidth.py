@@ -40,7 +40,9 @@ def _terms(
     return c * var, float(moment * (pilot @ y)), float(moment**2 * pvar)
 
 
-def select(cs: CrossSection, p: int, kernel: str, inference: str, cer: bool) -> tuple[float, float]:
+def select(
+    cs: CrossSection, p: int, kernel: str, inference: str, cer: bool, derivative: int = 0
+) -> tuple[float, float]:
     """Minimize plug-in MSE recursively, then apply the CER rate if requested."""
     df = cs.data
     assert cs.running
@@ -65,7 +67,7 @@ def select(cs: CrossSection, p: int, kernel: str, inference: str, cer: bool) -> 
     upper = max(floor, float(abs(x).max()))
     # Estimate the highest derivative first, then the bias derivative and jump.
     d = b = upper
-    for degree, v in [(p + 2, p + 2), (p + 1, p + 1), (p, 0)]:
+    for degree, v in [(p + 2, p + 2), (p + 1, p + 1), (p, derivative)]:
         left, right = [_terms(*s, degree, v, c, d, kernel) for s in sides]
         variance = (2 * v + 1) * (left[0] + right[0])
         squared = (right[1] - left[1]) ** 2

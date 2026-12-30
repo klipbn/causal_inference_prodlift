@@ -103,6 +103,9 @@ study.report("report.html", format="html")
 | `obs.regression` | CrossSection | certified |
 | `obs.tmle` | CrossSection | validated |
 | `rdd.density` | CrossSection | certified |
+| `rdd.fuzzy` | CrossSection | validated |
+| `rdd.kink` | CrossSection | experimental |
+| `rdd.local_randomization` | CrossSection | validated |
 | `rdd.placebo_cutoffs` | CrossSection | validated |
 | `rdd.sharp` | CrossSection | certified |
 | `refute.run` | Effect | validated |

@@ -57,7 +57,15 @@ def projection(u: Array, w: Array, p: int, y: Array) -> tuple[Array, Array]:
 
 
 def side(
-    x: Array, y: Array, h: float, b: float, p: int, kernel: str, inference: str, weights: Array
+    x: Array,
+    y: Array,
+    h: float,
+    b: float,
+    p: int,
+    kernel: str,
+    inference: str,
+    weights: Array,
+    derivative: int = 0,
 ) -> Side:
     """Fit one sorted side on the union of both bandwidths."""
     if len(x) <= p + 2:
@@ -66,9 +74,9 @@ def side(
     wb = weights * kernel_weights(x / b, kernel)
     main, residual = projection(x / h, wh, p, y)
     pilot, pilot_residual = projection(x / b, wb, p + 1, y)
-    intercept = main[0]
-    bias = (intercept @ (x / b) ** (p + 1)) * pilot[-1]
-    joint = np.column_stack((intercept, intercept - bias))
+    target = main[derivative] / h**derivative
+    bias = (target @ (x / b) ** (p + 1)) * pilot[-1]
+    joint = np.column_stack((target, target - bias))
     if inference == "nn":
         noise = neighbors(x, y - y.mean())[:, None]
     else:

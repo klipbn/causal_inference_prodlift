@@ -478,5 +478,16 @@
   "iv.relevance": "Instrument relevance",
   "iv.disconnected": "No single interval describes the confidence set.",
   "iv.sargan": "Sargan test under constant variance, p = {p:.4g}",
-  "iv.exclusion_missing": "To assume no direct effect, supply both assume_exclusion=True and a rationale in exclusion. These data cannot verify this assumption."
+  "iv.exclusion_missing": "To assume no direct effect, supply both assume_exclusion=True and a rationale in exclusion. These data cannot verify this assumption.",
+  "method.rdd.fuzzy": "Fuzzy discontinuity at the cutoff",
+  "method.rdd.kink": "Slope change at the cutoff",
+  "method.rdd.local_randomization": "Randomization in a cutoff window",
+  "rdd.monotone": "Eligibility affects outcomes only through participation and never lowers participation. The effect concerns compliers at the cutoff.",
+  "rdd.binary": "Specify binary treatment (0 or 1) for fuzzy RD.",
+  "rdd.groups": "Fuzzy RD inversion requires at least 30 independent clusters. Expand the window or collect more clusters.",
+  "rdd.random": "Within the cutoff window, eligibility is as good as random. The interval assumes a constant additive effect in this window.",
+  "rdd.window": "Use independent unweighted rows, a positive window radius and integer permutation count, and a level between zero and one.",
+  "rdd.baseline": "Specify pre-treatment covariates for balance selection or supply a fixed window radius.",
+  "rdd.balance": "No suitable two-sided window. Check baseline balance and support on both sides.",
+  "rdd.smooth_slope": "The counterfactual slope is continuous. The reported change is per score unit at the cutoff."
 }

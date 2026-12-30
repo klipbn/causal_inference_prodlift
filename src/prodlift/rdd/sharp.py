@@ -30,13 +30,20 @@ def _bandwidth(value: Bandwidth) -> float:
 
 
 def _fit(
-    cs: CrossSection, h: float, b: float, p: int, kernel: str, inference: str
+    cs: CrossSection,
+    h: float,
+    b: float,
+    p: int,
+    kernel: str,
+    inference: str,
+    derivative: int = 0,
+    outcome: str | None = None,
 ) -> tuple[Array, Array, dict[str, int]]:
     if not cs.running or not np.isfinite(cs.cutoff):
         raise DataProblem(tr("rdd.running"))
     df = cs.data
     x = df[cs.running].to_numpy(float) - cs.cutoff
-    y = df[cs.outcome].to_numpy(float)
+    y = df[outcome or cs.outcome].to_numpy(float)
     weights = df[cs.weight].to_numpy(float) if cs.weight else np.ones_like(x)
     n = {"rows": len(x)}
     scores = np.zeros((len(x), 2))
@@ -45,7 +52,7 @@ def _fit(
     for name, mask, sign in [("left", x < 0, -1), ("right", x >= 0, 1)]:
         idx = np.flatnonzero(mask & active)
         idx = idx[np.argsort(x[idx])]
-        fit = side(x[idx], y[idx], h, b, p, kernel, inference, weights[idx])
+        fit = side(x[idx], y[idx], h, b, p, kernel, inference, weights[idx], derivative)
         scores[idx] = sign * fit.scores
         estimates += sign * fit.estimates
         n[name] = int(mask.sum())
@@ -124,18 +131,45 @@ def _intervals(
 
 
 def _sensitivity(
-    cs: CrossSection, h: float, b: float, p: int, kernel: str, inference: str, values: Array
+    cs: CrossSection,
+    h: float,
+    b: float,
+    p: int,
+    kernel: str,
+    inference: str,
+    values: Array,
+    derivative: int,
 ) -> pd.DataFrame:
     """Keep the bias correction ratio fixed across the grid."""
     sensitivity = []
     for scale in (0.5, 1.0, 2.0):
         try:
-            fit = values if scale == 1 else _fit(cs, h * scale, b * scale, p, kernel, inference)[0]
+            fit = (
+                values
+                if scale == 1
+                else _fit(cs, h * scale, b * scale, p, kernel, inference, derivative)[0]
+            )
             estimate = fit[1]
         except NotIdentified:
             estimate = np.nan
         sensitivity.append((scale, h * scale, b * scale, estimate))
     return pd.DataFrame(sensitivity, columns=["scale", "h", "b", "coef"]).set_index("scale")
+
+
+def _validate(
+    cs: CrossSection, kernel: str, inference: str, p: int, derivative: int, level: float
+) -> None:
+    if (
+        kernel not in ("triangular", "uniform", "epanechnikov")
+        or inference not in ("nn", "cluster", "hc0")
+        or not isinstance(p, int)
+        or isinstance(p, bool)
+        or p < derivative
+        or not 0 < level < 1
+    ):
+        raise DataProblem(tr("rdd.options"))
+    if not cs.running or not np.isfinite(cs.cutoff):
+        raise DataProblem(tr("rdd.running"))
 
 
 @method(
@@ -188,28 +222,33 @@ def sharp(
     >>> rdd.sharp(sim.threshold().data, h=.45, b=.75).estimand
     'RD'
     """
+    return _estimate(cs, h, b, kernel, p, inference, level, seed, 0)
+
+
+def _estimate(
+    cs: CrossSection,
+    h: Bandwidth | Literal["cer"],
+    b: Bandwidth,
+    kernel: str,
+    p: int,
+    inference: str | None,
+    level: float,
+    seed: int,
+    derivative: int,
+) -> Effect:
+    name = "rdd.kink" if derivative else "rdd.sharp"
     if inference is None:
         inference = "cluster" if cs.cluster else "nn"
-    if (
-        kernel not in ("triangular", "uniform", "epanechnikov")
-        or inference not in ("nn", "cluster", "hc0")
-        or not isinstance(p, int)
-        or isinstance(p, bool)
-        or p < 0
-        or not 0 < level < 1
-    ):
-        raise DataProblem(tr("rdd.options"))
-    if not cs.running or not np.isfinite(cs.cutoff):
-        raise DataProblem(tr("rdd.running"))
+    _validate(cs, kernel, inference, p, derivative, level)
     pilot = None
     if h in ("auto", "cer"):
-        main, pilot = select(cs, p, kernel, inference, h == "cer")
+        main, pilot = select(cs, p, kernel, inference, h == "cer", derivative)
         h = main
     if b == "auto":
         b = _bandwidth(h) / ratio(p, kernel)
     h, b = _bandwidth(h), _bandwidth(b)
-    values, scores, n = _fit(cs, h, b, p, kernel, inference)
-    widths = _sensitivity(cs, h, b, p, kernel, inference, values)
+    values, scores, n = _fit(cs, h, b, p, kernel, inference, derivative)
+    widths = _sensitivity(cs, h, b, p, kernel, inference, values, derivative)
     if pilot is not None:
         widths["pilot_b"] = pilot
     coef = values[[0, 1, 1]]
@@ -223,18 +262,20 @@ def sharp(
     error = float(se[-1])
     checks = cs.issues()
     return Effect(
-        "rdd.sharp",
+        name,
         cs.outcome,
-        "RD",
+        "RKD" if derivative else "RD",
         Interval(value, float(low[-1]), float(high[-1])),
         se=error,
         p_value=probability,
         level=level,
         inference=inference,
         n=n,
-        claim=decide_claim("rdd.sharp", "threshold", checks),
+        claim=decide_claim(name, "threshold", checks),
         checks=checks,
-        assumptions=_ASSUMPTIONS + (("rdd.symmetry",) if inference == "permutation" else ()),
+        assumptions=_ASSUMPTIONS
+        + (("rdd.smooth_slope",) if derivative else ())
+        + (("rdd.symmetry",) if inference == "permutation" else ()),
         tables={"estimates": table, "bandwidth": widths},
         influence=scores,
     )
