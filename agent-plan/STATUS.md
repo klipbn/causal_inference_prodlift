@@ -189,4 +189,4 @@
 
 ## Фаза 10. Uplift и политика
 
-▶ T10.1 — Модели эффекта. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T10.1 — Модели эффекта. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_uplift.py tests/golden/test_uplift.py tests/properties/test_uplift.py — 34 passed, make check.
