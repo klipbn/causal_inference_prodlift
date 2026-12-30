@@ -148,7 +148,10 @@ def _estimate(
         level=level,
         inference="abadie_imbens",
         checks=checks,
-        tables={"pairs": pairs},
+        tables={
+            "pairs": pairs,
+            "differences": pd.DataFrame({"difference": y[pairs.treated] - y[pairs.control]}),
+        },
         meta={"unmatched_fraction": float(excluded)},
         assumptions=_ASSUMPTIONS,
     )

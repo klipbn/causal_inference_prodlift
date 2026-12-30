@@ -96,6 +96,11 @@ study.report("report.html", format="html")
 | `obs.regression` | CrossSection | certified |
 | `obs.tmle` | CrossSection | validated |
 | `refute.run` | Effect | validated |
+| `sens.dml_ovb` | Effect | validated |
+| `sens.evalue` | Effect | certified |
+| `sens.ovb` | LinearFit | certified |
+| `sens.rosenbaum` | Effect | validated |
+| `sens.tipping_point` | Effect | validated |
 | `series.counterfactual` | Series | validated |
 | `series.its` | Series | certified |
 | `series.structural` | Series | certified |

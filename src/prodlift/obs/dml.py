@@ -38,6 +38,9 @@ def _score(
         signal = g1 - g0 + d * (y - g1) / p - (1 - d) * (y - g0) / (1 - p)
         theta = float(signal.mean())
         score = signal - theta
+        residual = y - fitted
+        alpha = d / p - (1 - d) / (1 - p)
+        riesz = 2 / (p * (1 - p)) - alpha**2
     else:
         fitted = crossfit.predict(outcome, x, y, parts)
         v = d - m
@@ -46,10 +49,19 @@ def _score(
             raise invalid_field("treatment")
         theta = float(v @ (y - fitted) / moment)
         score = v * (y - fitted - theta * v) / (moment / len(v))
+        residual = y - fitted - theta * v
+        riesz = 2 / np.mean(v**2) - (v / np.mean(v**2)) ** 2
+    # Orthogonal moments for the product of residual and Riesz variances.
+    sigma = np.mean(residual**2)
+    nu = np.mean(riesz)
+    product_score = nu * (residual**2 - sigma) + sigma * (riesz - nu)
     influence = score / len(y)
     se = np.linalg.norm(influence)
     row = {
         "estimate": float(theta),
+        "sensitivity_product": float(sigma * nu),
+        "product_variance": float(product_score @ product_score / len(y) ** 2),
+        "product_covariance": float(influence @ product_score / len(y)),
         "se": float(se),
         "outcome_rmse": float(np.sqrt(np.mean((y - fitted) ** 2))),
         "treatment_rmse": float(np.sqrt(np.mean((d - m) ** 2))),
