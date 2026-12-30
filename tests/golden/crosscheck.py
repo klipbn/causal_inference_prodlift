@@ -19,14 +19,15 @@ def test_crosscheck(golden: Callable[[str], Any]) -> None:
     print(rows.to_string(index=False))
     for (name, package), target in expected.items():
         row = rows.set_index(["dataset", "package"]).loc[name, package]
-        assert row.estimate == pytest.approx(
-            target, abs=0.001 if name == "prop99" else 1e-6, rel=1e-6
+        expected_value = (
+            pytest.approx(target, abs=1e-3)
+            if name == "prop99"
+            else pytest.approx(target, rel=1e-6, abs=0)
         )
+        assert row.estimate == expected_value
         assert row.se > 0 and row.version
         assert row.delta_se < 0.1
-        assert row.prodlift == pytest.approx(
-            target, abs=0.001 if name == "prop99" else 1e-6, rel=1e-6
-        )
+        assert row.prodlift == expected_value
         if name == "prop99":
             assert row.own_se is None and row.scale == row.se
         else:
@@ -37,5 +38,5 @@ def test_crosscheck(golden: Callable[[str], Any]) -> None:
         ("DoubleML", "dml.plr"),
     ]:
         assert rows.set_index("package").loc[package, "se"] == pytest.approx(
-            golden(key)[1], rel=1e-6
+            golden(key)[1], rel=1e-6, abs=0
         )

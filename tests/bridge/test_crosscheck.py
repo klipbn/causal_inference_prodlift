@@ -28,3 +28,32 @@ def test_shift_and_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(__import__("sys").modules, "linearmodels", None)
     with pytest.raises(MissingExtra, match="linearmodels"):
         crosscheck(e, cs)
+
+
+def test_denominator_weights_rejected() -> None:
+    i, t = np.indices((40, 5))
+    df = pd.DataFrame(
+        {"i": i.ravel(), "t": t.ravel(), "y": np.random.default_rng(3).normal(size=i.size)}
+    )
+    df["den"] = np.where(df.i % 2, 1, 10)
+    df["g"] = np.where(df.i < 20, 3, 0)
+    panel = pl.Panel(df, "i", "t", "y", cohort="g", denominator="den")
+    effect = pl.did.twfe(panel)
+    with pytest.raises(DataProblem):
+        crosscheck(effect, panel)
+
+
+@pytest.mark.parametrize(("left", "right"), [(False, True), (True, False), (False, False)])
+def test_nondefault_plr_rejected(left: bool, right: bool) -> None:
+    from sklearn.linear_model import LinearRegression
+
+    df = pd.DataFrame(np.random.default_rng(4).normal(size=(100, 3)), columns=["x", "d", "y"])
+    cs = pl.CrossSection(df, "y", "d", ("x",))
+    effect = pl.obs.dml_plr(
+        cs,
+        LinearRegression(fit_intercept=left),
+        LinearRegression(fit_intercept=right),
+        folds=np.arange(len(df)) % 5,
+    )
+    with pytest.raises(DataProblem):
+        crosscheck(effect, cs)

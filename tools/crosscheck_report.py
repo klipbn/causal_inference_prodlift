@@ -123,7 +123,10 @@ The gap does not have a standard normal sampling distribution.
   folds assigned by zero-based row number modulo five.
 
 Only complete, unweighted inputs with default clustering are supported.
-Panel comparisons use no covariates. PLR requires explicit splits.
+Panel comparisons exclude covariates and denominator weights. PLR requires
+explicit splits and two default scikit-learn LinearRegression models.
+Refit older PLR effects to record whether both models used defaults.
+
 ## CI and installation matrix
 
 Core installations require only NumPy, pandas and SciPy. Crosscheck packages

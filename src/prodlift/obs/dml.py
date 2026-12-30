@@ -1,5 +1,7 @@
 """Cross-fitted orthogonal scores and repeated sample splitting (arXiv:1608.00060)."""
 
+from dataclasses import replace
+from importlib import import_module
 from typing import Any
 
 import numpy as np
@@ -179,7 +181,16 @@ def dml_plr(
     >>> round(dml_plr(CrossSection(df,"y","d",("x",))).absolute.value)
     2
     """
-    return _fit(cs, outcome_model, treatment_model, folds, repeats, seed, level, False, 0.01)
+    effect = _fit(cs, outcome_model, treatment_model, folds, repeats, seed, level, False, 0.01)
+    # The registry retains only class names. Record whether a default refit is safe.
+    models = (outcome_model, treatment_model)
+    if all(type(model).__module__.startswith("sklearn.") for model in models):
+        linear = import_module("sklearn.linear_model").LinearRegression
+
+        defaults = linear().get_params()
+        if all(type(model) is linear and model.get_params() == defaults for model in models):
+            return replace(effect, meta={**effect.meta, "default_linear_regression": True})
+    return effect
 
 
 @method(

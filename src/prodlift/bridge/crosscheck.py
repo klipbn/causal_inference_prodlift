@@ -125,6 +125,7 @@ def crosscheck(effect: Effect, data: Panel | CrossSection) -> pd.DataFrame:
 
     Pass the original data in the original order. For outcome-only synthetic
     control use the sample SD of donor placebo gaps when no SE is available.
+    Panels with denominator weights are unsupported.
     PLR requires explicit fold labels and default LinearRegression learners.
     Agreement checks implementation, not identification.
 
@@ -140,6 +141,10 @@ def crosscheck(effect: Effect, data: Panel | CrossSection) -> pd.DataFrame:
     panel = effect.method.startswith(("did.", "synth."))
     _require(isinstance(data, Panel if panel else CrossSection))
     _require(data.weight is None and data.cluster is None and data.outcome == effect.outcome)
+    if isinstance(data, Panel):
+        _require(data.denominator is None)
+    if effect.method == "obs.dml_plr":
+        _require(effect.meta.get("default_linear_regression") is True)
     if "fingerprint" in effect.meta:
         _require(data.fingerprint() == effect.meta["fingerprint"])
     name = _PACKAGES[effect.method]

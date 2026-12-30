@@ -618,7 +618,7 @@
   "method.bridge.pyfixest.feols": "OLS coefficient with optional fixed effects",
   "method.bridge.causal_learn.pc": "PC graph hypothesis with bootstrap stability",
   "method.bridge.crosscheck": "Independent estimate comparison",
-  "crosscheck.spec": "Unsupported specification or different sample. Use the original unweighted data and a supported estimator.",
+  "crosscheck.spec": "Unsupported specification or different sample. Use the original unweighted data without denominator weights. For PLR, refit with explicit folds and two default LinearRegression models.",
   "crosscheck.scale": "Check that estimates are finite and the reference SE is positive.",
   "crosscheck.review": "Do sample, treatment timing, covariates and folds match?",
   "other.missing": "Install the missing package with pip install {package}.",
