@@ -26,9 +26,20 @@ def grid(q: ArrayLike, level: float) -> Float:
     return p
 
 
+def _prefix_mass(weights: Float) -> Float:
+    """Sum adjacent pairs recursively to limit roundoff at CDF jumps."""
+    if len(weights) < 2:
+        return weights.copy()
+    mass = weights.copy()
+    pairs = weights[::2][: len(weights) // 2] + weights[1::2]
+    mass[1::2] = _prefix_mass(pairs)
+    mass[2::2] += mass[1:-1:2]
+    return mass
+
+
 def quantile(y: Float, p: Float, w: Float, *, strict: bool = False) -> Float:
     order = np.argsort(y)
-    cdf = np.cumsum(w[order])
+    cdf = _prefix_mass(w[order])
     cdf /= cdf[-1]
     # Resolve roundoff at jumps of the normalized empirical CDF.
     index = np.searchsorted(cdf, p + (1e-14 if strict else -1e-14))

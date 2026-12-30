@@ -73,3 +73,12 @@ def test_launch_is_not_a_full_post_period():
     p = lift.Panel(df, "i", "t", "y", cohort="g", cohort_meaning="includes_launch")
     with pytest.raises(lift.NotIdentified):
         lift.qte.changes_in_changes(p, q=0.5)
+
+
+def test_discrete_median_under_replication():
+    for copies in (2, 1000, 10000):
+        d = np.repeat([0, 1], 2 * copies)
+        y = np.tile(np.repeat([0, 1], copies), 2) + d
+        cs = lift.CrossSection(pd.DataFrame({"y": y, "d": d}), "y", "d")
+        rows = lift.qte.effect(cs, q=[0.5 - 1e-12, 0.5, 0.5 + 1e-12])
+        assert [row.absolute[1:] for row in rows] == [(1, 1), (0, 2), (1, 1)]
