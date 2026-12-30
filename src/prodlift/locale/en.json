@@ -1,4 +1,10 @@
 {
+  "method.rdd.density": "Running density at the cutoff",
+  "method.rdd.placebo_cutoffs": "Placebo cutoffs and covariate balance",
+  "rdd.smooth": "Independent scores have a smooth density near the cutoff.",
+  "rdd.density": "Density jump t={statistic:.3f}, p={p_value:.4f}. Duplicate share {repeat_share:.1%}. Check for rounding and sorting.",
+  "rdd.placebo_cutoffs": "Placebo and covariate tests, adjusted p={statistic:.4f}. Donut radius {radius:.4g}.",
+  "rdd.radius": "Choose a positive finite donut radius leaving points on both sides.",
   "method.rdd.sharp": "Sharp discontinuity at the cutoff",
   "rdd.continuity": "The effect applies only at the cutoff. Potential outcomes vary smoothly and units cannot sort precisely around the cutoff.",
   "rdd.support": "Too few distinct scores on one side. Widen h and b or reduce p.",

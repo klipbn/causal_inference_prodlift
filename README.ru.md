@@ -102,6 +102,8 @@ study.report("report.html", format="html")
 | `obs.negative_control` | CrossSection | validated |
 | `obs.regression` | CrossSection | certified |
 | `obs.tmle` | CrossSection | validated |
+| `rdd.density` | CrossSection | certified |
+| `rdd.placebo_cutoffs` | CrossSection | validated |
 | `rdd.sharp` | CrossSection | certified |
 | `refute.run` | Effect | validated |
 | `sens.dml_ovb` | Effect | validated |
