@@ -29,6 +29,17 @@ EMPTY_ASSUMPTIONS = {
 
 def example(key: str, doc: str) -> str:
     """Supply the imports normally provided by module doctest globals."""
+    if key == "dag.test":
+        return """import numpy as np
+import pandas as pd
+from prodlift.dag import Graph, test
+
+a, noise_b, noise_c = np.random.default_rng(42).normal(size=(3, 150))
+b = a + noise_b
+data = pd.DataFrame({"A": a, "B": b, "C": b + noise_c})
+checks = test(Graph([("A", "B"), ("B", "C")]), data)
+(check,) = checks  # A and C should be independent given B.
+print(check.params["r"], check.statistic)  # partial correlation, adjusted p"""
     module, name = key.rsplit(".", 1)
     lines = [f"from prodlift.{module} import {name}"]
     cases = doctest.DocTestParser().get_examples(doc)
@@ -148,6 +159,24 @@ Power = P(T < −q) + P(T > q) for noncentral T with df ν and shift λ.
 """
 
 CONTRASTS = {
+    "dag.test": """For each implied independence, regress both endpoints on the k conditioning
+variables and an intercept. Let r be the correlation of the two residuals
+across n observations. For A → B → C, residualize A and C on B (k = 1).
+t = |r|√((n−k−2)/(1−r²))
+p = 2 P(T ≥ t), where T has a Student distribution with n−k−2 degrees
+of freedom. Apply Holm correction across implications. Each check reports
+the adjusted p as its statistic and fails at or below 0.05.""",
+    "sens.tipping_point": """shift = max(0, effect − minimum)
+Use the absolute point estimate for an Effect. A downward shift of 3
+takes 4 to the threshold 1. Any larger shift puts it below the threshold.
+If the estimate is already at or below the threshold, the infimum is zero.""",
+    "experiment.quantile": """Δ = Q_q(treated) − Q_q(control)
+For the example medians, Δ = 7.5 − 4.5 = 3. Resample units within each
+arm and use the standard deviation of bootstrap contrasts as the SE.""",
+    "sim.series": """Let D indicate periods at or after launch, x be the shared standard
+normal shock and ε the outcome noise.
+Y = 10 + 0.05 t + x + ε + D (effect + heterogeneity × x)
+control = (10 + x) (1 + violation × D)""",
     "iv.effective_f": """Let X contain the intercept and controls. Residualize treatment and
 the K excluded instruments on X to obtain d and Z. Project d onto Z:
 P = Z (Zᵀ Z)⁻¹ Zᵀ, v = d − P d, ν = n − rank(X) − K.

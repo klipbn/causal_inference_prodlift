@@ -113,3 +113,36 @@ def test_diagnostic_formulas(tmp_path: Path) -> None:
     assert "f = |β / SE| / √ν" in sensitivity
     assert "RV(f) = 2f / (√(f² + 4) + f)" in sensitivity
     assert "RV(max(0, f − c))" in sensitivity
+
+
+def test_graph_example(tmp_path: Path) -> None:
+    generate(tmp_path)
+    page = (tmp_path / "methods/dag.test.md").read_text(encoding="utf-8")
+    script = tmp_path / "chain.py"
+    script.write_text(page.split("```python\n")[1].split("```")[0], encoding="utf-8")
+    (check,) = runpy.run_path(str(script))["checks"]
+    assert check.id == "dag.independence"
+    assert 0 < check.params["p"] == check.statistic < 1
+
+
+def test_graph_calculation(tmp_path: Path) -> None:
+    generate(tmp_path)
+    page = (tmp_path / "methods/dag.test.md").read_text(encoding="utf-8")
+    assert "t = |r|√((n−k−2)/(1−r²))" in page.split("## Example")[0]
+
+
+def test_tipping_calculation(tmp_path: Path) -> None:
+    generate(tmp_path)
+    page = (tmp_path / "methods/sens.tipping_point.md").read_text(encoding="utf-8")
+    assert "max(0, effect − minimum)" in page.split("## Example")[0]
+    assert lift.sens.tipping_point(4, 1).shift == 3
+    assert lift.sens.tipping_point(1, 4).shift == 0
+
+
+def test_quantile_and_series_calculations(tmp_path: Path) -> None:
+    generate(tmp_path)
+    folder = tmp_path / "methods"
+    quantile = (folder / "experiment.quantile.md").read_text(encoding="utf-8")
+    series = (folder / "sim.series.md").read_text(encoding="utf-8")
+    assert "7.5 − 4.5 = 3" in quantile
+    assert "control = (10 + x) (1 + violation × D)" in series
