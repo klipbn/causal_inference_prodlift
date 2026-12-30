@@ -194,4 +194,4 @@
 ✅ T10.3 — Группы и сегменты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_segments.py tests/golden/test_segments.py tests/properties/test_segments.py — 11 passed, make check.
 ✅ T10.4 — Кому показывать. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_policy.py tests/golden/test_policy.py tests/properties/test_policy.py — 22 passed, make check.
 ✅ T10.5 — Выбор модели. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_select.py tests/golden/test_select.py tests/properties/test_select.py — 8 passed, make check.
-▶ T10.6 — Каузальный лес через мост. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T10.6 — Каузальный лес через мост. uv run --locked --group reference --python 3.13 --extra forest pytest --import-mode=importlib -q tests/bridge/test_econml.py tests/coverage/test_uplift.py tests/golden/test_uplift.py — 18 passed, make check.
