@@ -177,3 +177,60 @@ def unregistered(): pass
     finally:
         sys.modules.pop("prodlift.tutorial", None)
         vars(lift).pop("tutorial", None)
+
+
+def test_phase_eleven_catalog() -> None:
+    expected = {
+        "longterm.maturity": "validated",
+        "longterm.ppi": "validated",
+        "longterm.surrogate_index": "experimental",
+        "mediation.natural": "validated",
+        "qte.effect": "validated",
+        "qte.changes_in_changes": "validated",
+        "explain.lmdi": "certified",
+        "explain.shapley": "certified",
+        "explain.kitagawa": "certified",
+        "explain.segments": "validated",
+    }
+    actual = {}
+    for family in ("longterm", "mediation", "qte", "explain"):
+        for row in lift.methods(family).itertuples():
+            actual[row.id] = row.tier
+            assert callable(getattr(getattr(lift, family), row.id.split(".")[1]))
+    assert actual == expected
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_accounting_reports(lang: str) -> None:
+    a = pd.DataFrame({"g": np.arange(100) % 2, "r": np.ones(100)})
+    b = a.assign(r=1 + a.g)
+    x, y = {"x": 1, "y": 3}, {"x": 2, "y": 4}
+    reports = [
+        lift.explain.lmdi(x, y, list(x)),
+        lift.explain.shapley(x, y, lambda d: d["x"] * d["y"]),
+        lift.explain.kitagawa(a.head(2).assign(w=1), b.head(2).assign(w=2), "g", "r", "w"),
+        lift.explain.segments(a, b, "g", "r"),
+        lift.explain.segments(a, a, "g", "r"),
+    ]
+    assert not reports[-2].table.empty and reports[-1].table.empty
+    for report in reports:
+        assert report.claim == "accounting"
+        summary = report.summary(lang).casefold()
+        assert ("изменение" if lang == "ru" else "change") in summary
+        assert not re.search(r"из[-‑– ]за|причин|эффект|caus|effect|due to|reason", summary)
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_phase_eleven_examples(lang: str, capsys: pytest.CaptureFixture[str]) -> None:
+    import runpy
+
+    for script, numbers in [
+        ("attribution_lag", ("4.00%", "10.00%", "+6.00")),
+        ("why_ctr_dropped", ("4.40%", "3.30%", "-1.10", "-1.20", "+0.10")),
+    ]:
+        main = runpy.run_path(str(ROOT / "examples" / f"{script}.py"))["main"]
+        main(lang)
+        output = capsys.readouterr().out
+        assert all(number in output for number in numbers)
+        assert ("п.п." if lang == "ru" else "pp") in output
+        assert not re.search(r"из-за|причин|эффект|caus|effect|due to|reason", output.casefold())

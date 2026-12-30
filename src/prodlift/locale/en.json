@@ -565,6 +565,8 @@
   "method.explain.shapley": "Shapley decomposition",
   "method.explain.kitagawa": "Rate and mix decomposition",
   "method.explain.segments": "Segment search",
+  "example.week": "Ten-day conversion, first closed week {baseline:.2%}. Latest week so far {raw:.2%}.\nAssuming stable delays, the correction is {delta:+.2f} pp, bringing the estimate to {adjusted:.2%}.\nAfter ten days the recorded rate was {final:.2%}.",
+  "example.ctr": "CTR fell from {before:.2f}% to {after:.2f}% ({total:+.2f} pp).\nTraffic mix shifted toward mobile ({mix:+.2f} pp). CTR rose on both devices ({rate:+.2f} pp combined).",
   "explain.total": "Observed change {total:+.6g}",
   "explain.none": "No segments passed the threshold.",
   "explain.rate": "Rate",
