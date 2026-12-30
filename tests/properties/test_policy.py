@@ -23,3 +23,18 @@ def test_optimum(budget, capacity, direction):
             ratio = net[rows][mask].sum() / np.sort(net[rows])[-capacity:].sum()
             print(kind, len(rows), ratio)
             assert ratio >= 0.95 and mask.sum() <= capacity
+
+
+@pytest.mark.parametrize("kind", ["threshold", "tree"])
+def test_budget_with_tied_maximum(kind):
+    x = np.tile([0, 1, 0, 1], 500)
+    d = np.tile([0, 0, 1, 1], 500)
+    effect = 2 + 9 * x
+    cs = CrossSection(pd.DataFrame({"x": x, "d": d, "y": d * effect}), "y", "d", ("x",))
+    p = uplift.policy(cs, effect, cost=1, budget=100, kind=kind)
+    for rows in (p.evaluation_rows, np.arange(len(x))):
+        mask = p.assign(cs.data.iloc[rows])
+        gain = (effect[rows][mask] - 1).sum()
+        print(kind, len(rows), gain)
+        assert mask.sum() == 100
+        assert gain == 1000

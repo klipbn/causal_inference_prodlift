@@ -49,6 +49,22 @@ class _Node:
         )
 
 
+def _hurdles(net: Vector, quantiles: list[float]) -> Vector:
+    """Separate a tied budget boundary from both cheaper and better groups."""
+    levels = np.unique(net)
+    cuts = [0.0]
+    for cut in np.quantile(net, quantiles):
+        i = int(np.searchsorted(levels, cut))
+        if levels[i] != cut:
+            cuts.append(float(cut))
+            continue
+        # At the boundary itself the tied group contributes zero split gain.
+        for j in (i - 1, i + 1):
+            if 0 <= j < len(levels):
+                cuts.append(float(0.5 * cut + 0.5 * levels[j]))
+    return np.unique(np.maximum(0.0, cuts))
+
+
 def _tree(x: Vector, net: Vector, hurdle: Vector, depth: int = 2) -> _Node:
     """Search quantile splits with lookahead so interactions can win at the root."""
     best = _Node(float(net.mean()), float(np.maximum(0, net.sum() - hurdle * len(net)).sum()))
@@ -279,7 +295,7 @@ def policy(
         if limit is not None and 0 < limit < len(x):
             ranking = _ranking(x[train], net[train])
             q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
-            hurdle = np.unique(np.maximum(0.0, np.r_[0.0, np.quantile(net[train], q)]))
+            hurdle = _hurdles(net[train], q)
         tree = _tree(x[train], net[train], hurdle)
         predict = tree.predict
         net = predict(x[rows])
