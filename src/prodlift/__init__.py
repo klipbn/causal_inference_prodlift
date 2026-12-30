@@ -13,6 +13,7 @@ _EXPORTS: dict[str, str] = {
     "UpliftModel": "uplift",
     "Policy": "uplift",
     "SwitchbackDesign": "switchback",
+    "guide": "agent",
     "Study": "study",
     "StudyResult": "study",
     "Protocol": "study",

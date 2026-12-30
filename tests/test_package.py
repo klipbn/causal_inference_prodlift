@@ -29,13 +29,18 @@ def check_archives(directory: Path) -> None:
     (wheel,) = directory.glob("*.whl")
     (archive,) = directory.glob("*.tar.gz")
     assert wheel.stat().st_size < 1_000_000
+    skill = Path("src/prodlift/agent/SKILL.md").read_bytes()
     with ZipFile(wheel) as package:
+        assert package.read("prodlift/agent/SKILL.md") == skill
         assert "prodlift/py.typed" in package.namelist()
         assert all(
             path.startswith("prodlift/") or path.partition("/")[0].endswith(".dist-info")
             for path in package.namelist()
         )
     with open_tar(archive) as source:
+        (member,) = [m for m in source if m.name.endswith("/src/prodlift/agent/SKILL.md")]
+        stream = source.extractfile(member)
+        assert member.isfile() and stream is not None and stream.read() == skill
         roots = {Path(item.name).parts[1] for item in source if item.isfile()}
         # Hatchling force-includes VCS ignore metadata when present.
         assert roots - {".gitignore"} == {
