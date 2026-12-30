@@ -298,14 +298,16 @@ def policy(
             raise invalid_field("rows")
         # Preserve ranking at both evaluation and deployment capacities.
         hurdle = np.zeros(1)
-        if limit is not None and 0 < limit < len(x):
+        if limit is not None and limit > 0:
+            # A future batch can exceed capacity even when development fits.
             ranking = (
                 predict
                 if isinstance(score, UpliftModel) or callable(score)
                 else _ranking(x[train], net[train])
             )
-            q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
-            hurdle = _hurdles(net[train], q)
+            if limit < len(x):
+                q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
+                hurdle = _hurdles(net[train], q)
         tree = _tree(x[train], net[train], hurdle)
         predict = tree.predict
         net = predict(x[rows])

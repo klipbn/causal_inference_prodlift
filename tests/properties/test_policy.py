@@ -53,3 +53,19 @@ def test_rare_right_group(kind):
         print(kind, len(rows), gain)
         assert mask.sum() == 10
         assert gain >= 0.95 * 100
+
+
+@pytest.mark.parametrize("budget", [200, 250])
+def test_tree_budget_binds_only_on_larger_batches(budget):
+    x = np.tile([0, 1, 0, 1], 50)
+    d = np.tile([0, 0, 1, 1], 50)
+    cs = CrossSection(pd.DataFrame({"x": x, "d": d, "y": d * (2 + 9 * x)}), "y", "d", ("x",))
+    p = uplift.policy(cs, lambda z: 2 + 9 * z[:, 0], cost=1, budget=budget, kind="tree")
+    for n in (budget, 20, budget + 17, budget):
+        batch = np.repeat([0, 1], n)[:, None]
+        mask = p.assign(batch)
+        gain = (1 + 9 * batch[mask, 0]).sum()
+        print(budget, len(batch), gain)
+        assert gain == (11 * n if 2 * n <= budget else 10 * budget)
+        expected = np.arange(2 * n) if 2 * n <= budget else np.arange(n, n + budget)
+        np.testing.assert_array_equal(np.flatnonzero(mask), expected)
