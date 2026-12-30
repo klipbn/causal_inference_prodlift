@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Iterable, Iterator
-from itertools import product
+from itertools import pairwise, product
 from typing import TYPE_CHECKING
 
 from ..core.checks import Check
@@ -123,37 +123,50 @@ def frontdoor(g: Graph, a: str, b: str) -> Sets:
     return _ordered(z for z in valid if not any(s < z for s in valid))
 
 
+def _two_arms(adj: Adj, parents: set[str], v: str, a: str, b: str) -> bool:
+    """Find disjoint arms from two parents of v to distinct endpoints."""
+    # Split each vertex into an entry and an exit with unit capacity.
+    # Two augmentations suffice. Reverse arcs let the second reroute the first.
+    residual: Adj = {"source": set(), "sink": set()}
+    for x, neighbors in adj.items():
+        if x == v:
+            continue
+        residual["+" + x] = {"-" + x}
+        residual["-" + x] = {"sink"} if x in (a, b) else {"+" + y for y in neighbors if y != v}
+        if x in parents:
+            residual["source"].add("+" + x)
+    for _ in range(2):
+        route = path(residual, "source", "sink", ())
+        if not route:
+            return False
+        for x, y in pairwise(route):
+            residual[x].remove(y)
+            residual[y].add(x)
+    return True
+
+
 def _collider_controls(g: Graph, a: str, b: str, z: set[str]) -> set[str]:
     from .graph import closure
 
-    parents = {x: ps - {a} for x, ps in g._parents.items()}
     controls: dict[str, set[str]] = {}
     for x in z:
-        for v in closure(parents, [x]):
-            if v != b and len(parents[v]) >= 2:
-                controls.setdefault(v, set()).add(x)
-    if not controls:
-        return set()
+        for v in closure(g._parents, [x]):
+            controls.setdefault(v, set()).add(x)
 
-    # Trace simple active paths. Another open path can mask a collider
-    # in a global connectivity test, even when the paths share vertices.
-    neighbors = {x: ps | (g._children[x] if x != a else set()) for x, ps in parents.items()}
-    possible = set.union(*controls.values())
+    # Inside ancestors of Z every collider is active. Outside, an arm
+    # leaving this region must follow arrows forward to avoid a closed
+    # collider. Conditioned nodes can only be traversed between parents.
+    adj: Adj = {}
+    for x in g.nodes:
+        targets = set() if x in z else g._children[x]
+        if x in controls:
+            targets = targets | (g._parents[x] - z)
+        adj[x] = targets
     found: set[str] = set()
-    stack = [([a], set[str]())]
-    while stack and found != possible:
-        route, activated = stack.pop()
-        v = route[-1]
-        if v == b:
-            found.update(activated)
-            continue
-        for w in neighbors[v].difference(route):
-            collider = len(route) > 1 and route[-2] in parents[v] and w in parents[v]
-            if collider:
-                if v in controls:
-                    stack.append(([*route, w], activated | controls[v]))
-            elif v not in z:
-                stack.append(([*route, w], activated))
+    for v, nodes in controls.items():
+        parents = g._parents[v] - z
+        if v not in (a, b) and len(parents) >= 2 and _two_arms(adj, parents, v, a, b):
+            found.update(nodes)
     return found
 
 
@@ -166,9 +179,8 @@ def check(g: Graph, a: str, b: str, z: set[str]) -> tuple[Check, ...]:
     for x in sorted(z & descendants):
         key = "dag.mediator" if x in ancestors else "dag.descendant"
         checks.append(Check(key, "fail", params={"node": x}))
-    if path(g._moral(z | {a, b}, [a]), a, b, z):
-        for x in sorted(_collider_controls(g, a, b, z)):
-            checks.append(Check("dag.collider", "fail", params={"node": x}))
-        if not checks:
-            checks.append(Check("dag.open", "fail", params={"a": a, "b": b}))
+    for x in sorted(_collider_controls(g, a, b, z)):
+        checks.append(Check("dag.collider", "fail", params={"node": x}))
+    if not checks and path(g._moral(z | {a, b}, [a]), a, b, z):
+        checks.append(Check("dag.open", "fail", params={"a": a, "b": b}))
     return tuple(checks)

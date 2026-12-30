@@ -19,7 +19,7 @@
   "dag.invalid": "Use named nodes and acyclic edges such as A -> Y. Declare latent nodes in the graph.",
   "dag.query": "Use distinct graph nodes and exclude endpoints from controls. Identification requires observed inputs.",
   "dag.mediator": "{node} is a mediator. Remove it to avoid blocking part of the total effect.",
-  "dag.descendant": "{node} follows treatment. Choose pre-treatment controls.",
+  "dag.descendant": "{node} is a descendant of treatment. Choose pre-treatment controls.",
   "dag.collider": "Conditioning on {node} opens a path through a collider. Remove {node}.",
   "dag.open": "An open back-door path links {a} and {b}. Check for unmeasured common causes.",
   "dag.data": "Check {cols}. Supply enough complete numeric observations with no collinearity or duplicate names.",

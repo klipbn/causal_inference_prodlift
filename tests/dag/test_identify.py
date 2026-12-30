@@ -103,3 +103,66 @@ def test_random_adjustments() -> None:
                 if back.d_separated(a, b, group) and not any(s.issubset(group) for s in expected):
                     expected.append(frozenset(group))
         assert g.adjustment_sets(a, b) == tuple(sorted(expected, key=lambda s: (len(s), sorted(s))))
+
+
+def test_descendant_collider() -> None:
+    graph = Graph("A->C;U->C;U->Y;A->Y")
+    checks = graph.check_adjustment("A", "Y", "C")
+    assert [(c.id, c.params["node"]) for c in checks] == [
+        ("dag.descendant", "C"),
+        ("dag.collider", "C"),
+    ]
+    assert "descendant" in checks[0].text("en") and "потом" in checks[0].text("ru")
+    assert "opens" in checks[1].text("en") and "открывает" in checks[1].text("ru")
+    assert [c.id for c in graph.check_adjustment("A", "Y", ["C", "U"])] == ["dag.descendant"]
+
+
+def test_dense_dead_end() -> None:
+    from time import perf_counter
+
+    graph = Graph(
+        [(f"X{i}", f"X{j}") for j in range(25) for i in range(j)]
+        + [(f"X{i}", "A") for i in range(25)]
+        + [("X0", "Y"), ("X0", "B"), ("B", "C"), ("D", "C"), ("A", "Y")]
+    )
+    start = perf_counter()
+    checks = graph.check_adjustment("A", "Y", "C")
+    assert perf_counter() - start < 1
+    assert [c.id for c in checks] == ["dag.open"]
+
+
+def test_random_collider_explanations() -> None:
+    import random
+    from itertools import combinations
+
+    rng = random.Random(143)
+    for _ in range(800):
+        nodes = list("ABCDEFG"[: rng.randint(2, 7)])
+        edges = {e for e in combinations(nodes, 2) if rng.random() < 0.45}
+        g = Graph(edges, nodes=nodes)
+        a, b = rng.sample(nodes, 2)
+        z = {x for x in nodes if x not in (a, b) and rng.random() < 0.5}
+        activated = {x: {x} & z for x in nodes}
+        for x, y in sorted(edges, reverse=True):
+            activated[x].update(activated[y])
+        expected: set[str] = set()
+        pending = [([a], set[str]())]
+        connected = False
+        while pending:
+            route, reasons = pending.pop()
+            v = route[-1]
+            if v == b:
+                connected = True
+                expected.update(reasons)
+                continue
+            for w in set(nodes).difference(route):
+                if (v, w) not in edges and (w, v) not in edges:
+                    continue
+                if len(route) > 1 and (route[-2], v) in edges and (w, v) in edges:
+                    if activated[v]:
+                        pending.append(([*route, w], reasons | activated[v]))
+                elif v not in z:
+                    pending.append(([*route, w], reasons))
+        assert g.d_separated(a, b, z) == (not connected)
+        checks = g.check_adjustment(a, b, z)
+        assert {c.params["node"] for c in checks if c.id == "dag.collider"} == expected

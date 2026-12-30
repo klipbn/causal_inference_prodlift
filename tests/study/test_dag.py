@@ -10,7 +10,9 @@ from prodlift.dag import Graph
 def study(graph: Graph, *controls: str) -> Study:
     rng = np.random.default_rng(1)
     x, m, y = rng.normal(size=(3, 200))
-    frame = pd.DataFrame({"X": x, "M": m, "Y": y + x, "A": rng.binomial(1, 0.5, len(x))})
+    frame = pd.DataFrame(
+        {"X": x, "C" if "C" in controls else "M": m, "Y": y + x, "A": rng.binomial(1, 0.5, len(x))}
+    )
     return Study(
         CrossSection(frame, "Y", "A", controls),
         question="Effect?",
@@ -46,3 +48,11 @@ def test_observed_and_rejected() -> None:
     assert any(
         c.status == "fail" and "X" in c.text("ru") and "Y" in c.text("en") for c in plan.checks
     )
+
+
+def test_descendant_collider() -> None:
+    plan = study(Graph("A->C;U->C;U->Y;A->Y"), "C").plan()
+    assert {c.id for c in plan.checks if c.status == "warn" and c.params.get("node") == "C"} == {
+        "dag.descendant",
+        "dag.collider",
+    }
