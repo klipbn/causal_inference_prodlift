@@ -173,3 +173,5 @@
 
 ✅ T9.1 — Разрыв при заданной полосе. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sharp.py tests/golden/test_rdd.py tests/properties/test_sharp.py — 24 passed, make check.
 ✅ T9.5 — Инструменты. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_iv.py tests/golden/test_iv.py tests/properties/test_iv.py — 19 passed, make check.
+▶ T9.2 — Выбор полосы. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+▶ T9.6 — Инструменты с признаками. Тесты приёмки → реализация → независимая проверка → make check после rebase.
