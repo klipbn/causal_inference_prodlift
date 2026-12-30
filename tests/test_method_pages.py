@@ -5,7 +5,7 @@ import runpy
 from pathlib import Path
 
 import prodlift as lift
-from docs._ext.registry import generate
+from docs._ext.registry import CONTRASTS, generate
 
 
 def test_method_pages(tmp_path: Path) -> None:
@@ -33,6 +33,10 @@ def test_method_pages(tmp_path: Path) -> None:
             "Sources",
         ):
             assert f"## {title}" in page
+        calculation = page.split("```text\n")[1].split("```")[0].strip()
+        assert calculation and "\n" in calculation, row.id
+        if row.id in CONTRASTS or row.id.startswith("bridge."):
+            assert CONTRASTS[row.id] in calculation
         for token in (*spec.references, *spec.golden, *spec.coverage):
             assert token in page
         example = re.findall(r"^```python\n(.*?)^```", page, re.MULTILINE | re.DOTALL)[0]
@@ -146,3 +150,34 @@ def test_quantile_and_series_calculations(tmp_path: Path) -> None:
     series = (folder / "sim.series.md").read_text(encoding="utf-8")
     assert "7.5 − 4.5 = 3" in quantile
     assert "control = (10 + x) (1 + violation × D)" in series
+
+
+def test_dml_bias_example(tmp_path: Path) -> None:
+    generate(tmp_path)
+    page = (tmp_path / "methods/sens.dml_ovb.md").read_text(encoding="utf-8")
+    calculation = page.split("## Formula and calculation")[1].split("## Example")[0]
+    assert "√(s·cf_y·cf_d/(1−cf_d))" in calculation
+    assert "s = mean(residual²) × mean(Riesz score)" in calculation
+    script = tmp_path / "bound.py"
+    script.write_text(page.split("```python\n")[1].split("```")[0], encoding="utf-8")
+    result = runpy.run_path(str(script))
+    products = result["fit"].tables["splits"]["sensitivity_product"]
+    expected = (products / 90).pow(0.5).median()
+    assert f"{result['bound'].bias:.8f}" == f"{expected:.8f}" == "0.08798444"
+    assert f"{expected:.8f}" in calculation
+
+
+def test_operational_definitions(tmp_path: Path) -> None:
+    generate(tmp_path)
+    for key, expression in {
+        "sens.rosenbaum": "Γ/(1+Γ)",
+        "explain.segments": "maxima ≥ score",
+        "explain.shapley": "v(S ∪ {j}) − v(S)",
+        "explain.lmdi": "(a − b)/(log a − log b)",
+        "explain.kitagawa": "Σ (p₁ − p₀)(r₁ + r₀)/2",
+        "design.aa": "10%",
+        "design.backtest": "(1 + exceedances)/(1 + trials)",
+        "sens.evalue": "RR + √",
+    }.items():
+        page = (tmp_path / f"methods/{key}.md").read_text(encoding="utf-8")
+        assert expression in page.split("## Formula and calculation")[1].split("## Example")[0]

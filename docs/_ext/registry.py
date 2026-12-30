@@ -29,6 +29,16 @@ EMPTY_ASSUMPTIONS = {
 
 def example(key: str, doc: str) -> str:
     """Supply the imports normally provided by module doctest globals."""
+    if key == "sens.dml_ovb":
+        return """import numpy as np
+import pandas as pd
+from prodlift import CrossSection, obs, sens
+
+rng = np.random.default_rng(4)
+data = pd.DataFrame(rng.normal(size=(100, 3)), columns=list("ydx"))
+fit = obs.dml_plr(CrossSection(data, "y", "d", ("x",)), seed=1)
+bound = sens.dml_ovb(fit, cf_y=0.1, cf_d=0.1)
+print(f"{bound.bias:.8f}", bound.low, bound.high)"""
     if key == "dag.test":
         return """import numpy as np
 import pandas as pd
@@ -159,6 +169,53 @@ Power = P(T < −q) + P(T > q) for noncentral T with df ν and shift λ.
 """
 
 CONTRASTS = {
+    "sens.dml_ovb": """For each cross-fitting repetition, read sensitivity_product from
+fit.tables["splits"]. This estimates the product of the short model's
+outcome residual variance and the squared norm of its Riesz representer:
+s = mean(residual²) × mean(Riesz score).
+For PLR, v = D − E[D|X], residual = Y − E[Y|X] − θv and
+mean(Riesz score) = 1/mean(v²), using held-out predictions.
+For IRM, residual = Y − g(D,X) and the Riesz score is
+2/(p(1−p)) − (D/p − (1−D)/(1−p))² for clipped propensity p.
+With 0 ≤ cf_y ≤ 1 and 0 ≤ cf_d < 1, the worst-case shift is
+B = √(s·cf_y·cf_d/(1−cf_d)).
+Return the median B across repetitions. The limits use θ ± B with
+sampling uncertainty. In this PLR example, median s ≈ 0.69671354 and
+both shares are 0.1, giving a median bias of 0.08798444 outcome units
+per unit of treatment.""",
+    "sens.rosenbaum": """For k positive differences among n nonzero pairs, use
+p(Γ) = P[Binomial(n, Γ/(1+Γ)) ≥ k]. Return Γ = 1 if p(1) ≥ 0.05,
+otherwise solve p(Γ) = 0.05 for the odds ratio that erases significance.""",
+    "explain.kitagawa": """For normalized shares p and rates r, sum over groups:
+mix = Σ (p₁ − p₀)(r₁ + r₀)/2, rate = Σ (r₁ − r₀)(p₁ + p₀)/2.""",
+    "explain.lmdi": """For positive new and old row products a and b, factor j contributes
+Σ_rows L(a,b) log(new_j/old_j), L(a,b) = (a − b)/(log a − log b), L(a,a) = a.""",
+    "explain.shapley": """Let v(S) evaluate the hybrid with factors in S replaced.
+Average v(S ∪ {j}) − v(S) over permutations, with S preceding j.""",
+    "explain.segments": """Slice contribution = slice sum after / total rows after
+                   − slice sum before / total rows before.
+Keep disjoint candidates with (1 + count(permutation maxima ≥ score))
+/ (1 + permutations) ≤ α, in descending score order.""",
+    "bridge.causal_learn.pc": """For d variables and conditioning sets up to size k, test at
+α / [C(d,2) Σ_{i=0}^k C(d−2,i)]. Stability = adjacent resamples / resamples.""",
+    "bridge.crosscheck": "Standardized gap = |external estimate − original estimate| / scale. Review gaps > 0.1.",
+    "bridge.dowhy.refute": "Warn if the permutation test gives p < 0.05, otherwise pass.",
+    "bridge.dowhy.attribute": """Average the change in simulated sink mean when switching one
+mechanism from old to new, over orders of switching mechanisms.""",
+    "bridge.mmm.lift_tests": "Each row maps delta_y = effect.absolute.value and sigma = its SE.",
+    "bridge.mmm.roi_prior": "scale = √log(1 + (s/m)²), loc = log(m) − scale²/2.",
+    "bridge.causalml.tree": "Leaf contrast = treated leaf mean − control leaf mean.",
+    "bridge.pyfixest.feols": "Minimize Σᵢ (Yᵢ − Xᵢβ − absorbed effectsᵢ)² and return β_term.",
+    "bridge.causalpy.synthetic_control": "Gap = mean_post(Y_t − Σ_j w_j Y_jt).",
+    "bridge.stochtree.bcf": "CATE(x) = posterior average of tau(x) across retained draws.",
+    "series.structural": "Effect = mean_post(observed outcome − state model forecast).",
+    "series.counterfactual": """For horizon h, e_i = mean of observed minus forecast over
+the h periods starting at origin i. For nonconstant history,
+effect = mean post gap − mean_i(e_i).""",
+    "decide.verdict": """Require a causal or conditional causal claim and finite inputs.
+Ship if prob_positive ≥ 0.9, prob_worth ≥ 0.5 and the 10th percentile
+is at least −max_loss when specified. Stop if prob_positive ≤ 0.1.
+Otherwise request more data.""",
     "dag.test": """For each implied independence, regress both endpoints on the k conditioning
 variables and an intercept. Let r be the correlation of the two residuals
 across n observations. For A → B → C, residualize A and C on B (k = 1).
