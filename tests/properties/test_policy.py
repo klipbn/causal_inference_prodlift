@@ -72,7 +72,7 @@ def test_tree_budget_binds_only_on_larger_batches(budget):
 
 
 @pytest.mark.parametrize("kind", ["threshold", "tree"])
-@pytest.mark.parametrize("center", [999, 1000])
+@pytest.mark.parametrize("center", [997, 999, 1000])
 def test_narrow_interior_group(kind, center):
     x = np.arange(2000)
     d = np.random.default_rng(314).integers(2, size=len(x))

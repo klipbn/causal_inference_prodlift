@@ -532,5 +532,5 @@
   "policy.none": "Gain per person vs none {gain:.4g} (95% CI [{low:.4g}, {high:.4g}]).",
   "policy.all": "Gain per person vs all {gain:.4g} (95% CI [{low:.4g}, {high:.4g}]).",
   "policy.vector": "Replay scores only on the original or evaluation batch in order. For new batches pass independent predictions to assign(X, score=...).",
-  "policy.predicted": "Keep up to {n} highest leaf gains. Break ties by higher predicted net gain, then row order."
+  "policy.predicted": "If the budget binds, select up to {n} people from eligible leaves by positive predicted net gain, breaking ties by input order."
 }

@@ -153,7 +153,10 @@ def _assign(net: Vector, limit: int | None, x: Vector, ranking: Ranking) -> NDAr
         if ranking is None:
             order = np.argsort(-net, kind="stable")
         else:
-            order = np.lexsort((-ranking(x), -net))
+            priority = ranking(x)
+            mask &= priority > 0
+            eligible = np.flatnonzero(mask)
+            order = eligible[np.argsort(-priority[eligible], kind="stable")]
         mask[order[limit:]] = False
     return mask
 
@@ -308,9 +311,9 @@ def policy(
     fixed CATE vector. A vector supports threshold replay only on the original
     ordered batch. Only models carry overlap information. Tree mode distils
     scores on a random half and reports results on the remaining rows.
-    Budget is total money per batch. Tree leaves rank by mean predicted net
-    benefit. Under a cap, predicted net benefit breaks leaf ties before row
-    order. Vectors replay on the original and evaluation batches in order.
+    Budget is total money per batch. The tree selects eligible leaves.
+    Under a binding cap, allocate in descending order of positive predicted
+    net benefit within that pool, breaking ties by input order. Vectors replay on the original and evaluation batches in order.
     For new capped batches supply independent predictions via assign(X, score=...).
     Both splits may use the same feature. Boundaries are estimated from
     training rows only. A depth-two tree cannot represent arbitrary effects or guarantee
