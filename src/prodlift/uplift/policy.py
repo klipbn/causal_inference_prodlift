@@ -19,6 +19,7 @@ from .learner import learner
 from .model import UpliftModel, Vector
 
 Predict = Callable[[Vector], Vector]
+Ranking = Predict | tuple[int, int] | None
 
 
 @dataclass(frozen=True)
@@ -100,25 +101,25 @@ def _matrix(X: ArrayLike | pd.DataFrame, names: tuple[str, ...]) -> Vector:
 
 
 def _ranking(x: Vector, net: Vector) -> tuple[int, int] | None:
-    """Use a feature for ties only if it reproduces the training order strictly."""
+    """Use a feature for ties only if it preserves every strict training preference."""
     for j, col in enumerate(x.T):
         order = np.argsort(col)
         if np.all(np.diff(col[order]) > 0):
             delta = np.diff(net[order])
-            if np.all(delta > 0):
+            if np.all(delta >= 0) and np.any(delta > 0):
                 return j, 1
-            if np.all(delta < 0):
+            if np.all(delta <= 0) and np.any(delta < 0):
                 return j, -1
     return None
 
 
-def _assign(
-    net: Vector, limit: int | None, x: Vector, ranking: tuple[int, int] | None
-) -> NDArray[np.bool_]:
+def _assign(net: Vector, limit: int | None, x: Vector, ranking: Ranking) -> NDArray[np.bool_]:
     mask = net > 0
     if limit is not None and mask.sum() > limit:
         if ranking is None:
             order = np.argsort(-net, kind="stable")
+        elif callable(ranking):
+            order = np.lexsort((-ranking(x), -net))
         else:
             j, direction = ranking
             order = np.lexsort((-direction * x[:, j], -net))
@@ -141,7 +142,7 @@ class Policy:
     _overlap: bool
     _unit: float
     _price: float
-    _ranking: tuple[int, int] | None
+    _ranking: Ranking
 
     def assign(self, X: ArrayLike | pd.DataFrame) -> NDArray[np.bool_]:
         """Apply the spending cap to this batch, breaking ties as described in rules."""
@@ -157,6 +158,8 @@ class Policy:
         if self._limit is not None:
             if self._ranking is None:
                 rule += " " + tr("policy.limit", lang, n=self._limit)
+            elif callable(self._ranking):
+                rule += " " + tr("policy.predicted", lang, n=self._limit)
             else:
                 j, direction = self._ranking
                 key = "policy.high" if direction > 0 else "policy.low"
@@ -265,7 +268,10 @@ def policy(
     ordered batch. Only models carry overlap information. Tree mode distils
     scores on a random half and reports results on the remaining rows.
     Budget is total money per batch. Tree leaves rank by mean predicted net
-    benefit. Evaluation uses two-fold linear/logistic nuisance fits.
+    benefit. Under a cap, models and callables break ties by predicted net
+    benefit. For fixed vectors a monotone feature can proxy this ordering.
+    A depth-two tree cannot approximate arbitrary effects or guarantee
+    near-optimal allocation. Evaluation uses two-fold linear/logistic nuisance fits.
 
     Examples
     --------
@@ -293,7 +299,11 @@ def policy(
         # Preserve ranking at both evaluation and deployment capacities.
         hurdle = np.zeros(1)
         if limit is not None and 0 < limit < len(x):
-            ranking = _ranking(x[train], net[train])
+            ranking = (
+                predict
+                if isinstance(score, UpliftModel) or callable(score)
+                else _ranking(x[train], net[train])
+            )
             q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
             hurdle = _hurdles(net[train], q)
         tree = _tree(x[train], net[train], hurdle)

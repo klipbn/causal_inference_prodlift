@@ -38,3 +38,18 @@ def test_budget_with_tied_maximum(kind):
         print(kind, len(rows), gain)
         assert mask.sum() == 100
         assert gain == 1000
+
+
+@pytest.mark.parametrize("kind", ["threshold", "tree"])
+def test_rare_right_group(kind):
+    x = np.arange(2000)
+    d = np.random.default_rng(42).integers(2, size=len(x))
+    effect = 2 + 9 * (x >= 1980)
+    cs = CrossSection(pd.DataFrame({"x": x, "d": d, "y": d * effect}), "y", "d", ("x",))
+    p = uplift.policy(cs, effect, cost=1, budget=10, kind=kind, seed=0)
+    for rows in (np.arange(len(x)), p.evaluation_rows):
+        mask = p.assign(cs.data.iloc[rows])
+        gain = (effect[rows][mask] - 1).sum()
+        print(kind, len(rows), gain)
+        assert mask.sum() == 10
+        assert gain >= 0.95 * 100

@@ -529,5 +529,6 @@
   "policy.none": "Gain per person vs none {gain:.4g} (95% CI [{low:.4g}, {high:.4g}]).",
   "policy.all": "Gain per person vs all {gain:.4g} (95% CI [{low:.4g}, {high:.4g}]).",
   "policy.high": "Keep up to {n} highest net gains. For ties prefer higher {name}, then row order.",
-  "policy.low": "Keep up to {n} highest net gains. For ties prefer lower {name}, then row order."
+  "policy.low": "Keep up to {n} highest net gains. For ties prefer lower {name}, then row order.",
+  "policy.predicted": "Keep up to {n} highest leaf gains. Break ties by higher predicted net gain, then row order."
 }

@@ -64,3 +64,14 @@ def test_bound_predict_and_callable():
     p = lift.uplift.policy(cs, lambda x: x[:, 0], budget=0, cost=1)
     assert not p.assign([[4, 0]]).any()
     assert p.cost == 0 and p.value["none"] == (0, 0, 0)
+
+
+def test_tree_breaks_ties_by_deployable_net_prediction():
+    def score(x):
+        return 2 + x[:, 0] ** 2
+
+    p = lift.uplift.policy(sample(), score, kind="tree", cost=1, budget=1)
+    batch = np.array([[5, 0], [7, 0], [6, 0]])
+    assert p.assign(batch).tolist() == [False, True, False]
+    assert "predicted" in p.summary("en")
+    assert "прогноз" in p.summary("ru")
