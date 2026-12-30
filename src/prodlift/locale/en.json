@@ -1,4 +1,11 @@
 {
+  "method.longterm.maturity": "Delayed outcomes",
+  "maturity.stable": "Lag means are stable across cohorts.",
+  "maturity.input": "Check cohort dates, complete lag sequences, exposure counts and numeric values.",
+  "maturity.short": "No cohort has completed the horizon. Shorten it or wait.",
+  "maturity.shift": "Delay profiles differ by more than 10 percentage points. Inspect early and late cohorts.",
+  "maturity.cluster": "Cohort-based uncertainty may be unreliable. Supply sum_sq for independent exposure inference.",
+  "maturity.result": "Horizon estimate {value:.5g} (95% CI {low:.5g} to {high:.5g})",
   "forest.missing": "Causal forests require EconML. Run pip install \"prodlift[forest]\"",
   "uplift.select_folds": "Model selection requires cross-fitting. Set folds to an integer of at least 2.",
   "uplift.select_overlap": "Training and selection rows overlap. Use separate samples for training, selection and policy evaluation.",

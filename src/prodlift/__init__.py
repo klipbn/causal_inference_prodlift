@@ -8,6 +8,7 @@ __version__ = "0.1.0.dev0"
 
 _EXPORTS: dict[str, str] = {
     "Curve": "uplift",
+    "Maturity": "longterm",
     "UpliftModel": "uplift",
     "Policy": "uplift",
     "SwitchbackDesign": "switchback",

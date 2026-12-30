@@ -1,0 +1,91 @@
+import pandas as pd
+import pytest
+
+import prodlift as lift
+from prodlift.longterm import maturity, maturity_from_table
+
+
+def test_dates_and_returns() -> None:
+    d = pd.Timestamp("2024-02-28")
+    data = pd.DataFrame(
+        {
+            "c": [d, d, d + pd.Timedelta(days=1)],
+            "t": pd.to_datetime(["2024-02-28", "2024-02-29", "2024-03-01"]),
+            "y": [10, -2, 99],
+        }
+    )
+    r = maturity(data, exposed_at="c", converted_at="t", as_of="2024-03-01", value="y", horizon=2)
+    assert isinstance(r, lift.Maturity)
+    assert r.at_risk.tolist() == [3, 2]
+    assert r.matured.value == pytest.approx(10 / 3 - 1)
+    assert r.share.iloc[-1] == pytest.approx(10 / 7)
+    assert r.ready_at.iloc[0] == d + pd.Timedelta(days=1)
+
+
+@pytest.mark.parametrize("first,ready", [(94, 2), (95, 1), (96, 1)])
+def test_exact_threshold(first: int, ready: int) -> None:
+    data = pd.DataFrame({"c": 0, "t": [0, 1], "v": [first, 100 - first]})
+    r = maturity(data, exposed_at="c", converted_at="t", value="v", as_of=2, horizon=2)
+    assert r.ready_at.iloc[0] == ready
+
+
+def test_support() -> None:
+    with pytest.raises(lift.NotIdentified):
+        maturity(
+            pd.DataFrame({"c": [1], "t": [None]}),
+            exposed_at="c",
+            converted_at="t",
+            as_of=2,
+            horizon=2,
+        )
+    for k, n in [([0, 2], [3, 3]), ([0, 1], [3, 2]), ([0, 0], [2, 2])]:
+        with pytest.raises(lift.DataProblem):
+            maturity_from_table(
+                pd.DataFrame({"c": 0, "k": k, "n": n, "y": 0}),
+                cohort="c",
+                lag="k",
+                exposed="n",
+                value="y",
+                horizon=3,
+            )
+
+
+@pytest.mark.parametrize("late,drift", [(20, False), (90, True)])
+def test_shape(late: int, drift: bool) -> None:
+    data = pd.DataFrame(
+        [
+            (c, k, 1000, y)
+            for c in range(6)
+            for k, y in enumerate([10, 90] if c < 3 else [late, 200 - late])
+        ],
+        columns=["c", "k", "n", "y"],
+    )
+    r = maturity_from_table(data, cohort="c", lag="k", exposed="n", value="y", horizon=2)
+    assert any(x.id == "maturity.shift" and x.status == "warn" for x in r.checks) == drift
+
+
+def test_signed_table_and_calendar() -> None:
+    d = pd.Timestamp("2024-02-28")
+    next_day = d + pd.Timedelta(days=1)
+    rows = pd.DataFrame({"c": [d, d, next_day], "t": [d, next_day, None], "v": [10, -2, 0]})
+    a = maturity(rows, exposed_at="c", converted_at="t", as_of="2024-03-01", value="v", horizon=2)
+    cells = pd.DataFrame(
+        {
+            "c": [d, d, next_day],
+            "k": [0, 1, 0],
+            "n": [2, 2, 1],
+            "v": [10, -2, 0],
+            "sum_sq": [100, 4, 0],
+        }
+    )
+    b = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="v", horizon=2)
+    pd.testing.assert_frame_equal(a.table, b.table)
+    assert a.matured == b.matured
+    assert a.summary("ru") != a.summary("en")
+
+
+def test_no_conversions() -> None:
+    data = pd.DataFrame({"c": [0, 1], "t": [None, None]})
+    r = maturity(data, exposed_at="c", converted_at="t", as_of=2, horizon=2)
+    assert r.share.isna().all() and r.ready_at.isna().all()
+    assert r.matured.value == 0
