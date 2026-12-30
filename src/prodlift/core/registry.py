@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from functools import cache, wraps
+from hashlib import sha256
 from importlib import import_module
 from inspect import Parameter, signature
 from pathlib import Path
@@ -112,6 +113,24 @@ def candidates() -> tuple[MethodSpec, ...]:
     )
 
 
+def _audit_settings(name: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Fingerprint external exposure data without publishing rows in the journal."""
+    if name != "iv.shift_share":
+        return params
+    result = params.copy()
+    for key in ("shares", "shocks"):
+        if key in params:
+            try:
+                values = np.asarray(params[key], dtype="<f8")
+            except (TypeError, ValueError) as exc:
+                raise DataProblem(tr("iv.exposure")) from exc
+            result[key] = {
+                "shape": list(values.shape),
+                "sha256": sha256(values.tobytes()).hexdigest(),
+            }
+    return result
+
+
 def _obs_settings(params: dict[str, Any]) -> dict[str, Any]:
     """Keep fitted objects and training data out of the audit log."""
     result = params.copy()
@@ -139,7 +158,7 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
                 params.update(value)
             else:
                 params[name] = value
-        if spec.id.startswith(("obs.", "iv.dml_")):
+        if spec.id.startswith(("obs.", "iv.dml_", "iv.shift_share")):
             params = _obs_settings(params)
         params = deepcopy(params)
         result = fn(*args, **kwargs)

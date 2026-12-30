@@ -72,6 +72,9 @@ def _estimate(
         "first_stage_f": first,
         "ols": (float(ols.coef[-1]), float(ols.se[-1])),
     }
+    if k == 1 and not cs.covariates and np.isin(s.z, [0, 1]).all() and np.isin(d, [0, 1]).all():
+        invited = s.z[:, 0] == 1
+        meta["complier_share"] = float(d[invited].mean() - d[~invited].mean())
     if k > 1:
         test = sargan(s, fit.resid)
         checks.append(test)

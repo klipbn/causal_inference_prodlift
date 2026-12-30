@@ -51,6 +51,13 @@ def charts(r: StudyResult, lang: str) -> dict[str, list[tuple[str, str]]]:
             ax.plot(data.index, data[other], "--", color="#a54a18", label=t("counter"))
             ax.legend(frameon=False)
             save(ax, "path")
+    widths = tables.get("bandwidth")
+    if r.effect.method == "rdd.sharp" and widths is not None:
+        ax = axes()
+        ax.axhline(0, color="#344556", ls="--")
+        ax.plot(widths.h, widths.coef, "o-", color="#006859")
+        ax.set(xlabel=t("bandwidth"), ylabel=t("absolute"))
+        save(ax, "rd_plot")
     event = tables.get("event")
     if event is not None and {"event", "att", "low", "high"} <= set(event):
         ax = axes()

@@ -10,6 +10,7 @@ from .. import __version__
 from ..core.effect import Effect, Interval, _number
 from ..core.errors import DataProblem
 from ..core.i18n import messages, tr
+from ..core.registry import _audit_settings
 from ..study import Study, StudyResult
 
 
@@ -30,8 +31,14 @@ def _evidence(r: StudyResult, lang: str, original: str) -> list[str]:
         reasons.extend(check.text(lang) for check in r.plan.checks)
         return list(dict.fromkeys(reasons))
     label = "unproven" if e.claim == "association" else e.claim
-    lines = [tr("report." + label, lang), *[tr(a, lang) for a in e.assumptions]]
+    lines = [
+        tr("report." + label, lang),
+        *[tr(a, lang) for a in e.assumptions if a != "iv.exclusion"],
+    ]
     for check in e.checks:
+        if check.id == "iv.exclusion":
+            lines.append(check.text(lang))
+            continue
         if e.claim == "association" and "report." + check.id in messages(lang):
             check = replace(check, id="report." + check.id)
         lines.append(f"{tr('report.' + check.status, lang)} · {check.text(lang)}")
@@ -48,6 +55,23 @@ def _evidence(r: StudyResult, lang: str, original: str) -> list[str]:
     for alt in r.robustness:
         lines.append(f"{alt.method} · {alt.claim.value} · {_interval(alt.absolute, lang, alt.se)}")
     return list(dict.fromkeys(lines))
+
+
+def _population(e: Effect, lang: str) -> list[str]:
+    lines = []
+    if e.method.startswith("rdd."):
+        lines.append(tr("report.cutoff_population", lang))
+    if e.method.startswith("iv."):
+        share = e.meta.get("complier_share")
+        if share is not None and 0 < share <= 1 and not any(c.id == "iv.weak" for c in e.checks):
+            lines.append(tr("report.compliers", lang, share=share))
+        else:
+            lines.append(tr("report.no_share", lang))
+        if "effective_shocks" in e.meta:
+            lines.append(tr("report.shocks", lang, count=e.meta["effective_shocks"]))
+    if "ar" in e.meta and (e.method.startswith("iv.") or e.method == "rdd.fuzzy"):
+        lines.append(e.summary(lang).splitlines()[-1])
+    return lines
 
 
 def _scale(e: Effect, lang: str) -> list[str]:
@@ -94,7 +118,7 @@ def _method(s: Study, r: StudyResult, lang: str, events: list[dict[str, Any]]) -
 
     e = r.effect
     meta = e.meta if e else {}
-    params = dict(meta.get("params", {}))
+    params = _audit_settings(e.method if e else "", dict(meta.get("params", {})))
     if "seed" in meta:
         params["seed"] = meta["seed"]
     association = e is not None and e.claim == "association"
@@ -131,7 +155,11 @@ def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
                 ],
             )
         )
-        sections[t("scale")] = [s.question, *_scale(e, lang)]
+        for check in e.checks:
+            if check.id == "iv.weak":
+                title = check.text(lang) + " " + title
+                break
+        sections[t("scale")] = [s.question, *_population(e, lang), *_scale(e, lang)]
     if m and s.decision:
         spread = (m.p90 - m.p10) / 2
         places = (

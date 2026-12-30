@@ -143,7 +143,10 @@ class Study:
                 raise DataProblem(tr("registry.replay", self.lang, id=name))
         options = {**_options(method, self._context), **params}
         models = {}
-        if method.startswith("obs."):
+        if method == "iv.shift_share":
+            models = deepcopy({k: v for k, v in options.items() if k in {"shares", "shocks"}})
+            options = registry._audit_settings(method, options)
+        if method.startswith(("obs.", "iv.dml_")):
             models = {k: v for k, v in options.items() if k.endswith("_model") and v is not None}
             options = registry._obs_settings(options)
         protocol = Protocol(
@@ -177,7 +180,7 @@ class Study:
         table = plan.table
         index = table.index[table.method == name][0]
         if table.at[index, "status"] == "excluded" and not (
-            name.startswith("experiment.") and table.at[index, "reason_key"] == "params"
+            name.startswith(("experiment.", "rdd.")) and table.at[index, "reason_key"] == "params"
         ):
             return plan
         if params == _options(name, self._context) and name != "experiment.holdout":
@@ -208,6 +211,13 @@ class Study:
         data = _input(name, self._context, self.data)
         if not isinstance(data, spec.needs):
             raise DataProblem(tr("study.input", self.lang))
+        if name.startswith(("rdd.", "iv.")) and row.reason_key in {
+            "cutoff",
+            "instrument",
+            "input",
+            "design",
+        }:
+            raise DataProblem(row.reason)
         options = dict(params)
         obs = name.startswith("obs.")
         control = options.pop("negative_control", None) if obs else None
@@ -242,7 +252,7 @@ class Study:
                 )
             )
         # Registry metadata normalizes explicit and implicit defaults alike.
-        effective = dict(effect.meta.get("params", params))
+        effective = registry._audit_settings(name, dict(effect.meta.get("params", params)))
         if "seed" in effect.meta:
             effective["seed"] = effect.meta["seed"]
         if obs and control is not None:

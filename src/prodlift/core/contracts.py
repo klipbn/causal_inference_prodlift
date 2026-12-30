@@ -143,6 +143,10 @@ class Series(Table):
             raise NotIdentified(tr("data.before"))
 
 
+class _DefaultCutoff(float):
+    """Direct RD fits default to zero. Study requires an explicit design choice."""
+
+
 @dataclass(frozen=True)
 class CrossSection(Table):
     """One row per observation, with optional adjustment variables.
@@ -158,7 +162,7 @@ class CrossSection(Table):
     covariates: tuple[str, ...] = ()
     instruments: tuple[str, ...] = ()
     running: str | None = None
-    cutoff: float = 0.0
+    cutoff: float = _DefaultCutoff(0)
     mediator: str | None = None
     cluster: str | None = None
     weight: str | None = None

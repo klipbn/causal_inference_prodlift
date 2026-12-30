@@ -90,6 +90,7 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `iv.dml_pliv` | CrossSection | validated |
 | `iv.effective_f` | CrossSection | certified |
 | `iv.liml` | CrossSection | certified |
+| `iv.shift_share` | CrossSection | experimental |
 | `iv.tsls` | CrossSection | certified |
 | `meta.pool` | EffectTable | validated |
 | `obs.aipw` | CrossSection | certified |
