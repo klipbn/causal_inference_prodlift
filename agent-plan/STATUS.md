@@ -225,5 +225,5 @@
 
 ## Фаза 12. Граф и мосты
 
-▶ T12.1 — Граф. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T12.1 — Граф. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_dag.py tests/dag/test_graph.py tests/dag/test_identify.py — 17 passed, make check.
 ▶ T12.5 — Калибровка MMM. Тесты приёмки → реализация → независимая проверка → make check после rebase.
