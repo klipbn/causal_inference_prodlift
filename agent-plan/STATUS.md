@@ -160,3 +160,11 @@
 ✅ T8.6 — Double ML. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_dml.py tests/golden/test_dml.py tests/properties/test_dml.py — 7 passed, make check.
 ✅ T8.7 — Чувствительность. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sens.py tests/golden/test_sens.py tests/properties/test_sens.py — 9 passed, make check.
 ✅ T8.8 — Отрицательный контроль и правило вывода. uv run --locked --group reference pytest --import-mode=importlib -q tests/core/test_effect.py tests/coverage/test_negative_control.py tests/golden/test_nsw_report.py — 44 passed, make check.
+
+## Итог фазы 8
+
+- Реализовано 58 методов каталога. Из 10 obs пять certified, четыре validated и один experimental. В sens пять диагностик. Все obs работают без scikit-learn, безусловная причинность исключена.
+- Чистый клон 742020f. make check — 982 за 95 с, golden — 122 и один ожидаемый отказ, coverage-quick — 141 и два ожидаемых отказа. Build и public прошли.
+- ⚠ T8.3. Независимый аудит подтвердил расхождение float32 и float64. На 2 000 симуляций покрытие балансировки 95,15–95,55%. Запуск прямого сравнения — uv run pytest --runxfail tests/golden/test_balance.py.
+- uv run python examples/nsw.py — наивные −8 498, после балансировки +1 340, эксперимент +1 794. Отрицательный контроль отменяет условный причинный вывод. Мэтчинг 100 тыс. наблюдений за 0,25 с.
+- [CI фазы 7](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52640045059) прошёл.

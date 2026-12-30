@@ -14,3 +14,5 @@
 - Analyze randomized experiments from rows or mergeable summaries, including ratio metrics, covariate adjustment, clustered assignment, exposure, sequential monitoring and multiple comparisons. Generate SQL for ClickHouse, DuckDB, PostgreSQL and YQL.
 - Plan and analyze switchbacks, geographical experiments, network spillovers and shared-budget experiments. Measure net impact after substitution and estimate effects under random rollout order.
 - Known limitation (T7.3) — with one market and 12 blocks, the carryover test has low power. Its experimental result cannot establish the absence of carryover.
+- Assess overlap, adjust for self-selection, estimate effects with doubly robust methods and quantify sensitivity to unmeasured confounding. Observational estimates carry an association label until sensitivity checks support a conditional claim.
+- Known limitation (T8.3) — the NSW entropy-balancing estimate differs by 0.000544 from the reference using a single-precision treated mean. An independent double-precision solution agrees within 0.00000001.
