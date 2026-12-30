@@ -66,27 +66,53 @@ def _hurdles(net: Vector, quantiles: list[float]) -> Vector:
     return np.unique(np.maximum(0.0, cuts))
 
 
+def _split(mean: float, j: int, lo: float, hi: float, left: _Node, right: _Node) -> _Node:
+    # Nearest observed feature value, preferring higher benefit at equal distance.
+    cut = 0.5 * lo + 0.5 * hi
+    if right.mean > left.mean:
+        cut = float(np.nextafter(cut, lo))
+    cut = max(lo, min(cut, float(np.nextafter(hi, lo))))
+    return _Node(mean, left.gain + right.gain, j, cut, (left, right))
+
+
+def _leaf(net: Vector, hurdle: Vector) -> _Node:
+    gain = np.maximum(0, net.sum() - hurdle * len(net)).sum()
+    return _Node(float(net.mean()), float(gain))
+
+
 def _tree(x: Vector, net: Vector, hurdle: Vector, depth: int = 2) -> _Node:
-    """Search quantile splits with lookahead so interactions can win at the root."""
-    best = _Node(float(net.mean()), float(np.maximum(0, net.sum() - hurdle * len(net)).sum()))
-    if depth and np.any((np.min(net) <= hurdle) & (hurdle < np.max(net))):
-        # A tight cap may fit entirely between two grid points. Include
-        # both tails because benefit can decrease with the feature.
-        shares = np.array([np.mean(net > h) for h in hurdle])
-        grid = np.unique(np.r_[np.arange(1, 33) / 33, shares, 1 - shares])
-        grid = grid[(grid > 0) & (grid < 1)]
-        for j, col in enumerate(x.T):
-            levels = np.unique(col)
-            cuts = levels[:-1] if len(levels) <= 33 else np.unique(np.quantile(col, grid))
-            for cut in cuts:
-                mask = col <= cut
-                if mask.all():
-                    continue
-                left = _tree(x[mask], net[mask], hurdle, depth - 1)
-                right = _tree(x[~mask], net[~mask], hurdle, depth - 1)
-                gain = left.gain + right.gain
-                if gain > best.gain + 1e-12 * abs(best.gain):
-                    best = _Node(best.mean, gain, j, float(cut), (left, right))
+    """Look ahead one split on both sides of every distinct root boundary."""
+    best = _leaf(net, hurdle)
+    ceiling = float(np.maximum(0, net[:, None] - hurdle).sum())
+    if best.gain >= ceiling or not np.any((np.min(net) <= hurdle) & (hurdle < np.max(net))):
+        return best
+    for j, col in enumerate(x.T):
+        order = np.argsort(col, kind="stable")
+        levels = col[order]
+        k = np.flatnonzero(levels[:-1] < levels[1:]) + 1
+        if not len(k):
+            continue
+        # Prefix sums evaluate every stump at once. Try the strongest stump
+        # first so a perfect partition can terminate the root search early.
+        sums = np.cumsum(net[order])
+        left_gain = np.maximum(0, sums[k - 1, None] - k[:, None] * hurdle)
+        right_gain = np.maximum(0, sums[-1] - sums[k - 1, None] - (len(net) - k[:, None]) * hurdle)
+        gains = (left_gain + right_gain).sum(axis=1)
+        first = int(gains.argmax())
+        if depth == 1 and gains[first] <= best.gain + 1e-12 * abs(best.gain):
+            continue
+        k[0], k[first] = k[first], k[0]
+        for i in k[:1] if depth == 1 else k:
+            a, b = order[:i], order[i:]
+            if depth == 1:
+                left, right = _leaf(net[a], hurdle), _leaf(net[b], hurdle)
+            else:
+                left = _tree(x[a], net[a], hurdle, 1)
+                right = _tree(x[b], net[b], hurdle, 1)
+            if left.gain + right.gain > best.gain + 1e-12 * abs(best.gain):
+                best = _split(best.mean, j, float(levels[i - 1]), float(levels[i]), left, right)
+                if best.gain >= ceiling:
+                    return best
     return best
 
 
@@ -270,7 +296,8 @@ def policy(
     Budget is total money per batch. Tree leaves rank by mean predicted net
     benefit. Under a cap, models and callables break ties by predicted net
     benefit. For fixed vectors a monotone feature can proxy this ordering.
-    A depth-two tree cannot approximate arbitrary effects or guarantee
+    Both splits may use the same feature. Boundaries are estimated from
+    training rows only. A depth-two tree cannot represent arbitrary effects or guarantee
     near-optimal allocation. Evaluation uses two-fold linear/logistic nuisance fits.
 
     Examples
