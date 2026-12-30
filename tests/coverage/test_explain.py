@@ -17,12 +17,12 @@ def test_identity() -> None:
             pd.DataFrame(rng.integers(0, 5, (10, 3)), columns=list("xyz")).assign(g=range(10))
             for _ in range(2)
         ]
+        scaled = [frame.assign(x=frame.x * 10**6) for frame in (a, b)]
+        change = (b.x * b.y * b.z).sum() - (a.x * a.y * a.z).sum()
         p, q = a.iloc[0, :3].to_dict(), b.iloc[0, :3].to_dict()
         for result, delta in [
-            (
-                explain.lmdi(a, b, list("xyz"), "g"),
-                (b.x * b.y * b.z).sum() - (a.x * a.y * a.z).sum(),
-            ),
+            (explain.lmdi(a, b, list("xyz"), "g"), change),
+            (explain.lmdi(*scaled, list("xyz"), "g"), change * 10**6),
             (
                 explain.shapley(p, q, lambda d: math.prod(d.values())),
                 math.prod(q.values()) - math.prod(p.values()),

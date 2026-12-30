@@ -1,6 +1,7 @@
 """Additive logarithmic mean Divisia index."""
 
 from collections.abc import Mapping
+from math import fsum
 from typing import TypeAlias
 
 import numpy as np
@@ -59,11 +60,43 @@ def lmdi(before: Data, after: Data, factors: Keys, by: Keys | None = None) -> Co
         raise DataProblem(tr("explain.invalid"))
     mean = np.divide(v - u, _log_ratio(u, v), out=u.copy(), where=v != u)
     parts[regular] = mean[:, None] * _log_ratio(a[regular], b[regular])
-    return result(cols, parts.sum(axis=0).tolist(), delta.sum())
+    try:
+        total = fsum(delta)
+        values = np.array([fsum(column) for column in parts.T])
+    except (OverflowError, ValueError) as exc:
+        raise DataProblem(tr("explain.invalid")) from exc
+    _balance(values, total)
+    return result(cols, values.tolist(), total)
+
+
+def _balance(values: np.ndarray, total: float) -> None:
+    """Reduce rounding error in the displayed sum without changing the target."""
+    residual = total - values.sum()
+    if residual == 0:
+        return
+    # Prefer the smallest relative adjustment. Cancellation can make the
+    # target unreachable in binary64, so keep only strict improvements.
+    for i in np.argsort(-np.abs(values)):
+        original = values[i]
+        if original == 0:
+            break
+        values[i] = original + residual
+        remaining = total - values.sum()
+        if remaining == 0:
+            return
+        if abs(remaining) < abs(residual):
+            residual = remaining
+        else:
+            values[i] = original
 
 
 def _log_ratio(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    close = np.abs(b - a) < a * 0.5
-    out = np.log(b) - np.log(a)
-    out[close] = np.log1p((b[close] - a[close]) / a[close])
-    return out
+    # Use the same magnitude in both directions, including near equality.
+    lo, hi = np.minimum(a, b), np.maximum(a, b)
+    with np.errstate(over="ignore"):
+        ratio = (hi - lo) / lo
+    magnitude: np.ndarray = np.log1p(ratio)
+    extreme = np.isinf(ratio)
+    magnitude[extreme] = np.log(hi[extreme]) - np.log(lo[extreme])
+    np.copysign(magnitude, b - a, out=magnitude)
+    return magnitude
