@@ -93,3 +93,21 @@ def test_sampling_and_adjustment_weights():
     assert a.trimmed_fraction == 0.125
     with pytest.raises(NotIdentified):
         diagnose(cs, propensity=p, trim=0.35)
+
+
+@pytest.mark.parametrize("errors", [1, 2])
+def test_nonmonotone_predictor(errors: int) -> None:
+    d = np.repeat([0, 1], 100)
+    x = np.r_[np.zeros(99), 1, 0, np.tile([-1, 1], 49), 1]
+    if errors == 2:
+        x[0], x[-1] = 1, 0
+    cs = CrossSection(pd.DataFrame({"y": d, "d": d, "x": x}), "y", "d", ("x",))
+    result = diagnose(cs)
+    predictors = [c for c in result.checks if c.id == "obs.predictor"]
+    if errors == 1:
+        assert result.status == "warn"
+        assert len(predictors) == 1
+        assert predictors[0].status == "warn"
+        assert predictors[0].statistic == pytest.approx(0.99)
+    else:
+        assert not predictors

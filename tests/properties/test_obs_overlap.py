@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 from prodlift.core.contracts import CrossSection
-from prodlift.obs._overlap import diagnose
+from prodlift.obs._overlap import _predictor_auc, diagnose
 
 
 def test_group_scale_invariance():
@@ -16,3 +16,20 @@ def test_group_scale_invariance():
     b = diagnose(cs, weights=w * np.where(d, 1e8, 0.001))
     np.testing.assert_allclose(a.balance.after, b.balance.after)
     np.testing.assert_allclose(a.groups.ess, b.groups.ess)
+
+
+def test_predictor_matches_pairwise_and_exhaustive_interval_auc() -> None:
+    rng = np.random.default_rng(52)
+    d = np.repeat([0.0, 1.0], [17, 8])
+    for _ in range(40):
+        x = rng.integers(0, 6, len(d)).astype(float)
+        a, b = x[d == 1], x[d == 0]
+        diff = a[:, None] - b
+        auc = (diff > 0).mean() + 0.5 * (diff == 0).mean()
+        best = max(auc, 1 - auc)
+        for lo in np.unique(x):
+            for hi in np.unique(x[x >= lo]):
+                tpr = ((lo <= a) & (a <= hi)).mean()
+                fpr = ((lo <= b) & (b <= hi)).mean()
+                best = max(best, (1 + abs(tpr - fpr)) / 2)
+        np.testing.assert_allclose(_predictor_auc(x, d), best, atol=1e-15, rtol=0)

@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike, NDArray
-from scipy.stats import norm, rankdata
+from scipy.stats import norm
 
 from ..core.checks import Check, Status
 from ..core.contracts import CrossSection
@@ -104,20 +104,38 @@ def _support(x: Vector, d: Vector) -> NDArray[np.bool_]:
     return np.asarray((x < max(a.min(), b.min())) | (x > min(a.max(), b.max())), dtype=bool)
 
 
+def _predictor_auc(x: Vector, d: Vector) -> float:
+    """Screen both feature directions and binary interval rules by empirical AUC.
+
+    For a binary rule AUC equals balanced accuracy. The largest absolute
+    difference in interval probabilities is the range of the two groups'
+    CDF difference. Evaluate only at tie boundaries, including the final zero.
+    """
+    order = np.argsort(x)
+    values = x[order]
+    ends = np.r_[np.flatnonzero(values[1:] != values[:-1]) + 1, len(x)]
+    treated = np.cumsum(d[order])[ends - 1]
+    controls = ends - treated
+    pairs = treated[-1] * controls[-1]
+    # Each treated observation beats earlier controls and ties its own block.
+    wins = np.diff(treated, prepend=0) @ (controls + np.r_[0, controls[:-1]])
+    auc = wins / (2 * pairs)
+    gap = treated * controls[-1] - controls * treated[-1]
+    interval_auc = 0.5 + np.ptp(gap) / (2 * pairs)
+    return float(max(auc, 1 - auc, interval_auc))
+
+
 def _features(
     cs: CrossSection, d: Vector, p: Vector | None, post: tuple[str, ...]
 ) -> tuple[float, list[Check]]:
     """Use propensity support if supplied, otherwise intersect marginal ranges."""
     outside = np.zeros(len(d), dtype=bool) if p is None else _support(p, d)
     checks = []
-    treated = d == 1
-    n = int(treated.sum())
     for name in cs.covariates:
         x = cs.data[name].to_numpy(float)
         if p is None:
             outside |= _support(x, d)
-        auc = (rankdata(x)[treated].sum() - n * (n + 1) / 2) / (n * (len(d) - n))
-        score = max(auc, 1 - auc)
+        score = _predictor_auc(x, d)
         if score >= 0.99:
             checks.append(
                 Check(
