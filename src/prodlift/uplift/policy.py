@@ -53,13 +53,14 @@ def _tree(x: Vector, net: Vector, hurdle: Vector, depth: int = 2) -> _Node:
     """Search quantile splits with lookahead so interactions can win at the root."""
     best = _Node(float(net.mean()), float(np.maximum(0, net.sum() - hurdle * len(net)).sum()))
     if depth and np.any((np.min(net) <= hurdle) & (hurdle < np.max(net))):
+        # A tight cap may fit entirely between two grid points. Include
+        # both tails because benefit can decrease with the feature.
+        shares = np.array([np.mean(net > h) for h in hurdle])
+        grid = np.unique(np.r_[np.arange(1, 33) / 33, shares, 1 - shares])
+        grid = grid[(grid > 0) & (grid < 1)]
         for j, col in enumerate(x.T):
             levels = np.unique(col)
-            cuts = (
-                levels[:-1]
-                if len(levels) <= 33
-                else np.unique(np.quantile(col, np.arange(1, 33) / 33))
-            )
+            cuts = levels[:-1] if len(levels) <= 33 else np.unique(np.quantile(col, grid))
             for cut in cuts:
                 mask = col <= cut
                 if mask.all():
@@ -82,10 +83,30 @@ def _matrix(X: ArrayLike | pd.DataFrame, names: tuple[str, ...]) -> Vector:
     return x
 
 
-def _assign(net: Vector, limit: int | None) -> NDArray[np.bool_]:
+def _ranking(x: Vector, net: Vector) -> tuple[int, int] | None:
+    """Use a feature for ties only if it reproduces the training order strictly."""
+    for j, col in enumerate(x.T):
+        order = np.argsort(col)
+        if np.all(np.diff(col[order]) > 0):
+            delta = np.diff(net[order])
+            if np.all(delta > 0):
+                return j, 1
+            if np.all(delta < 0):
+                return j, -1
+    return None
+
+
+def _assign(
+    net: Vector, limit: int | None, x: Vector, ranking: tuple[int, int] | None
+) -> NDArray[np.bool_]:
     mask = net > 0
     if limit is not None and mask.sum() > limit:
-        mask[np.argsort(-net, kind="stable")[limit:]] = False
+        if ranking is None:
+            order = np.argsort(-net, kind="stable")
+        else:
+            j, direction = ranking
+            order = np.lexsort((-direction * x[:, j], -net))
+        mask[order[limit:]] = False
     return mask
 
 
@@ -104,11 +125,12 @@ class Policy:
     _overlap: bool
     _unit: float
     _price: float
+    _ranking: tuple[int, int] | None
 
     def assign(self, X: ArrayLike | pd.DataFrame) -> NDArray[np.bool_]:
-        """Apply the spending cap to this batch, breaking ties in input order."""
+        """Apply the spending cap to this batch, breaking ties as described in rules."""
         x = _matrix(X, self._names)
-        return _assign(self._predict(x), self._limit)
+        return _assign(self._predict(x), self._limit, x, self._ranking)
 
     def _rules(self, lang: str | None) -> str:
         rule = (
@@ -117,7 +139,12 @@ class Policy:
             else tr("policy.threshold", lang, unit=self._unit, price=self._price)
         )
         if self._limit is not None:
-            rule += " " + tr("policy.limit", lang, n=self._limit)
+            if self._ranking is None:
+                rule += " " + tr("policy.limit", lang, n=self._limit)
+            else:
+                j, direction = self._ranking
+                key = "policy.high" if direction > 0 else "policy.low"
+                rule += " " + tr(key, lang, n=self._limit, name=self._names[j])
         return rule
 
     @property
@@ -241,6 +268,7 @@ def policy(
     predict = _predictor(cs, x, score, value, cost)
     net = predict(x)
     tree = None
+    ranking = None
     rows = np.arange(len(x))
     if kind == "tree":
         train, rows = np.array_split(np.random.default_rng(seed).permutation(rows), 2)
@@ -249,13 +277,14 @@ def policy(
         # Preserve ranking at both evaluation and deployment capacities.
         hurdle = np.zeros(1)
         if limit is not None and 0 < limit < len(x):
+            ranking = _ranking(x[train], net[train])
             q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
             hurdle = np.unique(np.maximum(0.0, np.r_[0.0, np.quantile(net[train], q)]))
         tree = _tree(x[train], net[train], hurdle)
         predict = tree.predict
         net = predict(x[rows])
         cs = CrossSection(cs.data.iloc[rows], cs.outcome, cs.treatment, cs.covariates)
-    mask = _assign(net, limit)
+    mask = _assign(net, limit, x[rows], ranking)
     pseudo = learner(cs, folds=2, repeats=1, seed=seed).oof_scores
     if not np.isfinite(pseudo).all():
         raise invalid_field("overlap")
@@ -273,4 +302,5 @@ def policy(
         overlap,
         value,
         cost,
+        ranking,
     )
