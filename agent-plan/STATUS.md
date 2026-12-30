@@ -214,3 +214,11 @@
 ✅ T11.2 — Незрелые периоды в остальных методах. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_delayed_panel.py tests/golden/test_delayed_panel.py tests/properties/test_delayed_panel.py — 17 passed, make check.
 ✅ T11.3 — uv run pytest tests/{golden,properties,coverage}/test_longterm.py — проверены PPI++, чувствительность индекса и сценарий с пропущенным механизмом.
 ✅ T11.7 — Тексты и примеры. uv run --locked --group reference pytest --import-mode=importlib -q tests/test_registry.py — 9 passed, make check.
+
+## Итог фазы 11
+
+- Все 83 метода каталога зарегистрированы. Из 10 новых методов 3 certified, 6 validated, surrogate_index experimental.
+- Чистый клон 34f2f09. make check — 1 277 за 63 с, golden — 155, coverage-quick — 178, build и public прошли. В базовой среде 6 пропусков опционального леса и 3 ожидаемых отказа T7.3 и T8.3.
+- uv run python examples/attribution_lag.py — 4% → 10%. В 2 000 симуляций покрытия для зрелости 94,85%. uv run python examples/why_ctr_dropped.py — состав −1,20 п.п., уровень +0,10 п.п., итог −1,10 п.п.
+- Вклад факторов проверен на нулевых значениях, компенсации и перестановках. На данных с известным сегментом 100/100 обнаружений, на шуме 3/100 ложных находок. Проверить на собственном завершённом месяце остаётся человеку.
+- [CI фазы 10](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52734965962) зелёный.

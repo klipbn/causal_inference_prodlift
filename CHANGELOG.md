@@ -18,3 +18,4 @@
 - Known limitation (T8.3) — the NSW entropy-balancing estimate differs by 0.000544 from the reference using a single-precision treated mean. An independent double-precision solution agrees within 0.00000001.
 - Added local regression discontinuity estimates, density checks, instrumental-variable estimators and Anderson–Rubin confidence sets. Reports explain the affected population and flag weak instruments before any decision.
 - Train S, T, X, R and DR learners. Evaluate uplift rankings and compare constrained targeting with contacting everyone or nobody. A depth-two policy tree may miss narrow segments. The optional forest bridge supports EconML.
+- Estimate delayed outcomes, account for incomplete follow-up, study mediation and compare outcome quantiles. Break down changes into arithmetic contributions with LMDI, Kitagawa and Shapley decompositions.
