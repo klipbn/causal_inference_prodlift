@@ -417,5 +417,11 @@
   "obs.unmatched": "Excluded {statistic:.2%} of targets. The estimate applies only to matched targets.",
   "method.obs.aipw": "Augmented inverse probability weighting",
   "method.obs.tmle": "Targeted maximum likelihood for bounded outcomes",
-  "obs.positivity": "Both treatment states are possible given baseline covariates."
+  "obs.positivity": "Both treatment states are possible given baseline covariates.",
+  "method.obs.dml_plr": "Partially linear double ML",
+  "method.obs.dml_irm": "Interactive double ML",
+  "dml.plr": "Independent rows, conditional exogeneity, constant slope and residual treatment variation.",
+  "dml.irm": "Independent rows, no unmeasured confounding and overlapping treatment groups.",
+  "dml.split": "Range across splits {statistic:.3g} (one SE {threshold:.3g}).",
+  "dml.influence": "Largest single observation share of variance {statistic:.1%}. Above 50%, the estimate is unstable."
 }

@@ -88,6 +88,8 @@ study.report("report.html", format="html")
 | `meta.pool` | EffectTable | validated |
 | `obs.aipw` | CrossSection | certified |
 | `obs.cbps` | CrossSection | experimental |
+| `obs.dml_irm` | CrossSection | certified |
+| `obs.dml_plr` | CrossSection | certified |
 | `obs.entropy_balance` | CrossSection | validated |
 | `obs.ipw` | CrossSection | certified |
 | `obs.match` | CrossSection | validated |
