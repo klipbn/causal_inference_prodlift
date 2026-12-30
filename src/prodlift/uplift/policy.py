@@ -19,7 +19,6 @@ from .learner import learner
 from .model import UpliftModel, Vector
 
 Predict = Callable[[Vector], Vector]
-Ranking = Predict | None
 
 
 @dataclass(frozen=True)
@@ -132,12 +131,15 @@ class _Replay:
     net: Vector
     rows: NDArray[np.intp]
 
-    def __call__(self, batch: Vector) -> Vector:
+    def __call__(self, batch: Vector) -> Vector | None:
         if np.array_equal(batch, self.x):
             return self.net
         if len(batch) == len(self.rows) and np.array_equal(batch, self.x[self.rows]):
             return self.net[self.rows]
-        raise invalid_field("assign(X, score=...)")
+        return None
+
+
+Ranking = Predict | _Replay | None
 
 
 def _net(score: ArrayLike, n: int, unit: float, price: float) -> Vector:
@@ -149,14 +151,15 @@ def _net(score: ArrayLike, n: int, unit: float, price: float) -> Vector:
 
 def _assign(net: Vector, limit: int | None, x: Vector, ranking: Ranking) -> NDArray[np.bool_]:
     mask = net > 0
+    priority = ranking(x) if ranking is not None else None
+    if priority is not None:
+        mask &= priority > 0
     if limit is not None and mask.sum() > limit:
-        if ranking is None:
-            order = np.argsort(-net, kind="stable")
-        else:
-            priority = ranking(x)
-            mask &= priority > 0
-            eligible = np.flatnonzero(mask)
-            order = eligible[np.argsort(-priority[eligible], kind="stable")]
+        if priority is None and ranking is not None:
+            raise invalid_field("assign(X, score=...)")
+        benefit = net if priority is None else priority
+        eligible = np.flatnonzero(mask)
+        order = eligible[np.argsort(-benefit[eligible], kind="stable")]
         mask[order[limit:]] = False
     return mask
 
@@ -204,13 +207,13 @@ class Policy:
             if self._tree
             else tr("policy.threshold", lang, unit=self._unit, price=self._price)
         )
+        if self._ranking is not None:
+            rule += " " + tr("policy.positive", lang)
+            if isinstance(self._ranking, _Replay):
+                rule += " " + tr("policy.vector", lang)
         if self._limit is not None:
-            if self._ranking is None:
-                rule += " " + tr("policy.limit", lang, n=self._limit)
-            else:
-                rule += " " + tr("policy.predicted", lang, n=self._limit)
-                if isinstance(self._ranking, _Replay):
-                    rule += " " + tr("policy.vector", lang)
+            key = "policy.limit" if self._ranking is None else "policy.predicted"
+            rule += " " + tr(key, lang, n=self._limit)
         return rule
 
     @property
@@ -312,8 +315,9 @@ def policy(
     ordered batch. Only models carry overlap information. Tree mode distils
     scores on a random half and reports results on the remaining rows.
     Budget is total money per batch. The tree selects eligible leaves.
-    Under a binding cap, allocate in descending order of positive predicted
-    net benefit within that pool, breaking ties by input order. Vectors replay on the original and evaluation batches in order.
+    Within those leaves require positive predicted net benefit whenever known.
+    Rank by that benefit under a cap, breaking ties by input order.
+    Vectors replay on the original and evaluation batches in order.
     For new capped batches supply independent predictions via assign(X, score=...).
     Both splits may use the same feature. Boundaries are estimated from
     training rows only. A depth-two tree cannot represent arbitrary effects or guarantee
@@ -344,14 +348,14 @@ def policy(
             raise invalid_field("rows")
         # Preserve ranking at both evaluation and deployment capacities.
         hurdle = np.zeros(1)
-        if limit is not None and limit > 0:
+        if limit != 0:
             # A future batch can exceed capacity even when development fits.
             ranking = (
                 predict
                 if isinstance(score, UpliftModel) or callable(score)
                 else _Replay(x.copy(), net, rows.copy())
             )
-            if limit < len(x):
+            if limit is not None and limit < len(x):
                 q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
                 hurdle = _hurdles(net[train], q)
         tree = _tree(x[train], net[train], hurdle)
