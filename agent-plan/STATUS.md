@@ -207,7 +207,7 @@
 
 ## Фаза 11. Долгий срок, механизм, объяснение
 
-▶ T11.1 — Зрелость когорт. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T11.1 — Зрелость когорт. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_maturity.py tests/golden/test_maturity.py tests/longterm/test_maturity.py — 64 passed, make check.
 ▶ T11.4 — Через что подействовало. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T11.5 — Эффект на распределение. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T11.6 — Почему изменилась метрика. Тесты приёмки → реализация → независимая проверка → make check после rebase.
