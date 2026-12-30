@@ -27,36 +27,57 @@ class Stage:
     df: int
 
 
+def _center(a: Array) -> Array:
+    # Remove the common offset before summing to retain small differences.
+    delta = a - a[:1]
+    return delta - delta.mean(axis=0)
+
+
+def _scaled(a: Array) -> Array:
+    scale = np.max(np.abs(a), axis=0)
+    if not np.all(np.isfinite(scale)) or np.any(scale == 0):
+        raise unidentified()
+    return np.asarray(a / scale, dtype=np.float64)
+
+
 def stage(cs: CrossSection) -> Stage:
     if not cs.instruments or not cs.treatment or cs.weight or cs.cluster:
         raise invalid_field("treatment, instruments, weight, cluster")
     df = cs.data
-    x = np.column_stack((np.ones(len(df)), df[list(cs.covariates)]))
+    cov = df[list(cs.covariates)].to_numpy(dtype=float)
     z = df[list(cs.instruments)].to_numpy(dtype=float)
     try:
         yd = df[[cs.outcome, cs.treatment]].to_numpy(dtype=float)
     except (ValueError, TypeError) as exc:
         raise invalid_field("treatment") from exc
-    design = np.column_stack((x, z))
-    degrees = len(df) - design.shape[1]
-    if degrees <= 0 or not np.isfinite(yd).all() or np.linalg.matrix_rank(design) < design.shape[1]:
+    degrees = len(df) - 1 - cov.shape[1] - z.shape[1]
+    if degrees <= 0 or not np.isfinite(yd).all():
         raise unidentified()
+    x = np.column_stack((np.ones(len(df)), _scaled(_center(cov))))
+    design = np.column_stack((x, _scaled(_center(z))))
+    centered = _center(yd)
+    # Participation must vary beyond controls, even for a perfect first stage.
+    uptake = np.column_stack((x, _scaled(centered[:, 1])))
+    for matrix in (design, uptake):
+        if np.linalg.matrix_rank(matrix) < matrix.shape[1]:
+            raise unidentified()
     basis = np.linalg.qr(design)[0]
     controls, q = basis[:, : x.shape[1]], basis[:, x.shape[1] :]
-    partial = yd - controls @ (controls.T @ yd)
-    # QR leaves roundoff even when controls explain all participation.
-    tol = np.finfo(float).eps * max(design.shape)
-    if np.linalg.norm(partial[:, 1]) <= tol * np.linalg.norm(yd[:, 1]):
-        raise unidentified()
+    partial = centered - controls @ (controls.T @ centered)
     fitted = q.T @ partial
     return Stage(x, z, yd, partial, q, fitted, partial - q @ fitted, degrees)
 
 
 def strength(s: Stage) -> Check:
     # Montiel Olea–Pflueger: trace of HC1 covariance in whitened coordinates.
-    v = s.residual[:, 1]
+    # Cancel the common scale before squaring very small or large values.
+    scale = np.max(np.abs(s.partial[:, 1]))
+    if not scale:
+        raise unidentified()
+    v = s.residual[:, 1] / scale
+    fitted = s.fitted[:, 1] / scale
     trace = float(np.sum((s.q * v[:, None]) ** 2) * len(v) / s.df)
-    signal = float(s.fitted[:, 1] @ s.fitted[:, 1])
+    signal = float(fitted @ fitted)
     if not np.isfinite([signal, trace]).all() or (not trace and not signal):
         raise unidentified()
     f = signal / trace if trace else np.inf

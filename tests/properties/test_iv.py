@@ -222,3 +222,37 @@ def test_share_above_one_and_strength_boundary():
     effect = iv.tsls(cs, assume_exclusion=True, exclusion="Only enrollment unlocks access")
     assert "complier_share" not in effect.meta
     assert effect.claim == Claim.ASSOCIATION
+
+
+def test_shifted_collinear_participation() -> None:
+    import pytest
+
+    from prodlift import NotIdentified
+
+    i = np.arange(100)
+    for offset in (100000, 0):
+        frame = pd.DataFrame({"y": i**2, "d": i, "z": (i == 0) * 1, "x": i + offset})
+        for data in (frame, frame.astype("float32"), frame.astype("float64")):
+            for sample in (data, data.rename(index=str)):
+                cs = CrossSection(sample, "y", "d", ("x",), ("z",))
+                for method in (iv.effective_f, iv.tsls, iv.liml):
+                    with pytest.raises(NotIdentified):
+                        method(cs)
+
+
+def test_first_stage_affine_invariance() -> None:
+    import pytest
+
+    i = np.arange(100)
+    frame = pd.DataFrame({"y": i**2, "d": i % 7 + i % 2, "z": i % 2, "x": i})
+    transformed = frame.assign(x=2**40 - 4 * i, z=2**36 + 2 * frame.z, d=2**42 - 8 * frame.d)
+    base, shifted = [
+        iv.effective_f(CrossSection(data, "y", "d", ("x",), ("z",)))
+        for data in (frame, transformed)
+    ]
+    assert shifted.statistic == pytest.approx(base.statistic, rel=1e-12)
+    assert shifted.status == base.status
+    for scale in (1e-180, -1e180):
+        sample = frame.assign(d=scale * frame.d)
+        check = iv.effective_f(CrossSection(sample, "y", "d", ("x",), ("z",)))
+        assert check.statistic == pytest.approx(base.statistic, rel=1e-12)
