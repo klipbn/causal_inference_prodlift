@@ -1,7 +1,7 @@
 {
   "method.obs.ipw": "Inverse probability weighting",
   "method.obs.regression": "Regression standardization",
-  "obs.exchangeability": "Treatment groups overlap and are exchangeable given observed covariates.",
+  "obs.exchangeability": "No unmeasured common causes of treatment and outcome remain after adjustment for baseline covariates.",
   "obs.logistic": "Treatment log odds are linear in the covariates.",
   "obs.linear": "Conditional mean outcomes are linear in the covariates.",
   "obs.no_propensity": "No stable logistic fit. Check separation and overlap before weighting.",
@@ -414,5 +414,8 @@
   "obs.match_assumption": "Independent units, overlap and no unmeasured confounding given baseline features.",
   "obs.no_pairs": "No eligible pairs. Check groups, exact strata, neighbor count and caliper.",
   "obs.match_small": "Variance requires at least two observations per arm. Add observations or use design mode.",
-  "obs.unmatched": "Excluded {statistic:.2%} of targets. The estimate applies only to matched targets."
+  "obs.unmatched": "Excluded {statistic:.2%} of targets. The estimate applies only to matched targets.",
+  "method.obs.aipw": "Augmented inverse probability weighting",
+  "method.obs.tmle": "Targeted maximum likelihood for bounded outcomes",
+  "obs.positivity": "Both treatment states are possible given baseline covariates."
 }
