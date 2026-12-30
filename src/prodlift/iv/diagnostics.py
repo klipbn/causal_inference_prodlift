@@ -75,12 +75,15 @@ def strength(s: Stage) -> Check:
     coverage=("test_iv.py::test_diagnostics",),
     references=("doi:10.1080/00401706.2013.806694",),
 )
-def effective_f(cs: CrossSection) -> Check:
+def effective_f(cs: CrossSection, *, level: float = 0.95, seed: int = 0) -> Check:
     """Test first-stage strength under independent heteroskedastic sampling.
 
     Use the conservative 5% critical value for 10% worst-case relative bias.
+    The published cutoffs are fixed irrespective of the AR confidence level.
     Example: effective_f(cs).statistic
     """
+    if not 0 < level < 1:
+        raise invalid_field("level")
     return strength(stage(cs))
 
 

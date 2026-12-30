@@ -24,18 +24,28 @@ def _kappa(s: Stage) -> float:
         raise unidentified() from exc
 
 
-def _exclusion(reason: str | None) -> Check:
-    explained = _explained(reason)
+def _exclusion(reason: str | None, confirmed: bool) -> Check:
+    explained = confirmed is True and _explained(reason)
     return Check(
-        "iv.exclusion",
+        "iv.exclusion" if explained else "iv.exclusion_missing",
         "pass" if explained else "fail",
         True,
-        params={"summary": True, "reason": reason if explained else ""},
+        params={
+            "summary": True,
+            "assume_exclusion": confirmed is True,
+            "reason": reason if explained else "",
+        },
     )
 
 
 def _estimate(
-    cs: CrossSection, name: str, robust: bool, exclusion: str | None, f_df: int | None
+    cs: CrossSection,
+    name: str,
+    robust: bool,
+    exclusion: str | None,
+    f_df: int | None,
+    assume_exclusion: bool,
+    level: float,
 ) -> Effect:
     s = stage(cs)
     y, d = s.yd.T
@@ -43,11 +53,11 @@ def _estimate(
     kappa = _kappa(s) if name == "iv.liml" and k > 1 else 1.0
     fit = linear.tsls(y, d, s.x, s.z, vcov="HC0" if robust else "classic", kappa=kappa)
     ols = linear.ols(y, np.column_stack((s.x, d)), vcov="classic")
-    ar = invert(s, robust, f_df)
+    ar = invert(s, robust, f_df, level)
     beta, se = float(fit.coef[-1]), float(fit.se[-1])
     low, high = ar.parts[0] if len(ar.parts) == 1 else (np.nan, np.nan)
     check = strength(s)
-    checks = [check, _exclusion(exclusion), *cs.issues()]
+    checks = [check, _exclusion(exclusion, assume_exclusion), *cs.issues()]
     v = s.residual[:, 1]
     first = (
         check.statistic
@@ -73,6 +83,7 @@ def _estimate(
         cs.outcome,
         "IV",
         Interval(beta, low, high),
+        level=level,
         se=se,
         n={"rows": len(y)},
         inference="Anderson-Rubin HC1" if robust else "Anderson-Rubin F",
@@ -97,16 +108,25 @@ def _estimate(
     references=("doi:10.2307/2951620",),
 )
 def tsls(
-    cs: CrossSection, *, robust: bool = True, exclusion: str | None = None, f_df: int | None = None
+    cs: CrossSection,
+    *,
+    robust: bool = True,
+    exclusion: str | None = None,
+    f_df: int | None = None,
+    assume_exclusion: bool = False,
+    level: float = 0.95,
+    seed: int = 0,
 ) -> Effect:
     """Estimate (X'Pz X)^-1 X'Pz y with relevant, exogenous excluded instruments.
 
     The default pairs HC0 SE with HC1 Anderson-Rubin inference.
     With robust=False, f_df overrides only the Anderson-Rubin F quantile
     denominator degrees of freedom (default: residual degrees of freedom).
-    Example: tsls(cs, exclusion="Only participants see the offer")
+    Exclusion is a user assumption that these data cannot verify. A conditional
+    claim needs explicit confirmation and a written rationale.
+    Example: tsls(cs, assume_exclusion=True, exclusion="Only participants see the offer")
     """
-    return _estimate(cs, "iv.tsls", robust, exclusion, f_df)
+    return _estimate(cs, "iv.tsls", robust, exclusion, f_df, assume_exclusion, level)
 
 
 @method(
@@ -122,13 +142,22 @@ def tsls(
     references=("doi:10.2307/2951620", "doi:10.1214/aoms/1177730090"),
 )
 def liml(
-    cs: CrossSection, *, robust: bool = True, exclusion: str | None = None, f_df: int | None = None
+    cs: CrossSection,
+    *,
+    robust: bool = True,
+    exclusion: str | None = None,
+    f_df: int | None = None,
+    assume_exclusion: bool = False,
+    level: float = 0.95,
+    seed: int = 0,
 ) -> Effect:
     """Use the minimum residual variance ratio as k in I - k Mz.
 
     Requires exogeneity, exclusion and relevance. Equals 2SLS in just identification.
     With robust=False, f_df overrides only the Anderson-Rubin F quantile
     denominator degrees of freedom (default: residual degrees of freedom).
-    Example: liml(cs, exclusion="Only participants see the offer")
+    Exclusion is a user assumption that these data cannot verify. A conditional
+    claim needs explicit confirmation and a written rationale.
+    Example: liml(cs, assume_exclusion=True, exclusion="Only participants see the offer")
     """
-    return _estimate(cs, "iv.liml", robust, exclusion, f_df)
+    return _estimate(cs, "iv.liml", robust, exclusion, f_df, assume_exclusion, level)

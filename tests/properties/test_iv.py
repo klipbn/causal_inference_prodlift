@@ -49,8 +49,11 @@ def test_multi():
         ):
             result = method(cs, exclusion=reason)
             assert Effect.from_json(result.to_json()).claim == Claim.ASSOCIATION
-        assert method(cs, exclusion="Предложение видят только участники").claim == Claim.CAUSAL_IF
-        e = method(cs, exclusion="Invitation was hidden until participation")
+        assert (
+            method(cs, assume_exclusion=True, exclusion="Предложение видят только участники").claim
+            == Claim.CAUSAL_IF
+        )
+        e = method(cs, assume_exclusion=True, exclusion="Invitation was hidden until participation")
         assert e.claim == Claim.CAUSAL_IF
         assert e.absolute.value in iv.anderson_rubin(cs)
         assert e.meta["sargan_p"] > 0.05
@@ -64,7 +67,7 @@ def test_weak_summary_and_replay():
     z, u, v = np.random.default_rng(42).normal(size=(3, 500))
     d = u + 0.02 * z
     cs = CrossSection(pd.DataFrame({"z": z, "d": d, "y": d + u + v}), "y", "d", instruments=("z",))
-    e = iv.tsls(cs, exclusion="Only participants see the offer")
+    e = iv.tsls(cs, assume_exclusion=True, exclusion="Only participants see the offer")
     assert e.claim == Claim.ASSOCIATION
     assert any(not np.isfinite(b) for part in e.meta["ar"] for b in part)
     restored = Effect.from_json(e.to_json())
@@ -101,8 +104,45 @@ def test_invalid_instrument_blocks_claim():
     cs = CrossSection(
         pd.DataFrame({"z": z, "w": w, "d": d, "y": d + z + v}), "y", "d", instruments=("z", "w")
     )
-    e = iv.tsls(cs, exclusion="Invitation was hidden until participation")
+    e = iv.tsls(cs, assume_exclusion=True, exclusion="Invitation was hidden until participation")
     assert e.meta["sargan_p"] < 0.05
     assert e.claim == Claim.ASSOCIATION
     assert e.meta["ar"] == ()
     assert Effect.from_json(e.to_json()).meta["ar"] == ()
+
+
+def test_direct_channel_without_confirmation():
+    z, u, v = np.random.default_rng(42).normal(size=(3, 500))
+    cs = CrossSection(pd.DataFrame({"z": z, "d": z + u, "y": z + v}), "y", "d", instruments=("z",))
+    for method in (iv.tsls, iv.liml):
+        e = method(cs, exclusion="Только участники видят погоду")
+        assert e.absolute.low > 0 and e.checks[0].status == "pass"
+        assert e.claim == Claim.ASSOCIATION
+        for reason in (None, " ", "...", "123", "ok"):
+            assert method(cs, assume_exclusion=True, exclusion=reason).claim == Claim.ASSOCIATION
+
+
+def test_declared_exclusion_replay():
+    from prodlift import rerun
+
+    z, u, v = np.random.default_rng(42).normal(size=(3, 500))
+    cs = CrossSection(
+        pd.DataFrame({"z": z, "d": z + u, "y": z + u + v}), "y", "d", instruments=("z",)
+    )
+    reason = "The lottery only unlocks access and its result remains private."
+    for method in (iv.tsls, iv.liml):
+        assert method(cs, exclusion=reason).claim == Claim.ASSOCIATION
+        for robust in (True, False):
+            e = method(
+                cs, robust=robust, assume_exclusion=True, exclusion=reason, level=0.9, seed=17
+            )
+            restored = Effect.from_json(e.to_json())
+            assert restored.claim == rerun(restored, cs).claim == Claim.CAUSAL_IF
+            assert restored.level == 0.9 and restored.meta["seed"] == 17
+            assert "90%" in restored.summary("en")
+            assert "user" in restored.summary("en") and "пользовател" in restored.summary("ru")
+            assert rerun(restored, cs, assume_exclusion=False).claim == Claim.ASSOCIATION
+            assert rerun(restored, cs, exclusion=None).claim == Claim.ASSOCIATION
+            assert e.meta["ar"] == iv.anderson_rubin(cs, robust=robust, level=0.9, seed=17).parts
+            assert rerun(restored, cs, level=0.95).absolute.low < e.absolute.low
+            assert iv.effective_f(cs, level=0.9, seed=17).status == "pass"

@@ -461,9 +461,10 @@
   "method.iv.anderson_rubin": "Anderson–Rubin confidence set",
   "iv.weak": "Weak instrument (F = {statistic:.2f} < {threshold}). Use the Anderson–Rubin set.",
   "iv.strong": "Effective F = {statistic:.2f} ≥ {threshold}.",
-  "iv.exclusion": "Assumption to justify — the instrument has no direct effect. Example rationale — “Only participants see the offer”. {reason}",
+  "iv.exclusion": "The user assumes the instrument has no direct effect on the outcome. These data cannot verify that assumption. {reason}",
   "iv.independence": "Instrument independence",
   "iv.relevance": "Instrument relevance",
   "iv.disconnected": "No single interval describes the confidence set.",
-  "iv.sargan": "Sargan test under constant variance, p = {p:.4g}"
+  "iv.sargan": "Sargan test under constant variance, p = {p:.4g}",
+  "iv.exclusion_missing": "To assume no direct effect, supply both assume_exclusion=True and a rationale in exclusion. These data cannot verify this assumption."
 }

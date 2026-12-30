@@ -81,22 +81,24 @@ def _matrix_set(a: Array, b: Array, c: Array) -> IntervalSet:
     return IntervalSet(tuple(parts))
 
 
-def invert(s: Stage, robust: bool, f_df: int | None = None) -> IntervalSet:
+def invert(s: Stage, robust: bool, f_df: int | None = None, level: float = 0.95) -> IntervalSet:
+    if not 0 < level < 1:
+        raise invalid_field("level")
     if f_df is not None and (robust or type(f_df) is not int or f_df <= 0):
         raise invalid_field("f_df")
     k = s.q.shape[1]
     if robust and k > 1:
         y, d = s.fitted.T
         u, v = (s.q * s.residual[:, 0, None], s.q * s.residual[:, 1, None])
-        scale = len(u) / s.df * chi2.ppf(0.95, k)
+        scale = len(u) / s.df * chi2.ppf(level, k)
         cross = np.outer(y, d) - scale * (u.T @ v)
         return _matrix_set(
             scale * (v.T @ v) - np.outer(d, d), cross + cross.T, scale * (u.T @ u) - np.outer(y, y)
         )
     if not robust:
-        return _classic(s, f.ppf(0.95, k, s.df if f_df is None else f_df))
+        return _classic(s, f.ppf(level, k, s.df if f_df is None else f_df))
     errors = s.q * s.residual
-    scale = len(errors) * chi2.ppf(0.95, 1) / s.df
+    scale = len(errors) * chi2.ppf(level, 1) / s.df
     return _region(s.fitted, errors, scale)
 
 
@@ -120,7 +122,12 @@ def _region(fitted: Array, errors: Array, scale: float) -> IntervalSet:
     references=("doi:10.1214/aoms/1177730090",),
 )
 def anderson_rubin(
-    cs: CrossSection, *, robust: bool = True, f_df: int | None = None
+    cs: CrossSection,
+    *,
+    robust: bool = True,
+    f_df: int | None = None,
+    level: float = 0.95,
+    seed: int = 0,
 ) -> IntervalSet:
     """Invert the joint test of excluded instruments for Y - beta D.
 
@@ -130,4 +137,4 @@ def anderson_rubin(
     (default: residual df). Residual variance always uses complete cases.
     Example: 0 in anderson_rubin(cs)
     """
-    return invert(stage(cs), robust, f_df)
+    return invert(stage(cs), robust, f_df, level)

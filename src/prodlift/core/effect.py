@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from enum import StrEnum
@@ -66,24 +65,11 @@ class _TippingCheck(Check):
 
 
 def _explained(reason: object) -> bool:
-    """Require an explicit channel or a disclosure barrier, never arbitrary prose."""
-    if not isinstance(reason, str):
-        return False
-    statement = " ".join(reason.casefold().split()).rstrip(".")
-    # Fail closed on ambiguous statements, including contradictory extra clauses.
+    """Require prose, leaving the truth of the assumption to the researcher."""
     return (
-        re.fullmatch(
-            r"(?:only participants (?:see|receive|get) (?:the |an? )?\w+"
-            r"|only participation (?:changes|affects) the outcome"
-            r"|(?:the )?\w+ (?:was|is) hidden until participation"
-            r"|(?:the )?\w+ (?:affects|influences) (?:the )?\w+ only (?:through|via) participation"
-            r"|\w+ (?:видят|получают) только участники"
-            r"|только участники (?:видят|получают) \w+"
-            r"|\w+ (?:скрыто|скрыт|скрыта) до участия"
-            r"|\w+ влияет на \w+ только через участие)",
-            statement,
-        )
-        is not None
+        isinstance(reason, str)
+        and len({word.casefold() for word in reason.split() if any(ch.isalpha() for ch in word)})
+        >= 2
     )
 
 
@@ -111,7 +97,10 @@ def decide_claim(
             Claim.CAUSAL_IF
             if {"iv.strong", "iv.exclusion"} <= passed
             and any(
-                c.id == "iv.exclusion" and c.status == "pass" and _explained(c.params.get("reason"))
+                c.id == "iv.exclusion"
+                and c.status == "pass"
+                and c.params.get("assume_exclusion") is True
+                and _explained(c.params.get("reason"))
                 for c in checks
             )
             else Claim.ASSOCIATION
@@ -198,7 +187,7 @@ class Effect:
                 + ("∞)" if b == math.inf else _number(b, None, locale) + "]")
                 for a, b in self.meta["ar"]
             )
-            notes.append(f"{self.inference} 95% {parts or '∅'}")
+            notes.append(f"{self.inference} {self.level * 100:g}% {parts or '∅'}")
             if self.checks and self.checks[0].id == "iv.weak":
                 return "\n".join([notes[0], line, *notes[1:]])
         return "\n".join([line, *notes])

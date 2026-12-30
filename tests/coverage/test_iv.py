@@ -19,7 +19,7 @@ def test_iv(method, weak):
         d = (0.02 if weak else 1) * z + u
         y = d + u + 0.3 * v
         cs = CrossSection(pd.DataFrame({"y": y, "d": d, "z": z}), "y", "d", instruments=("z",))
-        e = method(cs, exclusion="Only participation changes the outcome")
+        e = method(cs, assume_exclusion=True, exclusion="Only participation changes the outcome")
         ar += 1 in iv.IntervalSet(e.meta["ar"])
         wald += abs(e.absolute.value - 1) <= 1.95996398454 * e.se
         estimates.append(e.absolute.value)
