@@ -171,3 +171,29 @@ def test_replace_after_drop_requires_original_data() -> None:
         assert f"Excluded periods: {excluded}. Corrected periods: {corrected}" in study.report(
             lang="en"
         )
+
+
+def test_window_refutations_use_original_calibration() -> None:
+    def replay(panel: lift.Panel) -> tuple[float, float]:
+        study = lift.Study(panel.window(2, 5), question="Change?", assignment="staged")
+        study.declare("did.att_gt")
+        effect = study.run().effect
+        if panel.maturity is not None:
+            assert effect.absolute.value == pytest.approx(4)
+            assert effect.se == pytest.approx(8 / 3 * np.sqrt(0.01 / 3))
+        names = ["noise_covariate", "leave_one_out"]
+        checks = study.refute(names).checks
+        assert study.refute(names).checks == checks
+        noise, omitted = checks
+        assert noise.statistic is not None and omitted.statistic is not None
+        assert noise.status == ("pass" if panel.maturity is not None else "fail")
+        assert omitted.status == "pass"
+        return noise.statistic, omitted.statistic
+
+    p = sample()
+    # Historical share 1/2 restores every unit's flat baseline and constant
+    # treatment shift. Neither adding noise nor removing a unit changes ATT.
+    for late in (50, 90):
+        corrected = replace(p, maturity=profile(late), maturity_mode="correct")
+        assert replay(corrected) == pytest.approx((0, 4))
+    assert replay(p) == pytest.approx((0.046011130016088586, 3.3106060606060606))

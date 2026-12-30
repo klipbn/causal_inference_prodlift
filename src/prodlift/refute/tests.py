@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -55,11 +56,20 @@ def _column(df: pd.DataFrame) -> str:
     return key
 
 
+def _replay_frame(p: Data, frame: pd.DataFrame, **changes: Any) -> Data:
+    """Keep the calibration of a derived sample, including omitted periods."""
+    if isinstance(p, Panel) and p.maturity is not None:
+        assert p._history is not None
+        changes["_history"] = replace(p._history, frame=frame)
+    return replace(p, data=frame, **changes)
+
+
 def _history(p: Panel | Series) -> tuple[Panel | Series, pd.Series]:
     if isinstance(p, Series):
         df = p.data.loc[p.data[p.time] < p.start]
     else:
-        df = p.history().data
+        pre = p.history()
+        df = pre.data
     times = df[p.time].drop_duplicates().sort_values()
     if len(times) < 2:
         raise _Skip("short")
@@ -71,7 +81,9 @@ def _history(p: Panel | Series) -> tuple[Panel | Series, pd.Series]:
     treated = a.units[(a.D == 1).any(axis=1)]
     mask = mask & df[p.unit].isin(treated)
     key = _column(df)
-    return replace(p, data=df.assign(**{key: mask.astype(int)}), cohort=None, treated=key), mask
+    placebo = _replay_frame(pre, df.assign(**{key: mask.astype(int)}), cohort=None, treated=key)
+    assert isinstance(placebo, Panel)
+    return placebo, mask
 
 
 def _placebo_units(e: Effect, p: Panel) -> float:
@@ -86,7 +98,7 @@ def _placebo_units(e: Effect, p: Panel) -> float:
     count = 1
     for donor in donors:
         mask = (df[p.unit] == donor) & (df[p.time] >= start)
-        placebo = replace(p, data=df.assign(**{key: mask.astype(int)}), cohort=None, treated=key)
+        placebo = _replay_frame(p, df.assign(**{key: mask.astype(int)}), cohort=None, treated=key)
         value = rerun(e, placebo).absolute.value
         if not np.isfinite(value):
             raise _Skip("fit")
@@ -128,7 +140,7 @@ def _variants(name: str, e: Effect, p: Data) -> Iterator[Data]:
         else:
             return
         for group in groups.dropna().unique():
-            yield replace(p, data=df.loc[groups != group])
+            yield _replay_frame(p, df.loc[groups != group])
 
 
 def _sign(name: str, e: Effect, p: Data) -> float:
@@ -172,7 +184,7 @@ def _noise(e: Effect, p: Data) -> float:
     if isinstance(p, Series):
         data = replace(p, data=df, controls=(*p.controls, key))
     else:
-        data = replace(p, data=df, covariates=(*p.covariates, key))
+        data = _replay_frame(p, df, covariates=(*p.covariates, key))
     return abs(rerun(e, data).absolute.value - e.absolute.value)
 
 
@@ -196,7 +208,7 @@ def _scenario(name: str, p: Data, outcome: str | None) -> tuple[Data, float]:
     denom = df[pre.denominator] if pre.denominator else 1.0
     delta = float(abs((df[p.outcome] / denom).mean()) * 0.05) or 1.0
     df[p.outcome] = df[p.outcome] + delta * mask * denom
-    return replace(pre, data=df), delta
+    return _replay_frame(pre, df), delta
 
 
 def _its_margin(data: Series, level: float) -> float:

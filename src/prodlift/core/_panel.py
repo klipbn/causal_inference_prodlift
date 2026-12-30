@@ -160,10 +160,12 @@ def panel_history(panel: "Panel", df: pd.DataFrame) -> tuple[pd.DataFrame, _Hist
     observed = pd.Index(df[panel.time].unique()).sort_values()
     periods, cutoff = observed, observed.min()
     excluded = missing = observed[:0]
-    if history and history.frame is panel.data and history.exposure == key:
-        object.__setattr__(panel, "_launch_label", history.label)
-        object.__setattr__(panel, "_first_launch", history.launch)
-        object.__setattr__(panel, "_onsets", history.onsets)
+    if history and history.frame is panel.data and history.exposure[:2] == key[:2]:
+        # A placebo changes exposure, but cannot move the calibration date.
+        if history.exposure == key:
+            object.__setattr__(panel, "_launch_label", history.label)
+            object.__setattr__(panel, "_first_launch", history.launch)
+            object.__setattr__(panel, "_onsets", history.onsets)
         cutoff = history.cutoff
         missing = history.excluded.intersection(history.periods)
         if panel.maturity_mode == "drop":
