@@ -211,3 +211,5 @@
 ✅ T11.4 — Через что подействовало. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_mediation.py tests/golden/test_mediation.py tests/properties/test_mediation.py — 11 passed, make check.
 ✅ T11.5 — Эффект на распределение. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_qte.py tests/golden/test_qte.py tests/properties/test_qte.py — 10 passed, make check.
 ✅ T11.6 — Почему изменилась метрика. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_explain.py tests/golden/test_explain.py tests/properties/test_explain.py — 6 passed, make check.
+▶ T11.2 — Незрелые периоды в остальных методах. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+▶ T11.3 — Частично видимый долгий исход. Тесты приёмки → реализация → независимая проверка → make check после rebase.
