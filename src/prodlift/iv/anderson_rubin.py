@@ -1,7 +1,8 @@
 """Invert reduced-form tests without dividing by first-stage estimates."""
 
 from dataclasses import dataclass
-from math import copysign, frexp, inf, isfinite, ldexp, sqrt
+from decimal import Context, Decimal, localcontext
+from math import inf, isfinite
 
 import numpy as np
 from scipy.linalg import eigvals
@@ -34,17 +35,19 @@ def _quadratic(a: float, b: float, c: float) -> IntervalSet:
         if b == 0:
             return _ALL if c <= 0 else _EMPTY
         return IntervalSet(((-inf, -c / b),) if b > 0 else ((-c / b, inf),))
-    # Binary scaling avoids rounding an exact double root into two roots or none.
-    exponent = frexp(max(abs(a), abs(b), abs(c)))[1]
-    a, b, c = (ldexp(x, -exponent) for x in (a, b, c))
-    disc = b * b - 4 * a * c
-    if disc < 0:
-        return _ALL if a < 0 else _EMPTY
-    if disc == 0:
-        root = -b / (2 * a)
-        return _ALL if a < 0 else IntervalSet(((root, root),))
-    q = -0.5 * (b + copysign(sqrt(disc), b))
-    lo, hi = sorted((q / a, c / q))
+    # Binary64 inputs have at most 767 significant decimal digits. Keep both
+    # products exact so cancellation cannot change the discriminant's sign.
+    with localcontext(Context(prec=1600)) as ctx:
+        x, y, z = (Decimal.from_float(float(v)) for v in (a, b, c))
+        disc = y * y - 4 * x * z
+        if disc < 0:
+            return _ALL if a < 0 else _EMPTY
+        ctx.prec = 50
+        if disc == 0:
+            root = float(-y / (2 * x))
+            return _ALL if a < 0 else IntervalSet(((root, root),))
+        q = -(y + disc.sqrt().copy_sign(y)) / 2
+        lo, hi = sorted((float(q / x), float(z / q)))
     return IntervalSet(((lo, hi),) if a > 0 else ((-inf, lo), (hi, inf)))
 
 

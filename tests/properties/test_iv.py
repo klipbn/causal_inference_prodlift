@@ -26,6 +26,17 @@ def test_sets():
         assert inf not in s and -inf not in s
 
 
+def test_near_double_roots() -> None:
+    h = 2.0**-27
+    c = 1 + h
+    assert _quadratic(1, -(1 + c), c).parts == ((1, c),)
+    assert _quadratic(-1, 1 + c, -c).parts == ((-inf, 1), (c, inf))
+    # The exact product exceeds one but rounds to one in binary64.
+    d = 1 - h + 2.0**-53
+    assert _quadratic(c, -2, d).parts == ()
+    assert _quadratic(-c, 2, -d).parts == ((-inf, inf),)
+
+
 def test_multi():
     z, w, u, v = np.random.default_rng(19).normal(size=(4, 500))
     d = z + w + u
