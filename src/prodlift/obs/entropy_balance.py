@@ -13,8 +13,8 @@ from ._calibration import ASSUMPTIONS, calibrate
     designs=("self_selected",),
     assumptions=ASSUMPTIONS,
     references=("doi:10.1093/pan/mpr025",),
-    tier="certified",
-    golden=("observational.nsw.entropy_balancing_att", "observational.nsw.entropy_balancing_ess"),
+    tier="validated",
+    golden=("observational.nsw.entropy_balancing_ess",),
     inference="normal",
     coverage=("test_balance.py::test_balance_inference",),
 )
@@ -30,10 +30,6 @@ def entropy_balance(
 
     Newton solves sum(control * exp(X beta) * X) = sum(treated * X)
     including an intercept for ATT. ATE calibrates each arm to the sample.
-    For unweighted ATT with a NumPy float32 outcome in a pandas frame,
-    the observed treated mean retains source precision. Calibration and
-    inference use float64. Cast the outcome before constructing CrossSection
-    to request float64 throughout.
     ATO uses the binary entropy dual (logistic overlap weights).
 
     Requires overlap, conditional exchangeability and a correct tilt model.

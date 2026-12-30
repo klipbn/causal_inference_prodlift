@@ -87,7 +87,7 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `interference.two_stage` | CrossSection | validated |
 | `meta.pool` | EffectTable | validated |
 | `obs.cbps` | CrossSection | experimental |
-| `obs.entropy_balance` | CrossSection | certified |
+| `obs.entropy_balance` | CrossSection | validated |
 | `obs.ipw` | CrossSection | certified |
 | `obs.regression` | CrossSection | certified |
 | `refute.run` | Effect | validated |
