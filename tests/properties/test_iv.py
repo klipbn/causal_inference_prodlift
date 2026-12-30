@@ -9,6 +9,8 @@ from prodlift.iv.anderson_rubin import _quadratic
 
 def test_sets():
     for a, b, c, parts in [
+        (1e-200, 0, -1e-200, ((-1, 1),)),
+        (-1e200, 0, 1e200, ((-inf, -1), (1, inf))),
         (1, 0, -1, ((-1, 1),)),
         (-1, 0, 1, ((-inf, -1), (1, inf))),
         (0, 2, -4, ((-inf, 2),)),
@@ -32,6 +34,17 @@ def test_multi():
     assert decide_claim("iv.tsls", "random", []) == Claim.ASSOCIATION
     for method in (iv.liml, iv.tsls):
         assert method(cs).claim == Claim.ASSOCIATION
+        for reason in (
+            "не знаю",
+            "Инструмент напрямую влияет на исход",
+            "I don't know",
+            "The instrument directly affects outcomes",
+            "random assignment",
+            "Only participants see the offer but the instrument also affects sales",
+        ):
+            result = method(cs, exclusion=reason)
+            assert Effect.from_json(result.to_json()).claim == Claim.ASSOCIATION
+        assert method(cs, exclusion="Предложение видят только участники").claim == Claim.CAUSAL_IF
         e = method(cs, exclusion="Invitation was hidden until participation")
         assert e.claim == Claim.CAUSAL_IF
         assert e.absolute.value in iv.anderson_rubin(cs)

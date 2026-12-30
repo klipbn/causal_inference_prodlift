@@ -18,13 +18,26 @@ def test_card(golden, method, robust):
     e = method(cs, robust=robust)
     assert e.n["rows"] == ref["n"]
     mode = "HC1" if robust else "classic"
+    ar_ref = ref["anderson_rubin_ci_" + mode]
+    if not robust:
+        from scipy.stats import f
+
+        from prodlift.iv.anderson_rubin import _classic
+        from prodlift.iv.diagnostics import stage
+
+        # make_golden uses pre-dropna n for the F quantile only.
+        raw_df = len(load("close_college")) - len(cs.covariates) - 2
+        legacy = _classic(stage(cs), f.ppf(0.95, 1, raw_df))
+        assert legacy.parts[0] == pytest.approx(ar_ref, rel=1e-6, abs=0)
+        ar_ref = _classic_bounds(cs)
+        print("classic bounds (raw, complete)", legacy.parts[0], ar_ref)
     pairs = [
         (e.meta["ols"], ref["ols"]),
         ((e.absolute.value, e.se), ref["tsls_robust" if robust else "tsls_classic"]),
-        (e.meta["ar"][0], ref["anderson_rubin_ci_" + mode]),
+        (e.meta["ar"][0], ar_ref),
     ]
-    errors = [abs(e.meta["first_stage_f"] - ref["first_stage_F_" + mode])]
-    errors.extend(abs(a - b) for x, y in pairs for a, b in zip(x, y, strict=True))
+    pairs.append(([e.meta["first_stage_f"]], [ref["first_stage_F_" + mode]]))
+    errors = [abs(a / b - 1) for x, y in pairs for a, b in zip(x, y, strict=True)]
     print(method.__name__, mode, max(errors))
     assert max(errors) < 1e-6
 
@@ -55,7 +68,21 @@ def test_diagnostics_card(golden):
         tuple(ref["controls"].split(" + ")),
         ("nearc4",),
     )
-    assert abs(iv.effective_f(cs).statistic - ref["first_stage_F_HC1"]) < 1e-6
+    assert abs(iv.effective_f(cs).statistic / ref["first_stage_F_HC1"] - 1) < 1e-6
     nparts = iv.anderson_rubin(cs).parts
     assert len(nparts) == 1
-    assert nparts[0] == pytest.approx(ref["anderson_rubin_ci_HC1"], abs=1e-6)
+    assert nparts[0] == pytest.approx(ref["anderson_rubin_ci_HC1"], rel=1e-6, abs=0)
+
+
+def _classic_bounds(cs):
+    import statsmodels.api as sm
+    from scipy.optimize import brentq
+    from scipy.stats import f
+
+    x = sm.add_constant(cs.data[["nearc4", *cs.covariates]])
+
+    def gap(beta):
+        fit = sm.OLS(cs.data.lwage - beta * cs.data.educ, x).fit()
+        return fit.tvalues["nearc4"] ** 2 - f.ppf(0.95, 1, fit.df_resid)
+
+    return brentq(gap, -1, 0.1), brentq(gap, 0.1, 1)

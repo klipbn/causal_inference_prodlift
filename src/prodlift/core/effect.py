@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from enum import StrEnum
@@ -65,9 +66,24 @@ class _TippingCheck(Check):
 
 
 def _explained(reason: object) -> bool:
+    """Require an explicit channel or a disclosure barrier, never arbitrary prose."""
+    if not isinstance(reason, str):
+        return False
+    statement = " ".join(reason.casefold().split()).rstrip(".")
+    # Fail closed on ambiguous statements, including contradictory extra clauses.
     return (
-        isinstance(reason, str)
-        and sum(any(c.isalpha() for c in word) for word in reason.split()) >= 2
+        re.fullmatch(
+            r"(?:only participants (?:see|receive|get) (?:the |an? )?\w+"
+            r"|only participation (?:changes|affects) the outcome"
+            r"|(?:the )?\w+ (?:was|is) hidden until participation"
+            r"|(?:the )?\w+ (?:affects|influences) (?:the )?\w+ only (?:through|via) \w+"
+            r"|\w+ (?:видят|получают) только участники"
+            r"|только участники (?:видят|получают) \w+"
+            r"|\w+ (?:скрыто|скрыт|скрыта) до участия"
+            r"|\w+ влияет на \w+ только через \w+)",
+            statement,
+        )
+        is not None
     )
 
 

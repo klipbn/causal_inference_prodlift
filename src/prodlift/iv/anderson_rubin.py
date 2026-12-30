@@ -33,6 +33,9 @@ def _quadratic(a: float, b: float, c: float) -> IntervalSet:
         if b == 0:
             return _ALL if c <= 0 else _EMPTY
         return IntervalSet(((-inf, -c / b),) if b > 0 else ((-c / b, inf),))
+    # A common positive scale preserves the inequality and protects the discriminant.
+    scale = max(abs(a), abs(b), abs(c))
+    a, b, c = a / scale, b / scale, c / scale
     disc = b * b - 4 * a * c
     if disc < 0:
         return _ALL if a < 0 else _EMPTY
@@ -87,13 +90,20 @@ def invert(s: Stage, robust: bool) -> IntervalSet:
         return _matrix_set(
             scale * (v.T @ v) - np.outer(d, d), cross + cross.T, scale * (u.T @ u) - np.outer(y, y)
         )
-    if robust:
-        errors = s.q * s.residual
-        scale = len(errors) * chi2.ppf(0.95, 1) / s.df
-    else:
-        errors = s.residual
-        scale = k * f.ppf(0.95, k, s.df) / s.df
-    m = s.fitted.T @ s.fitted - scale * (errors.T @ errors)
+    if not robust:
+        return _classic(s, f.ppf(0.95, k, s.df))
+    errors = s.q * s.residual
+    scale = len(errors) * chi2.ppf(0.95, 1) / s.df
+    return _region(s.fitted, errors, scale)
+
+
+def _classic(s: Stage, critical_f: float) -> IntervalSet:
+    """Invert the partial F test at a supplied critical value."""
+    return _region(s.fitted, s.residual, s.q.shape[1] * critical_f / s.df)
+
+
+def _region(fitted: Array, errors: Array, scale: float) -> IntervalSet:
+    m = fitted.T @ fitted - scale * (errors.T @ errors)
     return _quadratic(m[1, 1], -2 * m[0, 1], m[0, 0])
 
 

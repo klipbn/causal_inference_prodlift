@@ -461,7 +461,7 @@
   "method.iv.anderson_rubin": "Anderson–Rubin confidence set",
   "iv.weak": "Weak instrument (F = {statistic:.2f} < {threshold}). Use the Anderson–Rubin set.",
   "iv.strong": "Effective F = {statistic:.2f} ≥ {threshold}.",
-  "iv.exclusion": "Assumption to justify — the instrument has no direct effect. {reason}",
+  "iv.exclusion": "Assumption to justify — the instrument has no direct effect. Example rationale — “Only participants see the offer”. {reason}",
   "iv.independence": "Instrument independence",
   "iv.relevance": "Instrument relevance",
   "iv.disconnected": "No single interval describes the confidence set.",
