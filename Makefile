@@ -1,10 +1,12 @@
+TEST_JOBS ?= 4
+
 .PHONY: check golden coverage-quick coverage build public
 
 check:
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
 	uv run --locked mypy
-	uv run --locked --group reference pytest -q --ignore=tests/golden --ignore=tests/coverage -m "not slow and not sql"
+	uv run --locked --group reference pytest -q -n $(TEST_JOBS) --dist loadfile --ignore=tests/golden --ignore=tests/coverage -m "not slow and not sql"
 
 golden:
 	uv run --locked --group reference pytest -q tests/golden
