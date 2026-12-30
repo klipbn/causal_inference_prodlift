@@ -111,7 +111,11 @@ def decide_claim(
 
 
 def _number(value: float, digits: int | None, lang: str) -> str:
-    if digits is None or not math.isfinite(value):
+    if math.isnan(value):
+        return "—"
+    if math.isinf(value):
+        return "-∞" if value < 0 else "∞"
+    if digits is None:
         result = f"{value:,.6g}"
     else:
         result = f"{round(value, digits):,.{max(digits, 0)}f}"
@@ -178,19 +182,46 @@ class Effect:
         estimate = _number(self.absolute.value, digits, locale)
         if self.se is not None:
             estimate += " ± " + _number(self.se, digits, locale)
-        line = f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
-        notes = [c.text(locale) for c in self.checks if c.params.get("summary")]
-        if (self.method.startswith("iv.") or self.method == "rdd.fuzzy") and "ar" in self.meta:
-            parts = " ∪ ".join(
-                ("(-∞" if a == -math.inf else "[" + _number(a, None, locale))
-                + ("; " if locale == "ru" else ", ")
-                + ("∞)" if b == math.inf else _number(b, None, locale) + "]")
+        if "ar" in self.meta:
+            line = self._ar_summary(locale, estimate)
+        else:
+            line = f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
+        notes = [
+            c.text(locale)
+            for c in self.checks
+            if c.params.get("summary") and not ("ar" in self.meta and c.id == "iv.weak")
+        ]
+        return "\n".join([line, *notes])
+
+    def _ar_set(self, lang: str) -> str:
+        """Render the complete confidence set without taking its convex hull."""
+        return (
+            " ∪ ".join(
+                ("(-∞" if a == -math.inf else "[" + _number(a, None, lang))
+                + ("; " if lang == "ru" else ", ")
+                + ("∞)" if b == math.inf else _number(b, None, lang) + "]")
                 for a, b in self.meta["ar"]
             )
-            notes.append(f"{self.inference} {self.level * 100:g}% {parts or '∅'}")
-            if self.checks and self.checks[0].id == "iv.weak":
-                return "\n".join([notes[0], line, *notes[1:]])
-        return "\n".join([line, *notes])
+            or "∅"
+        )
+
+    def _ar_summary(self, lang: str, estimate: str | None = None) -> str:
+        weak = next((c.text(lang) for c in self.checks if c.id == "iv.weak"), "")
+        label = "iv.coefficient" if self.claim == Claim.ASSOCIATION else "claim." + self.claim
+        outcome = f"{self.outcome}. " if estimate is not None else ""
+        estimate = estimate or _number(self.absolute.value, None, lang)
+        inference = self.inference or "Anderson-Rubin"
+        return " ".join(
+            filter(
+                None,
+                [
+                    weak,
+                    outcome + tr(label, lang),
+                    estimate,
+                    f"· {inference} {self.level * 100:g}% {self._ar_set(lang)}",
+                ],
+            )
+        )
 
     def to_frame(self) -> pd.DataFrame:
         """Return a single row suitable for comparison across outcomes."""

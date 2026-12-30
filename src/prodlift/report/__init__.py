@@ -17,10 +17,29 @@ from ..study import Study, StudyResult
 def _interval(x: Interval | None, lang: str, se: float | None = None) -> str:
     if x is None:
         return "—"
+    if not (math.isfinite(x.low) and math.isfinite(x.high)):
+        value, lo, hi = (_number(v, None, lang) for v in x)
+        if math.isnan(x.low) or math.isnan(x.high):
+            return value + " · —"
+        return (
+            value
+            + " "
+            + ("(" if math.isinf(x.low) else "[")
+            + lo
+            + " – "
+            + hi
+            + (")" if math.isinf(x.high) else "]")
+        )
     width = se or (x.high - x.low) / 2
     digits = 1 - math.floor(math.log10(width)) if width > 0 and math.isfinite(width) else None
     value, lo, hi = (_number(v, digits, lang) for v in x)
     return f"{value} [{lo} – {hi}]"
+
+
+def _absolute(e: Effect, lang: str) -> str:
+    if "ar" in e.meta:
+        return _number(e.absolute.value, None, lang) + " · " + e._ar_set(lang)
+    return _interval(e.absolute, lang, e.se)
 
 
 def _evidence(r: StudyResult, lang: str, original: str) -> list[str]:
@@ -53,7 +72,7 @@ def _evidence(r: StudyResult, lang: str, original: str) -> list[str]:
             if not any(c.id == "study." + row.reason_key for c in e.checks):
                 lines.append(tr("study." + row.reason_key, lang))
     for alt in r.robustness:
-        lines.append(f"{alt.method} · {alt.claim.value} · {_interval(alt.absolute, lang, alt.se)}")
+        lines.append(f"{alt.method} · {alt.claim.value} · {_absolute(alt, lang)}")
     return list(dict.fromkeys(lines))
 
 
@@ -74,8 +93,6 @@ def _population(e: Effect, lang: str) -> list[str]:
             lines.append(tr("report.no_share", lang))
         if "effective_shocks" in e.meta:
             lines.append(tr("report.shocks", lang, count=e.meta["effective_shocks"]))
-    if "ar" in e.meta and (e.method.startswith("iv.") or e.method == "rdd.fuzzy"):
-        lines.append(e.summary(lang).splitlines()[-1])
     return lines
 
 
@@ -90,7 +107,7 @@ def _scale(e: Effect, lang: str) -> list[str]:
             for key, value in (
                 ("observed", number(e.observed)),
                 ("counter", number(e.counterfactual)),
-                ("absolute", _interval(e.absolute, lang, e.se)),
+                ("absolute", _absolute(e, lang)),
                 ("relative", _interval(e.relative, lang)),
                 ("total", _interval(e.total, lang)),
             )
@@ -149,21 +166,20 @@ def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
     title = t(code) if code else ""
     sections: dict[str, list[str]] = {}
     if e:
-        claim = t("association") if e.claim == "association" else tr("claim." + e.claim, lang)
-        title = " · ".join(
-            filter(
-                None,
-                [
-                    title,
-                    claim + " " + _interval(e.absolute, lang, e.se),
-                    f"{e.level:.1%}".replace(".0%", "%"),
-                ],
+        if "ar" in e.meta:
+            title = " · ".join(filter(None, [e._ar_summary(lang), title]))
+        else:
+            claim = t("association") if e.claim == "association" else tr("claim." + e.claim, lang)
+            title = " · ".join(
+                filter(
+                    None,
+                    [
+                        title,
+                        claim + " " + _absolute(e, lang),
+                        f"{e.level:.1%}".replace(".0%", "%"),
+                    ],
+                )
             )
-        )
-        for check in e.checks:
-            if check.id == "iv.weak":
-                title = check.text(lang) + " " + title
-                break
         sections[t("scale")] = [s.question, *_population(e, lang), *_scale(e, lang)]
     if m and s.decision:
         spread = (m.p90 - m.p10) / 2
@@ -179,9 +195,7 @@ def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
         sections[t("money")].append(t("break") + " · " + _number(m.breakeven_effect, None, lang))
     sections[t("trust")] = _evidence(r, lang, s.lang)
     sections[t("near")] = [
-        (t("net") if i == len(r.neighbours) - 1 else row.outcome)
-        + " · "
-        + _interval(row.absolute, lang, row.se)
+        (t("net") if i == len(r.neighbours) - 1 else row.outcome) + " · " + _absolute(row, lang)
         for i, row in enumerate(r.neighbours)
     ] or [t("unchecked")]
     step = v.summary(lang) if v else t("review")

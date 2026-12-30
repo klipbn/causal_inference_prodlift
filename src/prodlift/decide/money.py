@@ -91,6 +91,10 @@ def _sample(x: _Input, rng: np.random.Generator, n: int) -> float | _Array:
 
 
 def _se(effect: Effect) -> float:
+    # A local standard error cannot summarize disjoint or unbounded uncertainty.
+    parts = effect.meta.get("ar", (effect.absolute[1:],))
+    if len(parts) != 1 or not all(map(isfinite, parts[0])) or parts[0][0] > parts[0][1]:
+        return nan
     if effect.se is not None:
         return effect.se if isfinite(effect.se) and effect.se >= 0 else nan
     _, lo, hi = effect.absolute

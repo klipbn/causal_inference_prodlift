@@ -484,6 +484,7 @@
   "method.iv.liml": "Limited information maximum likelihood",
   "method.iv.effective_f": "Effective first-stage F",
   "method.iv.anderson_rubin": "Anderson–Rubin confidence set",
+  "iv.coefficient": "Causality is unproven. Estimated coefficient",
   "iv.weak": "Weak instrument (F = {statistic:.2f} < {threshold}). Use the Anderson–Rubin set.",
   "iv.strong": "Effective F = {statistic:.2f} ≥ {threshold}.",
   "iv.exclusion": "The user assumes the instrument has no direct effect on the outcome. These data cannot verify that assumption. {reason}",
