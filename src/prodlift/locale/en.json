@@ -454,5 +454,16 @@
   "dml.plr": "Independent rows, conditional exogeneity, constant slope and residual treatment variation.",
   "dml.irm": "Independent rows, no unmeasured confounding and overlapping treatment groups.",
   "dml.split": "Range across splits {statistic:.3g} (one SE {threshold:.3g}).",
-  "dml.influence": "Largest single observation share of variance {statistic:.1%}. Above 50%, the estimate is unstable."
+  "dml.influence": "Largest single observation share of variance {statistic:.1%}. Above 50%, the estimate is unstable.",
+  "method.iv.tsls": "Two-stage least squares",
+  "method.iv.liml": "Limited information maximum likelihood",
+  "method.iv.effective_f": "Effective first-stage F",
+  "method.iv.anderson_rubin": "Anderson–Rubin confidence set",
+  "iv.weak": "Weak instrument (F = {statistic:.2f} < {threshold}). Use the Anderson–Rubin set.",
+  "iv.strong": "Effective F = {statistic:.2f} ≥ {threshold}.",
+  "iv.exclusion": "Assumption to justify — the instrument has no direct effect. {reason}",
+  "iv.independence": "Instrument independence",
+  "iv.relevance": "Instrument relevance",
+  "iv.disconnected": "No single interval describes the confidence set.",
+  "iv.sargan": "Sargan test under constant variance, p = {p:.4g}"
 }

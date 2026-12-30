@@ -1,0 +1,124 @@
+"""Single endogenous regressor k-class estimators."""
+
+import numpy as np
+import pandas as pd
+from scipy.linalg import eigvalsh
+
+from prodlift.core.checks import Check
+from prodlift.core.contracts import CrossSection
+from prodlift.core.effect import Effect, Interval, _explained, decide_claim
+from prodlift.core.registry import method
+from prodlift.stats import linear
+from prodlift.stats._linear_cov import unidentified
+
+from .anderson_rubin import invert
+from .diagnostics import Stage, sargan, stage, strength
+
+_ASSUMPTIONS = ("iv.exclusion", "iv.independence", "iv.relevance")
+
+
+def _kappa(s: Stage) -> float:
+    try:
+        return float(eigvalsh(s.partial.T @ s.partial, s.residual.T @ s.residual)[0])
+    except np.linalg.LinAlgError as exc:
+        raise unidentified() from exc
+
+
+def _exclusion(reason: str | None) -> Check:
+    explained = _explained(reason)
+    return Check(
+        "iv.exclusion",
+        "pass" if explained else "fail",
+        True,
+        params={"summary": True, "reason": reason if explained else ""},
+    )
+
+
+def _estimate(cs: CrossSection, name: str, robust: bool, exclusion: str | None) -> Effect:
+    s = stage(cs)
+    y, d = s.yd.T
+    k = s.z.shape[1]
+    kappa = _kappa(s) if name == "iv.liml" and k > 1 else 1.0
+    fit = linear.tsls(y, d, s.x, s.z, vcov="HC0" if robust else "classic", kappa=kappa)
+    ols = linear.ols(y, np.column_stack((s.x, d)), vcov="classic")
+    ar = invert(s, robust)
+    beta, se = float(fit.coef[-1]), float(fit.se[-1])
+    low, high = ar.parts[0] if len(ar.parts) == 1 else (np.nan, np.nan)
+    check = strength(s)
+    checks = [check, _exclusion(exclusion), *cs.issues()]
+    v = s.residual[:, 1]
+    first = (
+        check.statistic
+        if robust
+        else float((s.fitted[:, 1] @ s.fitted[:, 1]) * s.df / (v @ v) / k)
+        if v @ v
+        else np.inf
+    )
+    meta = {
+        "ar": ar.parts,
+        "kappa": kappa,
+        "first_stage_f": first,
+        "ols": (float(ols.coef[-1]), float(ols.se[-1])),
+    }
+    if k > 1:
+        test = sargan(s, fit.resid)
+        checks.append(test)
+        meta["sargan_p"] = test.params["p"]
+    if len(ar.parts) != 1:
+        checks.append(Check("iv.disconnected", "fail", True, params={"summary": True}))
+    return Effect(
+        name,
+        cs.outcome,
+        "IV",
+        Interval(beta, low, high),
+        se=se,
+        n={"rows": len(y)},
+        inference="Anderson-Rubin HC1" if robust else "Anderson-Rubin F",
+        claim=decide_claim(name, "instrument", checks),
+        assumptions=_ASSUMPTIONS,
+        checks=tuple(checks),
+        meta=meta,
+        tables={"anderson_rubin": pd.DataFrame(ar.parts, columns=["low", "high"])},
+    )
+
+
+@method(
+    id="iv.tsls",
+    needs=CrossSection,
+    tier="certified",
+    golden=("rd_iv.card",),
+    coverage=("test_iv.py::test_iv",),
+    inference="Anderson-Rubin HC1",
+    estimands=("IV",),
+    designs=("instrument",),
+    assumptions=_ASSUMPTIONS,
+    references=("doi:10.2307/2951620",),
+)
+def tsls(cs: CrossSection, *, robust: bool = True, exclusion: str | None = None) -> Effect:
+    """Estimate (X'Pz X)^-1 X'Pz y with relevant, exogenous excluded instruments.
+
+    The default pairs HC0 SE with HC1 Anderson-Rubin inference.
+    Example: tsls(cs, exclusion="Only participants see the offer")
+    """
+    return _estimate(cs, "iv.tsls", robust, exclusion)
+
+
+@method(
+    id="iv.liml",
+    needs=CrossSection,
+    tier="certified",
+    golden=("rd_iv.card",),
+    coverage=("test_iv.py::test_iv",),
+    inference="Anderson-Rubin HC1",
+    estimands=("IV",),
+    designs=("instrument",),
+    assumptions=_ASSUMPTIONS,
+    references=("doi:10.2307/2951620", "doi:10.1214/aoms/1177730090"),
+)
+def liml(cs: CrossSection, *, robust: bool = True, exclusion: str | None = None) -> Effect:
+    """Use the minimum residual variance ratio as k in I - k Mz.
+
+    Requires exogeneity, exclusion and relevance. Equals 2SLS in just identification.
+    Example: liml(cs, exclusion="Only participants see the offer")
+    """
+    return _estimate(cs, "iv.liml", robust, exclusion)

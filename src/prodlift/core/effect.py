@@ -64,6 +64,13 @@ class _TippingCheck(Check):
         )
 
 
+def _explained(reason: object) -> bool:
+    return (
+        isinstance(reason, str)
+        and sum(any(c.isalpha() for c in word) for word in reason.split()) >= 2
+    )
+
+
 def decide_claim(
     spec: _Spec | str, assignment: str, checks: Sequence[Check], *, estimate: float | None = None
 ) -> Claim:
@@ -83,6 +90,16 @@ def decide_claim(
         supported = any(isinstance(c, _TippingCheck) and c.supports(estimate) for c in checks)
         return Claim.CAUSAL_IF if supported else Claim.ASSOCIATION
     passed = {c.id for c in checks if c.status == "pass"}
+    if family == "iv":
+        return (
+            Claim.CAUSAL_IF
+            if {"iv.strong", "iv.exclusion"} <= passed
+            and any(
+                c.id == "iv.exclusion" and c.status == "pass" and _explained(c.params.get("reason"))
+                for c in checks
+            )
+            else Claim.ASSOCIATION
+        )
     if family == "series" and "untreated_controls" not in passed:
         return Claim.FORECAST
     return Claim.CAUSAL if assignment == "random" else Claim.CAUSAL_IF
@@ -128,7 +145,7 @@ class Effect:
 
     def __post_init__(self) -> None:
         claim = Claim(self.claim)
-        if self.method.startswith(("obs.", "series.", "explain.")):
+        if self.method.startswith(("obs.", "series.", "explain.", "iv.")):
             assignment = self.meta.get("assignment", "random" if claim == Claim.CAUSAL else "")
             claim = decide_claim(self.method, assignment, self.checks, estimate=self.absolute.value)
         elif _failed(self.checks):
@@ -158,6 +175,16 @@ class Effect:
             estimate += " ± " + _number(self.se, digits, locale)
         line = f"{self.outcome}. {tr('claim.' + self.claim, locale)} {estimate}"
         notes = [c.text(locale) for c in self.checks if c.params.get("summary")]
+        if self.method.startswith("iv.") and "ar" in self.meta:
+            parts = " ∪ ".join(
+                ("(-∞" if a == -math.inf else "[" + _number(a, None, locale))
+                + ("; " if locale == "ru" else ", ")
+                + ("∞)" if b == math.inf else _number(b, None, locale) + "]")
+                for a, b in self.meta["ar"]
+            )
+            notes.append(f"{self.inference} 95% {parts or '∅'}")
+            if self.checks and self.checks[0].id == "iv.weak":
+                return "\n".join([notes[0], line, *notes[1:]])
         return "\n".join([line, *notes])
 
     def to_frame(self) -> pd.DataFrame:

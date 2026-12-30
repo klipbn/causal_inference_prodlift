@@ -1,0 +1,116 @@
+"""Invert reduced-form tests without dividing by first-stage estimates."""
+
+from dataclasses import dataclass
+from math import copysign, inf, isfinite, sqrt
+
+import numpy as np
+from scipy.linalg import eigvals
+from scipy.stats import chi2, f
+
+from prodlift.core.contracts import CrossSection
+from prodlift.core.registry import method
+
+from .diagnostics import Array, Stage, stage
+
+
+@dataclass(frozen=True)
+class IntervalSet:
+    """Union of closed finite endpoints and possibly unbounded tails."""
+
+    parts: tuple[tuple[float, float], ...]
+
+    def __contains__(self, value: float) -> bool:
+        return isfinite(value) and any(lo <= value <= hi for lo, hi in self.parts)
+
+
+_ALL = IntervalSet(((-inf, inf),))
+_EMPTY = IntervalSet(())
+
+
+def _quadratic(a: float, b: float, c: float) -> IntervalSet:
+    """Solve a t² + b t + c <= 0, including linear and repeated roots."""
+    if a == 0:
+        if b == 0:
+            return _ALL if c <= 0 else _EMPTY
+        return IntervalSet(((-inf, -c / b),) if b > 0 else ((-c / b, inf),))
+    disc = b * b - 4 * a * c
+    if disc < 0:
+        return _ALL if a < 0 else _EMPTY
+    if disc == 0:
+        root = -b / (2 * a)
+        return _ALL if a < 0 else IntervalSet(((root, root),))
+    q = -0.5 * (b + copysign(sqrt(disc), b))
+    lo, hi = sorted((q / a, c / q))
+    return IntervalSet(((lo, hi),) if a > 0 else ((-inf, lo), (hi, inf)))
+
+
+def _matrix_set(a: Array, b: Array, c: Array) -> IntervalSet:
+    """Invert the PSD condition V(t) - score(t) score(t)' / critical >= 0.
+
+    Linearize the quadratic matrix polynomial to find every finite boundary.
+    Between consecutive roots the inertia is constant.
+    """
+    eye = np.eye(len(a))
+    zero = np.zeros_like(a)
+    roots = eigvals(np.block([[zero, eye], [-c, -b]]), np.block([[eye, zero], [zero, a]]))
+    cuts = sorted(
+        {float(r.real) for r in roots if np.isfinite(r) and abs(r.imag) < 1e-8 * (1 + abs(r.real))}
+    )
+    parts: list[tuple[float, float]] = []
+
+    def accepts(t: float) -> bool:
+        vals = np.linalg.eigvalsh((a * t + b) * t + c)
+        return bool(vals[0] >= -1e-12 * np.max(abs(vals)))
+
+    for lo, hi in zip([-inf, *cuts], [*cuts, inf], strict=True):
+        test = (lo + hi) / 2
+        if lo == -inf:
+            test = 0.0 if hi == inf else hi - abs(hi) - 1
+        elif hi == inf:
+            test = lo + abs(lo) + 1
+        if accepts(test):
+            if parts and parts[-1][1] == lo:
+                lo = parts.pop()[0]
+            parts.append((lo, hi))
+        elif hi != inf and accepts(hi):
+            parts.append((hi, hi))
+    return IntervalSet(tuple(parts))
+
+
+def invert(s: Stage, robust: bool) -> IntervalSet:
+    k = s.q.shape[1]
+    if robust and k > 1:
+        y, d = s.fitted.T
+        u, v = (s.q * s.residual[:, 0, None], s.q * s.residual[:, 1, None])
+        scale = len(u) / s.df * chi2.ppf(0.95, k)
+        cross = np.outer(y, d) - scale * (u.T @ v)
+        return _matrix_set(
+            scale * (v.T @ v) - np.outer(d, d), cross + cross.T, scale * (u.T @ u) - np.outer(y, y)
+        )
+    if robust:
+        errors = s.q * s.residual
+        scale = len(errors) * chi2.ppf(0.95, 1) / s.df
+    else:
+        errors = s.residual
+        scale = k * f.ppf(0.95, k, s.df) / s.df
+    m = s.fitted.T @ s.fitted - scale * (errors.T @ errors)
+    return _quadratic(m[1, 1], -2 * m[0, 1], m[0, 0])
+
+
+@method(
+    id="iv.anderson_rubin",
+    needs=CrossSection,
+    kind="diagnostic",
+    tier="certified",
+    golden=("rd_iv.card.anderson_rubin_ci_HC1",),
+    coverage=("test_iv.py::test_diagnostics",),
+    references=("doi:10.1214/aoms/1177730090",),
+)
+def anderson_rubin(cs: CrossSection, *, robust: bool = True) -> IntervalSet:
+    """Invert the joint test of excluded instruments for Y - beta D.
+
+    Assumes independent observations and exogenous excluded instruments.
+    HC1 uses asymptotic chi-square, classic uses homoskedastic F.
+    Example: 0 in anderson_rubin(cs)
+    """
+    return invert(stage(cs), robust)

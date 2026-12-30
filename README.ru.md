@@ -85,6 +85,10 @@ study.report("report.html", format="html")
 | `geo.trimmed_match` | Trial | validated |
 | `interference.exposure` | CrossSection | validated |
 | `interference.two_stage` | CrossSection | validated |
+| `iv.anderson_rubin` | CrossSection | certified |
+| `iv.effective_f` | CrossSection | certified |
+| `iv.liml` | CrossSection | certified |
+| `iv.tsls` | CrossSection | certified |
 | `meta.pool` | EffectTable | validated |
 | `obs.aipw` | CrossSection | certified |
 | `obs.cbps` | CrossSection | experimental |
