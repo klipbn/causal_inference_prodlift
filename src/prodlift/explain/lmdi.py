@@ -1,8 +1,10 @@
 """Additive logarithmic mean Divisia index."""
 
 from collections.abc import Mapping
+from decimal import Context, Decimal, localcontext
+from fractions import Fraction
 from itertools import chain
-from math import fsum
+from math import fsum, prod
 from typing import TypeAlias
 
 import numpy as np
@@ -55,41 +57,68 @@ def lmdi(before: Data, after: Data, factors: Keys, by: Keys | None = None) -> Co
     a, b = [d.to_numpy(dtype=float) for d in left.align(right, axis=0, fill_value=0)]
     if (a < 0).any() or (b < 0).any():
         raise DataProblem(tr("explain.negative"))
-    x, y = a.prod(axis=1), b.prod(axis=1)
-    delta = y - x
-    zero = (a == 0) | (b == 0)
-    regular = ~zero.any(axis=1)
-    parts = zero * (delta / np.maximum(1, zero.sum(axis=1)))[:, None]
-    u, v = x[regular], y[regular]
-    if (u == 0).any() or (v == 0).any():
-        raise DataProblem(tr("explain.invalid"))
-    mean = np.divide(v - u, _log_ratio(u, v), out=u.copy(), where=v != u)
-    parts[regular] = mean[:, None] * _log_ratio(a[regular], b[regular])
     try:
-        total = fsum(chain(y, -x))
-        values = _aggregate(parts, x, y)
+        x, y = [_products(data) for data in (a, b)]
+        if all(value == float(value) for value in chain(x, y)):
+            total = fsum(chain(map(float, y), (-float(value) for value in x)))
+        else:
+            total = float(sum(y, Fraction()) - sum(x, Fraction()))
+        values = _aggregate(a, b, x, y)
     except (OverflowError, ValueError) as exc:
         raise DataProblem(tr("explain.invalid")) from exc
     _balance(values, total)
     return result(cols, values.tolist(), total)
 
 
-def _aggregate(parts: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Keep low bits of each row change until the final factor sum."""
-    corrections: list[list[float]] = [[] for _ in parts.T]
-    for row, before, after in zip(parts, x, y, strict=True):
-        # Subtract the allocations directly from both products. Rounding
-        # after - before first would lose small terms even with fsum later.
-        residual = fsum((after, -before, *(-row)))
-        if residual:
-            # Minimize relative perturbation and preserve equal allocations.
-            magnitude = np.abs(row)
-            largest = magnitude.max()
-            if largest:
-                tied = np.flatnonzero(magnitude == largest)
-                for index in tied:
-                    corrections[index].append(residual / len(tied))
-    return np.array([fsum(chain(col, corrections[i])) for i, col in enumerate(parts.T)])
+def _products(data: np.ndarray) -> list[Fraction]:
+    # Even a one-unit product error can dominate the entire change.
+    return [prod(map(Fraction.from_float, row.tolist()), start=Fraction(1)) for row in data]
+
+
+def _decimal(value: Fraction) -> Decimal:
+    return Decimal(value.numerator) / Decimal(value.denominator)
+
+
+def _log_mean(before: Fraction, after: Fraction) -> Decimal:
+    lo, hi = sorted((before, after))
+    # The midpoint has quadratic relative error, below 64-digit precision
+    # here. Dividing by log(hi / lo) would lose digits as the ratio approaches 1.
+    if (hi - lo) * 10**32 <= lo:
+        return _decimal((lo + hi) / 2)
+    return _decimal(hi - lo) / _decimal(hi / lo).ln()
+
+
+def _aggregate(a: np.ndarray, b: np.ndarray, x: list[Fraction], y: list[Fraction]) -> np.ndarray:
+    """Round each factor only after cancellation across rows."""
+    totals = [Fraction() for _ in a.T]
+    with localcontext(Context(prec=64)):
+        for left, right, before, after in zip(a, b, x, y, strict=True):
+            if not before or not after:
+                if before == after:
+                    continue
+                zeros = np.flatnonzero((left == 0) | (right == 0))
+                for index in zeros:
+                    totals[index] += (after - before) / len(zeros)
+                continue
+            logs = [
+                Decimal.from_float(float(v)).ln() - Decimal.from_float(float(u)).ln()
+                if u != v
+                else Decimal(0)
+                for u, v in zip(left, right, strict=True)
+            ]
+            if not any(logs):
+                continue
+            delta = after - before
+            mean = _log_mean(before, after)
+            row = [Fraction(mean * log) for log in logs]
+            residual = delta - sum(row, Fraction())
+            largest = max(map(abs, row))
+            tied = [i for i, value in enumerate(row) if abs(value) == largest]
+            for i in tied:
+                row[i] += residual / len(tied)
+            for i, value in enumerate(row):
+                totals[i] += value
+    return np.array(list(map(float, totals)))
 
 
 def _balance(values: np.ndarray, total: float) -> None:
@@ -111,15 +140,3 @@ def _balance(values: np.ndarray, total: float) -> None:
             residual = remaining
         else:
             values[i] = original
-
-
-def _log_ratio(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    # Use the same magnitude in both directions, including near equality.
-    lo, hi = np.minimum(a, b), np.maximum(a, b)
-    with np.errstate(over="ignore"):
-        ratio = (hi - lo) / lo
-    magnitude: np.ndarray = np.log1p(ratio)
-    extreme = np.isinf(ratio)
-    magnitude[extreme] = np.log(hi[extreme]) - np.log(lo[extreme])
-    np.copysign(magnitude, b - a, out=magnitude)
-    return magnitude

@@ -98,3 +98,30 @@ def test_lmdi_total_below_contribution_spacing() -> None:
     result = explain.lmdi(a, b, ["x", "y"])
     assert result.total == 1 < math.ulp(1e16)
     assert result.table.contribution.tolist() == [-1e16, 1e16]
+
+
+@pytest.mark.parametrize("scale", [1, 8, 2**-10])
+def test_lmdi_product_cancellation(scale: float) -> None:
+    n = 10**8
+    a = pd.DataFrame({"x": [n, 0], "y": [n, 1], "fixed": scale})
+    b = a.assign(x=[n + 1, 2], y=[n - 1, 1])
+    expected = ((n + 1) * (n - 1) + 2 - n * n) * scale
+    # The next term in each logarithmic expansion is 1/(6*n), below half an ulp.
+    for left, right, sign in [(a, b, 1), (b, a, -1)]:
+        result = explain.lmdi(left, right, list(a))
+        assert result.total == sign * expected
+        assert result.table.contribution.tolist() == [
+            sign * scale * (n + 1.5),
+            -sign * scale * (n + 0.5),
+            0,
+        ]
+        assert result.table.contribution.sum() == result.total
+
+
+def test_lmdi_product_cancellation_at_zero() -> None:
+    n = 10**8
+    a = pd.DataFrame({"x": [1, 0, 1], "y": [n, n + 1, 2], "z": [n, n - 1, 1]})
+    b = a.assign(x=[0, 1, 1], y=[n, n + 1, 5])
+    result = explain.lmdi(a, b, list(a))
+    assert result.total == 2
+    assert result.table.contribution.tolist() == [-1, 3, 0]
