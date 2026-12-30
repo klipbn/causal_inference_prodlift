@@ -75,3 +75,41 @@ def test_tree_breaks_ties_by_deployable_net_prediction():
     assert p.assign(batch).tolist() == [False, True, False]
     assert "predicted" in p.summary("en")
     assert "прогноз" in p.summary("ru")
+
+
+def test_vector_priority_on_identical_features_and_new_batches():
+    x = np.zeros(200)
+    d = np.tile([0, 1], 100)
+    score = 2 + np.arange(200) % 7
+    cs = lift.CrossSection(pd.DataFrame({"x": x, "d": d, "y": d * score}), "y", "d", ("x",))
+    p = lift.uplift.policy(cs, score, kind="tree", cost=1, budget=4)
+    for rows in (np.arange(len(x)), p.evaluation_rows):
+        expected = np.argsort(-score[rows], kind="stable")[:4]
+        np.testing.assert_array_equal(
+            np.flatnonzero(p.assign(cs.data.iloc[rows])), sorted(expected)
+        )
+    batch = np.zeros((6, 1))
+    with pytest.raises(lift.DataProblem, match="score"):
+        p.assign(batch)
+    assert p.assign(batch, score=[2, 4, 4, 3, 4, 3]).tolist() == [
+        False,
+        True,
+        True,
+        True,
+        True,
+        False,
+    ]
+    assert "score" in p.rules and "score" in p.summary("ru")
+
+
+def test_vector_budget_binds_only_after_development():
+    cs = sample()
+    p = lift.uplift.policy(cs, np.full(1200, 2), kind="tree", cost=1, budget=1300)
+    batch = np.zeros((1400, 2))
+    assert p.assign(batch[:100]).all()
+    with pytest.raises(lift.DataProblem, match="score"):
+        p.assign(batch)
+    score = np.repeat([2, 3], 700)
+    for _ in range(2):
+        chosen = np.flatnonzero(p.assign(batch, score=score))
+        np.testing.assert_array_equal(chosen, np.r_[:600, 700:1400])

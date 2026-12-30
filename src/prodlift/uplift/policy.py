@@ -19,7 +19,7 @@ from .learner import learner
 from .model import UpliftModel, Vector
 
 Predict = Callable[[Vector], Vector]
-Ranking = Predict | tuple[int, int] | None
+Ranking = Predict | None
 
 
 @dataclass(frozen=True)
@@ -126,17 +126,25 @@ def _matrix(X: ArrayLike | pd.DataFrame, names: tuple[str, ...]) -> Vector:
     return x
 
 
-def _ranking(x: Vector, net: Vector) -> tuple[int, int] | None:
-    """Use a feature for ties only if it preserves every strict training preference."""
-    for j, col in enumerate(x.T):
-        order = np.argsort(col)
-        if np.all(np.diff(col[order]) > 0):
-            delta = np.diff(net[order])
-            if np.all(delta >= 0) and np.any(delta > 0):
-                return j, 1
-            if np.all(delta <= 0) and np.any(delta < 0):
-                return j, -1
-    return None
+@dataclass(frozen=True)
+class _Replay:
+    x: Vector
+    net: Vector
+    rows: NDArray[np.intp]
+
+    def __call__(self, batch: Vector) -> Vector:
+        if np.array_equal(batch, self.x):
+            return self.net
+        if len(batch) == len(self.rows) and np.array_equal(batch, self.x[self.rows]):
+            return self.net[self.rows]
+        raise invalid_field("assign(X, score=...)")
+
+
+def _net(score: ArrayLike, n: int, unit: float, price: float) -> Vector:
+    out: Vector = np.asarray(score, dtype=float) * unit - price
+    if out.shape != (n,) or not np.isfinite(out).all():
+        raise invalid_field("score")
+    return out
 
 
 def _assign(net: Vector, limit: int | None, x: Vector, ranking: Ranking) -> NDArray[np.bool_]:
@@ -144,11 +152,8 @@ def _assign(net: Vector, limit: int | None, x: Vector, ranking: Ranking) -> NDAr
     if limit is not None and mask.sum() > limit:
         if ranking is None:
             order = np.argsort(-net, kind="stable")
-        elif callable(ranking):
-            order = np.lexsort((-ranking(x), -net))
         else:
-            j, direction = ranking
-            order = np.lexsort((-direction * x[:, j], -net))
+            order = np.lexsort((-ranking(x), -net))
         mask[order[limit:]] = False
     return mask
 
@@ -170,10 +175,25 @@ class Policy:
     _price: float
     _ranking: Ranking
 
-    def assign(self, X: ArrayLike | pd.DataFrame) -> NDArray[np.bool_]:
-        """Apply the spending cap to this batch, breaking ties as described in rules."""
+    def assign(
+        self, X: ArrayLike | pd.DataFrame, *, score: ArrayLike | None = None
+    ) -> NDArray[np.bool_]:
+        """Apply the batch cap. For vector-ranked trees supply independent CATEs
+        in row order for new batches. Omission replays exact ordered feature
+        matrices, so pass score explicitly for indistinguishable new rows.
+        """
         x = _matrix(X, self._names)
-        return _assign(self._predict(x), self._limit, x, self._ranking)
+        ranking = self._ranking
+        if score is not None:
+            if not isinstance(ranking, _Replay):
+                raise invalid_field("score")
+            priority = _net(score, len(x), self._unit, self._price)
+
+            def supplied(_: Vector) -> Vector:
+                return priority
+
+            ranking = supplied
+        return _assign(self._predict(x), self._limit, x, ranking)
 
     def _rules(self, lang: str | None) -> str:
         rule = (
@@ -184,12 +204,10 @@ class Policy:
         if self._limit is not None:
             if self._ranking is None:
                 rule += " " + tr("policy.limit", lang, n=self._limit)
-            elif callable(self._ranking):
-                rule += " " + tr("policy.predicted", lang, n=self._limit)
             else:
-                j, direction = self._ranking
-                key = "policy.high" if direction > 0 else "policy.low"
-                rule += " " + tr(key, lang, n=self._limit, name=self._names[j])
+                rule += " " + tr("policy.predicted", lang, n=self._limit)
+                if isinstance(self._ranking, _Replay):
+                    rule += " " + tr("policy.vector", lang)
         return rule
 
     @property
@@ -240,10 +258,7 @@ def _predictor(
             return fixed
 
     def net(z: Vector) -> Vector:
-        out: Vector = np.asarray(forecast(z), dtype=float) * value - cost
-        if out.shape != (len(z),) or not np.isfinite(out).all():
-            raise invalid_field("score")
-        return out
+        return _net(forecast(z), len(z), value, cost)
 
     return net
 
@@ -294,8 +309,9 @@ def policy(
     ordered batch. Only models carry overlap information. Tree mode distils
     scores on a random half and reports results on the remaining rows.
     Budget is total money per batch. Tree leaves rank by mean predicted net
-    benefit. Under a cap, models and callables break ties by predicted net
-    benefit. For fixed vectors a monotone feature can proxy this ordering.
+    benefit. Under a cap, predicted net benefit breaks leaf ties before row
+    order. Vectors replay on the original and evaluation batches in order.
+    For new capped batches supply independent predictions via assign(X, score=...).
     Both splits may use the same feature. Boundaries are estimated from
     training rows only. A depth-two tree cannot represent arbitrary effects or guarantee
     near-optimal allocation. Evaluation uses two-fold linear/logistic nuisance fits.
@@ -317,7 +333,7 @@ def policy(
     predict = _predictor(cs, x, score, value, cost)
     net = predict(x)
     tree = None
-    ranking = None
+    ranking: Ranking = None
     rows = np.arange(len(x))
     if kind == "tree":
         train, rows = np.array_split(np.random.default_rng(seed).permutation(rows), 2)
@@ -330,7 +346,7 @@ def policy(
             ranking = (
                 predict
                 if isinstance(score, UpliftModel) or callable(score)
-                else _ranking(x[train], net[train])
+                else _Replay(x.copy(), net, rows.copy())
             )
             if limit < len(x):
                 q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]

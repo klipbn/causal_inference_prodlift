@@ -72,10 +72,11 @@ def test_tree_budget_binds_only_on_larger_batches(budget):
 
 
 @pytest.mark.parametrize("kind", ["threshold", "tree"])
-def test_narrow_interior_group(kind):
+@pytest.mark.parametrize("center", [999, 1000])
+def test_narrow_interior_group(kind, center):
     x = np.arange(2000)
     d = np.random.default_rng(314).integers(2, size=len(x))
-    effect = 2 + 9 * (abs(x - 1000) < 11)
+    effect = 2 + 9 * (abs(x - center) < 11)
     cs = CrossSection(pd.DataFrame({"x": x, "d": d, "y": d * effect}), "y", "d", ("x",))
     p = uplift.policy(cs, effect, cost=1, budget=10, kind=kind)
     for rows in (p.evaluation_rows, np.arange(len(x))):
