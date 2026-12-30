@@ -1,6 +1,6 @@
 import pytest
 
-from prodlift import CrossSection, iv
+from prodlift import CrossSection, Effect, iv, rerun
 from prodlift.data import load
 
 
@@ -15,22 +15,20 @@ def test_card(golden, method, robust):
         tuple(ref["controls"].split(" + ")),
         ("nearc4",),
     )
-    e = method(cs, robust=robust)
+    # Card uses the pre-deletion sample size for the F quantile only.
+    f_df = None if robust else len(load("close_college")) - len(cs.covariates) - 2
+    e = method(cs, robust=robust, f_df=f_df)
+    assert rerun(Effect.from_json(e.to_json()), cs).meta["ar"] == e.meta["ar"]
+    if not robust:
+        assert method(cs, robust=False).meta["ar"][0] == pytest.approx(
+            _classic_bounds(cs), rel=1e-6, abs=0
+        )
     assert e.n["rows"] == ref["n"]
     mode = "HC1" if robust else "classic"
     ar_ref = ref["anderson_rubin_ci_" + mode]
-    if not robust:
-        from scipy.stats import f
-
-        from prodlift.iv.anderson_rubin import _classic
-        from prodlift.iv.diagnostics import stage
-
-        # make_golden uses pre-dropna n for the F quantile only.
-        raw_df = len(load("close_college")) - len(cs.covariates) - 2
-        legacy = _classic(stage(cs), f.ppf(0.95, 1, raw_df))
-        assert legacy.parts[0] == pytest.approx(ar_ref, rel=1e-6, abs=0)
-        ar_ref = _classic_bounds(cs)
-        print("classic bounds (raw, complete)", legacy.parts[0], ar_ref)
+    assert iv.anderson_rubin(cs, robust=robust, f_df=f_df).parts[0] == pytest.approx(
+        ar_ref, rel=1e-6, abs=0
+    )
     pairs = [
         (e.meta["ols"], ref["ols"]),
         ((e.absolute.value, e.se), ref["tsls_robust" if robust else "tsls_classic"]),

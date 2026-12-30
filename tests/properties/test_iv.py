@@ -15,6 +15,8 @@ def test_sets():
         (-1, 0, 1, ((-inf, -1), (1, inf))),
         (0, 2, -4, ((-inf, 2),)),
         (0, -2, 4, ((2, inf),)),
+        (1, -38, 361, ((19, 19),)),
+        (-1, 38, -361, ((-inf, inf),)),
         (1, 2, 1, ((-1, -1),)),
         (1, 0, 1, ()),
         (0, 0, 0, ((-inf, inf),)),
@@ -35,6 +37,9 @@ def test_multi():
     for method in (iv.liml, iv.tsls):
         assert method(cs).claim == Claim.ASSOCIATION
         for reason in (
+            "Z affects Y only through Z",
+            "Z влияет на Y только через Z",
+            "Z affects Y only through W",
             "не знаю",
             "Инструмент напрямую влияет на исход",
             "I don't know",

@@ -34,14 +34,16 @@ def _exclusion(reason: str | None) -> Check:
     )
 
 
-def _estimate(cs: CrossSection, name: str, robust: bool, exclusion: str | None) -> Effect:
+def _estimate(
+    cs: CrossSection, name: str, robust: bool, exclusion: str | None, f_df: int | None
+) -> Effect:
     s = stage(cs)
     y, d = s.yd.T
     k = s.z.shape[1]
     kappa = _kappa(s) if name == "iv.liml" and k > 1 else 1.0
     fit = linear.tsls(y, d, s.x, s.z, vcov="HC0" if robust else "classic", kappa=kappa)
     ols = linear.ols(y, np.column_stack((s.x, d)), vcov="classic")
-    ar = invert(s, robust)
+    ar = invert(s, robust, f_df)
     beta, se = float(fit.coef[-1]), float(fit.se[-1])
     low, high = ar.parts[0] if len(ar.parts) == 1 else (np.nan, np.nan)
     check = strength(s)
@@ -94,13 +96,17 @@ def _estimate(cs: CrossSection, name: str, robust: bool, exclusion: str | None) 
     assumptions=_ASSUMPTIONS,
     references=("doi:10.2307/2951620",),
 )
-def tsls(cs: CrossSection, *, robust: bool = True, exclusion: str | None = None) -> Effect:
+def tsls(
+    cs: CrossSection, *, robust: bool = True, exclusion: str | None = None, f_df: int | None = None
+) -> Effect:
     """Estimate (X'Pz X)^-1 X'Pz y with relevant, exogenous excluded instruments.
 
     The default pairs HC0 SE with HC1 Anderson-Rubin inference.
+    With robust=False, f_df overrides only the Anderson-Rubin F quantile
+    denominator degrees of freedom (default: residual degrees of freedom).
     Example: tsls(cs, exclusion="Only participants see the offer")
     """
-    return _estimate(cs, "iv.tsls", robust, exclusion)
+    return _estimate(cs, "iv.tsls", robust, exclusion, f_df)
 
 
 @method(
@@ -115,10 +121,14 @@ def tsls(cs: CrossSection, *, robust: bool = True, exclusion: str | None = None)
     assumptions=_ASSUMPTIONS,
     references=("doi:10.2307/2951620", "doi:10.1214/aoms/1177730090"),
 )
-def liml(cs: CrossSection, *, robust: bool = True, exclusion: str | None = None) -> Effect:
+def liml(
+    cs: CrossSection, *, robust: bool = True, exclusion: str | None = None, f_df: int | None = None
+) -> Effect:
     """Use the minimum residual variance ratio as k in I - k Mz.
 
     Requires exogeneity, exclusion and relevance. Equals 2SLS in just identification.
+    With robust=False, f_df overrides only the Anderson-Rubin F quantile
+    denominator degrees of freedom (default: residual degrees of freedom).
     Example: liml(cs, exclusion="Only participants see the offer")
     """
-    return _estimate(cs, "iv.liml", robust, exclusion)
+    return _estimate(cs, "iv.liml", robust, exclusion, f_df)

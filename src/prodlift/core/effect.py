@@ -76,11 +76,11 @@ def _explained(reason: object) -> bool:
             r"(?:only participants (?:see|receive|get) (?:the |an? )?\w+"
             r"|only participation (?:changes|affects) the outcome"
             r"|(?:the )?\w+ (?:was|is) hidden until participation"
-            r"|(?:the )?\w+ (?:affects|influences) (?:the )?\w+ only (?:through|via) \w+"
+            r"|(?:the )?\w+ (?:affects|influences) (?:the )?\w+ only (?:through|via) participation"
             r"|\w+ (?:видят|получают) только участники"
             r"|только участники (?:видят|получают) \w+"
             r"|\w+ (?:скрыто|скрыт|скрыта) до участия"
-            r"|\w+ влияет на \w+ только через \w+)",
+            r"|\w+ влияет на \w+ только через участие)",
             statement,
         )
         is not None
