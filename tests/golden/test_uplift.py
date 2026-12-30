@@ -1,21 +1,34 @@
+from importlib.util import find_spec
+
 import numpy as np
 import pandas as pd
 import pytest
 
 import prodlift as lift
 from prodlift import obs, uplift
+from prodlift.bridge.econml import forest
 from prodlift.stats import crossfit
 
 
 @pytest.mark.parametrize("options", [{}, {"repeats": 2}, {"repeats": 4}])
-def test_random_assignment(options):
+@pytest.mark.parametrize(
+    "fit",
+    [
+        uplift.learner,
+        pytest.param(
+            forest,
+            marks=pytest.mark.skipif(find_spec("econml") is None, reason="requires forest extra"),
+        ),
+    ],
+)
+def test_random_assignment(options, fit):
     rng = np.random.default_rng(37)
     x = rng.normal(size=1200)
     d = rng.integers(2, size=len(x))
     cs = lift.CrossSection(
         pd.DataFrame({"x": x, "d": d, "y": x + d + rng.normal(size=len(x))}), "y", "d", ("x",)
     )
-    model = uplift.learner(cs, **options)
+    model = fit(cs, **options)
     ref = obs.aipw(cs, **options).absolute.value
     print("AIPW", ref, "score mean", model.scores.mean())
     assert abs(model.scores.mean() - ref) < 1e-9

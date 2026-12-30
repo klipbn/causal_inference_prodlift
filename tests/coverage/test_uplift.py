@@ -1,9 +1,12 @@
 import os
+from importlib.util import find_spec
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from prodlift import CrossSection, uplift
+from prodlift.bridge.econml import forest
 from prodlift.stats.linear import Ridge
 from prodlift.stats.logit import Logit
 
@@ -28,7 +31,20 @@ class Assignment(Quadratic):
         self.model = Logit((1.0,)).fit(self.features(x), y)
 
 
-def test_accuracy():
+models = pytest.mark.parametrize(
+    "fit",
+    [
+        uplift.learner,
+        pytest.param(
+            forest,
+            marks=pytest.mark.skipif(find_spec("econml") is None, reason="requires forest extra"),
+        ),
+    ],
+)
+
+
+@models
+def test_accuracy(fit):
     rng = np.random.default_rng(83)
     wins = 0
     losses = []
@@ -41,31 +57,26 @@ def test_accuracy():
         df = pd.DataFrame(x, columns=list("abcefg"))
         cs = CrossSection(df.assign(d=d, y=y), "y", "d", tuple(df))
         z = rng.uniform(-1, 1, x.shape)
-        t, r, dr = [
-            np.mean(
-                (
-                    uplift.learner(
-                        cs,
-                        kind=k,
-                        outcome_model=Quadratic(),
-                        propensity=Assignment(),
-                        folds=2,
-                        repeats=1,
-                    ).predict(z)
-                    - 1
-                    - z[:, 0]
-                )
-                ** 2
-            )
-            for k in ("t", "r", "dr")
-        ]
-        losses.append((t, r, dr))
-        wins += max(r, dr) < t
-    print("wins", wins, "MSE T R DR", np.mean(losses, axis=0))
+        options = {
+            "outcome_model": Quadratic(),
+            "propensity": Assignment(),
+            "folds": 2,
+            "repeats": 1,
+        }
+        candidates = (
+            uplift.learner(cs, kind="t", **options),
+            uplift.learner(cs, kind="r", **options),
+            fit(cs, **options),
+        )
+        t, r, candidate = [np.mean((model.predict(z) - 1 - z[:, 0]) ** 2) for model in candidates]
+        losses.append((t, r, candidate))
+        wins += max(r, candidate) < t
+    print("wins", wins, "MSE T R", fit.__name__, np.mean(losses, axis=0))
     assert wins >= 95
 
 
-def test_interval():
+@models
+def test_interval(fit):
     runs = int(os.getenv("PRODLIFT_RUNS", "300"))
     rng = np.random.default_rng(987)
     results = []
@@ -74,7 +85,7 @@ def test_interval():
         d = rng.integers(2, size=len(x))
         y = x + rng.normal(size=len(d))
         cs = CrossSection(pd.DataFrame({"y": y, "x": x, "d": d}), "y", "d", ("x",))
-        e = uplift.learner(cs, folds=2, repeats=1, seed=i).effect
+        e = fit(cs, folds=2, repeats=1, seed=i).effect
         results.append((e.absolute.value, e.se, e.absolute.low <= 0 <= e.absolute.high))
     bias, se, cov = np.mean(results, axis=0)
     print(runs, cov, 1 - cov, bias / se)

@@ -1,5 +1,6 @@
 """Time all five default learners including prediction on 100k rows."""
 
+import sys
 from time import perf_counter
 
 import numpy as np
@@ -16,6 +17,12 @@ def main() -> None:
     y = x[:, 1] + d * (1 + x[:, 0]) + rng.normal(size=len(x))
     cs = CrossSection(df.assign(d=d, y=y), "y", "d", tuple(df))
     start = perf_counter()
+    if "--forest" in sys.argv:
+        from prodlift.bridge.econml import forest
+
+        pred = forest(cs).predict(x)
+        print("forest", perf_counter() - start, np.mean(pred))
+        return
     for kind in ("s", "t", "x", "r", "dr"):
         before = perf_counter()
         pred = uplift.learner(cs, kind=kind).predict(x)
