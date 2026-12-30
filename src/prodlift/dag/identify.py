@@ -114,12 +114,28 @@ def check(g: Graph, a: str, b: str, z: set[str]) -> tuple[Check, ...]:
         def connected(active: set[str]) -> bool:
             return bool(path(g._moral(active | {a, b}, [a]), a, b, z))
 
-        baseline = connected(set())
-        for x in sorted(z):
-            # A single activation can suffice on parallel paths, while a
-            # chain of colliders may require several activations together.
-            if (not baseline and connected({x})) or not connected(z - {x}):
-                checks.append(Check("dag.collider", "fail", params={"node": x}))
+        # Connectivity is monotone because the blocked set stays fixed.
+        # Shrink to one minimal activation, then search alternatives:
+        # every other minimal activation omits at least one of its nodes.
+        implicated: set[str] = set()
+        pending = [frozenset(z)]
+        seen = set(pending)
+        while pending:
+            active = pending.pop()
+            if active <= implicated or not connected(set(active)):
+                continue
+            minimal = set(active)
+            for x in sorted(active):
+                if connected(minimal - {x}):
+                    minimal.remove(x)
+            implicated.update(minimal)
+            for x in sorted(minimal):
+                alternative = active - {x}
+                if alternative not in seen:
+                    pending.append(alternative)
+                    seen.add(alternative)
+        for x in sorted(implicated):
+            checks.append(Check("dag.collider", "fail", params={"node": x}))
         if not checks:
             checks.append(Check("dag.open", "fail", params={"a": a, "b": b}))
     return tuple(checks)

@@ -39,3 +39,12 @@ def test_parallel_colliders() -> None:
     for c in checks:
         assert c.status == "fail"
         assert "collider" in c.text("en") and "коллайдер" in c.text("ru")
+
+
+def test_parallel_collider_chains() -> None:
+    g = Graph("U->A;U->C;V->C;V->D;W->D;W->Y;U->E;V->E;V->F;W->F;U->G", latent=list("UVW"))
+    for nodes in ("CD", "EF", "CDEF", "CDEFG"):
+        checks = g.check_adjustment("A", "Y", list(nodes))
+        assert [(c.id, c.params.get("node")) for c in checks] == [
+            ("dag.collider", x) for x in nodes if x != "G"
+        ]
