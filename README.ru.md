@@ -141,6 +141,7 @@ study.report("report.html", format="html")
 | `synth.trop` | Panel | experimental |
 | `uplift.gates` | CrossSection | validated |
 | `uplift.learner` | CrossSection | validated |
+| `uplift.policy` | CrossSection | validated |
 | `uplift.qini` | CrossSection | certified |
 | `uplift.rate` | CrossSection | validated |
 | `uplift.segments` | CrossSection | validated |

@@ -1,0 +1,276 @@
+"""Held-out welfare contrasts for binary treatment policies."""
+
+import warnings
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+import numpy as np
+import pandas as pd
+from numpy.typing import ArrayLike, NDArray
+from scipy.special import ndtri
+
+from ..core.contracts import CrossSection
+from ..core.effect import Interval
+from ..core.errors import invalid_field
+from ..core.i18n import tr
+from ..core.registry import method
+from .learner import learner
+from .model import UpliftModel, Vector
+
+Predict = Callable[[Vector], Vector]
+
+
+@dataclass(frozen=True)
+class _Node:
+    mean: float
+    gain: float
+    column: int = 0
+    cut: float = 0
+    children: tuple["_Node", "_Node"] | None = None
+
+    def predict(self, x: Vector) -> Vector:
+        if self.children is None:
+            return np.full(len(x), self.mean)
+        left, right = self.children
+        return np.where(x[:, self.column] <= self.cut, left.predict(x), right.predict(x))
+
+    def describe(self, names: tuple[str, ...], lang: str | None) -> str:
+        if self.children is None:
+            return tr("policy.yes" if self.mean > 0 else "policy.no", lang, net=self.mean)
+        left, right = self.children
+        return tr(
+            "policy.split",
+            lang,
+            name=names[self.column],
+            cut=self.cut,
+            left=left.describe(names, lang),
+            right=right.describe(names, lang),
+        )
+
+
+def _tree(x: Vector, net: Vector, hurdle: Vector, depth: int = 2) -> _Node:
+    """Search quantile splits with lookahead so interactions can win at the root."""
+    best = _Node(float(net.mean()), float(np.maximum(0, net.sum() - hurdle * len(net)).sum()))
+    if depth and np.any((np.min(net) <= hurdle) & (hurdle < np.max(net))):
+        for j, col in enumerate(x.T):
+            levels = np.unique(col)
+            cuts = (
+                levels[:-1]
+                if len(levels) <= 33
+                else np.unique(np.quantile(col, np.arange(1, 33) / 33))
+            )
+            for cut in cuts:
+                mask = col <= cut
+                if mask.all():
+                    continue
+                left = _tree(x[mask], net[mask], hurdle, depth - 1)
+                right = _tree(x[~mask], net[~mask], hurdle, depth - 1)
+                gain = left.gain + right.gain
+                if gain > best.gain + 1e-12 * abs(best.gain):
+                    best = _Node(best.mean, gain, j, float(cut), (left, right))
+    return best
+
+
+def _matrix(X: ArrayLike | pd.DataFrame, names: tuple[str, ...]) -> Vector:
+    try:
+        x = np.asarray(X[list(names)] if isinstance(X, pd.DataFrame) else X, dtype=float)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise invalid_field("X") from exc
+    if x.ndim != 2 or x.shape[1] != len(names) or not np.isfinite(x).all():
+        raise invalid_field("X")
+    return x
+
+
+def _assign(net: Vector, limit: int | None) -> NDArray[np.bool_]:
+    mask = net > 0
+    if limit is not None and mask.sum() > limit:
+        mask[np.argsort(-net, kind="stable")[limit:]] = False
+    return mask
+
+
+@dataclass(frozen=True)
+class Policy:
+    """Per-person gains versus none and all, and total spend on evaluation_rows."""
+
+    value: dict[str, Interval]
+    share: float
+    cost: float
+    evaluation_rows: NDArray[np.intp]
+    _names: tuple[str, ...]
+    _predict: Predict = field(repr=False)
+    _limit: int | None
+    _tree: _Node | None
+    _overlap: bool
+    _unit: float
+    _price: float
+
+    def assign(self, X: ArrayLike | pd.DataFrame) -> NDArray[np.bool_]:
+        """Apply the spending cap to this batch, breaking ties in input order."""
+        x = _matrix(X, self._names)
+        return _assign(self._predict(x), self._limit)
+
+    def _rules(self, lang: str | None) -> str:
+        rule = (
+            self._tree.describe(self._names, lang)
+            if self._tree
+            else tr("policy.threshold", lang, unit=self._unit, price=self._price)
+        )
+        if self._limit is not None:
+            rule += " " + tr("policy.limit", lang, n=self._limit)
+        return rule
+
+    @property
+    def rules(self) -> str:
+        """Render deployable rules in the current language."""
+        return self._rules(None)
+
+    def summary(self, lang: str | None = None) -> str:
+        """Report evidence against universal treatment first."""
+        better = self.value["all"].low > 0 and not self._overlap
+        lines = [tr("policy.better" if better else "policy.unclear", lang)]
+        if self._overlap:
+            lines.append(tr("policy.overlap", lang))
+        lines.extend(
+            [self._rules(lang), tr("policy.spend", lang, share=self.share, cost=self.cost)]
+        )
+        for key, v in self.value.items():
+            lines.append(tr("policy." + key, lang, gain=v.value, low=v.low, high=v.high))
+        return "\n".join(lines)
+
+    def __str__(self) -> str:
+        return self.summary()
+
+
+def _interval(z: Vector) -> Interval:
+    center = float(z.mean())
+    radius = float(ndtri(0.975) * z.std(ddof=1) / np.sqrt(len(z)))
+    return Interval(center, center - radius, center + radius)
+
+
+def _predictor(
+    cs: CrossSection, x: Vector, score: UpliftModel | ArrayLike | Predict, value: float, cost: float
+) -> Predict:
+    if isinstance(score, UpliftModel):
+
+        def forecast(z: Vector) -> Vector:
+            return score.predict(pd.DataFrame(z, columns=cs.covariates))
+    elif callable(score):
+
+        def forecast(z: Vector) -> Vector:
+            return np.asarray(score(z), dtype=float)
+    else:
+        fixed = np.array(score, dtype=float, copy=True)
+
+        def forecast(z: Vector) -> Vector:
+            if not np.array_equal(z, x):
+                raise invalid_field("X, score")
+            return fixed
+
+    def net(z: Vector) -> Vector:
+        out: Vector = np.asarray(forecast(z), dtype=float) * value - cost
+        if out.shape != (len(z),) or not np.isfinite(out).all():
+            raise invalid_field("score")
+        return out
+
+    return net
+
+
+def _capacity(
+    cs: CrossSection, kind: str, value: float, cost: float, budget: float | None
+) -> int | None:
+    if kind not in ("threshold", "tree") or cs.weight or cs.cluster:
+        raise invalid_field("kind, weight, cluster")
+    if (
+        not np.isfinite([value, cost]).all()
+        or cost < 0
+        or (budget is not None and (not np.isfinite(budget) or budget < 0))
+    ):
+        raise invalid_field("value, cost, budget")
+    return None if budget is None or not cost else int(Fraction(str(budget)) // Fraction(str(cost)))
+
+
+@method(
+    id="uplift.policy",
+    kind="model",
+    tier="validated",
+    needs=CrossSection,
+    estimands=("policy value",),
+    designs=("random", "self_selected"),
+    assumptions=("obs.exchangeability", "obs.positivity", "policy.independent"),
+    references=("arXiv:1702.02896", "arXiv:1905.05389"),
+    coverage=("test_policy.py::test_policy_value",),
+    inference="influence",
+)
+def policy(
+    cs: CrossSection,
+    score: UpliftModel | ArrayLike | Predict,
+    *,
+    value: float = 1.0,
+    cost: float = 0.0,
+    budget: float | None = None,
+    kind: str = "threshold",
+    seed: int = 0,
+) -> Policy:
+    """Evaluate targeting under overlap, unconfoundedness and independent rows.
+
+    For each baseline b in {0,1}, average (assign-b)*(value*AIPW-cost)
+    with a normal 95% interval (arXiv:1702.02896, 1905.05389). Intervals
+    treat the allocation rule as fixed, ignoring uncertainty in budget cutoffs.
+    Supply an independently trained and selected model, matrix callable or
+    fixed CATE vector. A vector supports threshold replay only on the original
+    ordered batch. Only models carry overlap information. Tree mode distils
+    scores on a random half and reports results on the remaining rows.
+    Budget is total money per batch. Tree leaves rank by mean predicted net
+    benefit. Evaluation uses two-fold linear/logistic nuisance fits.
+
+    Examples
+    --------
+    >>> frame = pd.DataFrame(dict(x=[0,1]*50,d=[0,0,1,1]*25,y=[0,0,0,1]*25))
+    >>> policy(CrossSection(frame,"y","d",("x",)),frame.x).share
+    0.5
+    """
+    limit = _capacity(cs, kind, value, cost, budget)
+    owner = getattr(score, "__self__", None)
+    if isinstance(owner, UpliftModel) and score == owner.predict:
+        score = owner
+    overlap = isinstance(score, UpliftModel) and score.overlaps(cs)
+    if overlap:
+        warnings.warn(tr("policy.overlap"), UserWarning, stacklevel=2)
+    x = _matrix(cs.data, cs.covariates)
+    predict = _predictor(cs, x, score, value, cost)
+    net = predict(x)
+    tree = None
+    rows = np.arange(len(x))
+    if kind == "tree":
+        train, rows = np.array_split(np.random.default_rng(seed).permutation(rows), 2)
+        if len(rows) < 2:
+            raise invalid_field("rows")
+        # Preserve ranking at both evaluation and deployment capacities.
+        hurdle = np.zeros(1)
+        if limit is not None and 0 < limit < len(x):
+            q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
+            hurdle = np.unique(np.maximum(0.0, np.r_[0.0, np.quantile(net[train], q)]))
+        tree = _tree(x[train], net[train], hurdle)
+        predict = tree.predict
+        net = predict(x[rows])
+        cs = CrossSection(cs.data.iloc[rows], cs.outcome, cs.treatment, cs.covariates)
+    mask = _assign(net, limit)
+    pseudo = learner(cs, folds=2, repeats=1, seed=seed).oof_scores
+    if not np.isfinite(pseudo).all():
+        raise invalid_field("overlap")
+    gain = value * pseudo - cost
+    contrasts = {"none": _interval(mask * gain), "all": _interval((mask.astype(float) - 1) * gain)}
+    return Policy(
+        contrasts,
+        float(mask.mean()),
+        float(mask.sum() * cost),
+        rows,
+        cs.covariates,
+        predict,
+        limit,
+        tree,
+        overlap,
+        value,
+        cost,
+    )

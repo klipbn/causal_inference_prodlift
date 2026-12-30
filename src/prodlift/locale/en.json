@@ -514,5 +514,18 @@
   "method.uplift.segments": "Effects by prespecified segment",
   "uplift.random_groups": "Independent units with randomized assignment within groups. Continuous outcomes in small samples are approximately normal within each group and arm.",
   "uplift.external": "Scores come from independent training and selection samples.",
-  "uplift.exchangeable": "Segment effects share a common normal distribution."
+  "uplift.exchangeable": "Segment effects share a common normal distribution.",
+  "method.uplift.policy": "Treatment policy",
+  "policy.independent": "Training and selection are independent of evaluation.",
+  "policy.yes": "Show (net {net:.4g})",
+  "policy.no": "Skip",
+  "policy.split": "If {name} ≤ {cut}, then [{left}], otherwise [{right}].",
+  "policy.threshold": "Show when effect × {unit} exceeds {price}.",
+  "policy.limit": "Keep up to {n} highest net gains, breaking ties in row order.",
+  "policy.better": "Targeting outperforms treating everyone.",
+  "policy.unclear": "No demonstrated advantage over treating everyone.",
+  "policy.overlap": "Training and evaluation rows overlap. Use independent data before interpreting intervals.",
+  "policy.spend": "Share {share:.1%}, total cost {cost:g}.",
+  "policy.none": "Gain per person vs none {gain:.4g} (95% CI [{low:.4g}, {high:.4g}]).",
+  "policy.all": "Gain per person vs all {gain:.4g} (95% CI [{low:.4g}, {high:.4g}])."
 }
