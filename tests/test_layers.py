@@ -68,7 +68,9 @@ def violations(source: str, file: Path) -> list[str]:
                     target not in {layer, "core", "stats"}
                     and (layer, target) != ("geo", "synth")
                     and not (
-                        file.as_posix() == "uplift/learner.py" and rest == "obs.aipw._estimate"
+                        # Both decompositions need the exact AIPW split and nuisance fits.
+                        file.as_posix() in {"uplift/learner.py", "mediation/natural.py"}
+                        and rest == "obs.aipw._estimate"
                     )
                 )
             else:

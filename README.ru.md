@@ -93,6 +93,7 @@ study.report("report.html", format="html")
 | `iv.shift_share` | CrossSection | experimental |
 | `iv.tsls` | CrossSection | certified |
 | `longterm.maturity` | DataFrame | validated |
+| `mediation.natural` | CrossSection | validated |
 | `meta.pool` | EffectTable | validated |
 | `obs.aipw` | CrossSection | certified |
 | `obs.cbps` | CrossSection | experimental |

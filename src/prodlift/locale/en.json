@@ -541,5 +541,8 @@
   "policy.all": "Gain per person vs all {gain:.4g} (95% CI [{low:.4g}, {high:.4g}]).",
   "policy.positive": "Within eligible leaves, contact only people with positive predicted net gain. Without predictions, use leaf decisions only if all eligible contacts fit the budget.",
   "policy.vector": "Replay scores only on the original or evaluation batch in order. For new batches pass independent predictions to assign(X, score=...).",
-  "policy.predicted": "If the budget binds, select up to {n} people from eligible leaves by positive predicted net gain, breaking ties by input order."
+  "policy.predicted": "If the budget binds, select up to {n} people from eligible leaves by positive predicted net gain, breaking ties by input order.",
+  "method.mediation.natural": "Natural direct and indirect effects",
+  "mediation.ignorability": "Randomizing treatment does not randomize the mediator. Rule out hidden common causes of mediator and outcome. In sensitivity, delta is the assumed upward bias in the mediator slope.",
+  "mediation.support": "Mediator support is insufficient. Check variation in both arms."
 }
