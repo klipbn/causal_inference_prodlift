@@ -24,6 +24,9 @@ class Panel(Table):
     younger than the full horizon. For did.att_gt, maturity_mode="correct"
     keeps raw data and scales arrays using independent cohorts closed before
     the panel began. This assumes a stable common lag distribution.
+    Replacing data on a window or maturity-adjusted panel retains its history.
+    Supply the original rows to restore dropped dates. Construct a new Panel
+    for a different launch or calibration history.
 
     Examples
     --------
@@ -71,7 +74,7 @@ class Panel(Table):
             raise invalid("maturity_mode")
         df, history = panel_history(self, df)
         self._store(df, [])
-        object.__setattr__(self, "_history", replace(history, frame=self.data))
+        object.__setattr__(self, "_history", history)
         missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
         if missing:
             self._warn("data.holes", missing)
@@ -130,18 +133,15 @@ class Panel(Table):
         left, right = boundary(axis, start), boundary(axis, end)
         frame = df.loc[axis.between(left, right)]
         assert self._history is not None
-        periods = self._history.periods
+        excluded = self._history.excluded
         history = replace(
-            self._history, frame=frame, periods=periods[periods.slice_indexer(left, right)]
+            self._history, derived=True, excluded=excluded[excluded.slice_indexer(left, right)]
         )
         return replace(self, data=frame, _history=history)
 
     def _with_outcome(self, frame: pd.DataFrame, name: str) -> "Panel":
         """Refit another outcome on the same rows and historical calibration."""
-        assert self._history is not None
-        return replace(
-            self, data=frame, outcome=name, related=(), _history=replace(self._history, frame=frame)
-        )
+        return replace(self, data=frame, outcome=name, related=())
 
     def history(self) -> "Panel":
         """Keep only periods strictly before the first launch."""

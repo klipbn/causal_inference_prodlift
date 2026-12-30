@@ -143,8 +143,7 @@ def random_waves(a: PanelArrays) -> bool:
 
 @dataclass(frozen=True)
 class _History:
-    frame: pd.DataFrame
-    periods: pd.Index
+    derived: bool
     excluded: pd.Index
     cutoff: Any
     label: Any
@@ -160,16 +159,18 @@ def panel_history(panel: "Panel", df: pd.DataFrame) -> tuple[pd.DataFrame, _Hist
     observed = pd.Index(df[panel.time].unique()).sort_values()
     periods, cutoff = observed, observed.min()
     excluded = missing = observed[:0]
-    if history and history.frame is panel.data and history.exposure[:2] == key[:2]:
+    derived = panel.maturity is not None
+    if history and history.derived and history.exposure[:2] == key[:2]:
+        derived = True
         # A placebo changes exposure, but cannot move the calibration date.
         if history.exposure == key:
             object.__setattr__(panel, "_launch_label", history.label)
             object.__setattr__(panel, "_first_launch", history.launch)
             object.__setattr__(panel, "_onsets", history.onsets)
         cutoff = history.cutoff
-        missing = history.excluded.intersection(history.periods)
+        missing = history.excluded.difference(observed)
         if panel.maturity_mode == "drop":
-            periods = history.periods
+            periods = observed.union(missing)
 
     # A window remembers excluded dates, but cannot reconstruct their outcomes.
     if len(missing) and (panel.maturity is None or panel.maturity_mode == "correct"):
@@ -181,5 +182,11 @@ def panel_history(panel: "Panel", df: pd.DataFrame) -> tuple[pd.DataFrame, _Hist
         if len(excluded):
             df = df.loc[~df[panel.time].isin(excluded)]
     return df, _History(
-        df, periods, excluded, cutoff, panel._launch_label, panel._first_launch, panel._onsets, key
+        derived,
+        excluded,
+        cutoff,
+        panel._launch_label,
+        panel._first_launch,
+        panel._onsets,
+        key,
     )

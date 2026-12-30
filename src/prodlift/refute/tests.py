@@ -58,9 +58,8 @@ def _column(df: pd.DataFrame) -> str:
 
 def _replay_frame(p: Data, frame: pd.DataFrame, **changes: Any) -> Data:
     """Keep the calibration of a derived sample, including omitted periods."""
-    if isinstance(p, Panel) and p.maturity is not None:
-        assert p._history is not None
-        changes["_history"] = replace(p._history, frame=frame)
+    if isinstance(p, Panel) and p.maturity is None:
+        changes["_history"] = None
     return replace(p, data=frame, **changes)
 
 

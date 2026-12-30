@@ -197,3 +197,23 @@ def test_window_refutations_use_original_calibration() -> None:
         corrected = replace(p, maturity=profile(late), maturity_mode="correct")
         assert replay(corrected) == pytest.approx((0, 4))
     assert replay(p) == pytest.approx((0.046011130016088586, 3.3106060606060606))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_drop_copy_preserves_exclusions(reverse: bool) -> None:
+    p = sample()
+    dropped = replace(p, maturity=profile())
+    for panel in (dropped, dropped.window(1, 5)):
+        frame = panel.data.iloc[::-1].copy() if reverse else panel.data.copy()
+        with pytest.raises(lift.DataProblem, match="original"):
+            replace(panel, data=frame, maturity_mode="correct")
+        with pytest.raises(lift.DataProblem, match="original"):
+            replace(panel, data=frame, maturity=None)
+        replay = replace(panel, data=frame)
+        assert "Excluded periods: 1" in lift.did.att_gt(replay).summary("en")
+    corrected = replace(dropped, data=p.data.copy(), maturity_mode="correct").window(2, 5)
+    replay = replace(corrected, data=corrected.data.copy(), maturity=profile(90))
+    effect = lift.did.att_gt(replace(replay))
+    assert effect.absolute.value == pytest.approx(4)
+    assert effect.se == pytest.approx(8 / 3 * np.sqrt(0.01 / 3))
+    assert "Corrected periods: 1" in effect.summary("en")
