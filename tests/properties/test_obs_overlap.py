@@ -60,3 +60,25 @@ def test_local_auc_excludes_entire_tied_level() -> None:
     np.testing.assert_allclose(
         _local_auc(counts.cumsum(), d.cumsum()[counts.cumsum() - 1]), expected
     )
+
+
+def test_balance_preserves_representable_spread_after_large_shift() -> None:
+    df = pd.DataFrame(
+        {
+            "y": np.arange(8),
+            "d": np.arange(8) // 4,
+            "x": 1e16 + np.array([0, 0, 0, 2, 0, 2, 2, 2]),
+            "base": [1, 1, 2, 2, 2, 2, 1, 1],
+            "final": [1, 1, 1, 3, 3, 1, 1, 1],
+        }
+    )
+    for rows in (df, df.sample(frac=1, random_state=1)):
+        for weight in (None, "base"):
+            cs = CrossSection(rows, "y", "d", ("x",), weight=weight)
+            adjustment = rows.final if weight is None else rows.final / rows.base
+            result = diagnose(cs, weights=adjustment)
+            # Sampling weights give means 2/3 and 4/3 above the common origin.
+            sd = 1 if weight is None else 4 / np.sqrt(13)
+            before = 1 if weight is None else (2 / 3) / sd
+            np.testing.assert_allclose(result.balance.loc["x"], [before, 0, sd])
+            assert result.status == "pass"

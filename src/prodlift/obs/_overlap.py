@@ -72,17 +72,20 @@ def _groups(d: Vector, w: Vector) -> pd.DataFrame:
 def _balance(cs: CrossSection, d: Vector, base: Vector, w: Vector) -> pd.DataFrame:
     """Freeze the pooled within-arm SD before adjustment, including for binary X."""
     x = cs.data[list(cs.covariates)].to_numpy(float)
+    # Binary scaling keeps squares bounded. Subtract a shared origin so the
+    # difference of means never has to resolve a small gap at a large offset.
+    exponent = np.frexp(np.abs(x).max(axis=0))[1]
+    x = np.ldexp(x, -exponent)
+    x -= (x.min(axis=0) + x.max(axis=0)) / 2
     arms = [d == 0, d == 1]
     means = []
     variances = []
     for arm in arms:
-        a = x[arm]
+        centered = x[arm]
         b = base[arm] / base[arm].max()
-        v = w[arm] / w[arm].max()
-        # Center before averaging to preserve exactly constant covariates.
-        centered = a - a[0]
+        v = np.ldexp(w[arm], -int(np.frexp(w[arm].max())[1]))
         m = np.average(centered, axis=0, weights=b)
-        means.append(a[0] + np.stack([m, np.average(centered, axis=0, weights=v)]))
+        means.append(np.stack([m, np.average(centered, axis=0, weights=v)]))
         denom = b.sum() - np.sum(b * b) / b.sum()
         variances.append(
             np.sum(b[:, None] * (centered - m) ** 2, axis=0) / denom
@@ -94,7 +97,7 @@ def _balance(cs: CrossSection, d: Vector, base: Vector, w: Vector) -> pd.DataFra
     with np.errstate(divide="ignore", invalid="ignore"):
         smd = np.where(delta == 0, 0, delta / sd)
     return pd.DataFrame(
-        {"before": smd[0], "after": smd[1], "sd": sd},
+        {"before": smd[0], "after": smd[1], "sd": np.ldexp(sd, exponent)},
         index=pd.Index(cs.covariates, name="covariate"),
     )
 
