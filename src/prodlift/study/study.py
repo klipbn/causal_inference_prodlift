@@ -228,7 +228,7 @@ class Study:
             effect = effect[-1]
         if not isinstance(effect, Effect):
             raise DataProblem(tr("registry.replay", self.lang, id=name))
-        checks = list(plan.checks)
+        checks = [c for c in plan.checks if c.id != "delay.count" or c not in effect.checks]
         if obs and isinstance(data, CrossSection) and self.assignment == "self_selected":
             checks.extend(diagnostics(data, effect, control, options))
         if row.status == "excluded" and not any(

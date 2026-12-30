@@ -17,6 +17,7 @@ from ..core.contracts import CrossSection, Panel, Series, Trial
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
 from ..stats import logit
+from ._delay import delay_checks
 from ._eligibility import _rule, cross_rule
 from ._trial import trial_checks, trial_exclusion
 
@@ -63,19 +64,22 @@ def _context(data: Table, budget: bool, assignment: str = "") -> _Context:
 
 def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
     a = data.arrays()
+    delay_checks(data, a, c.checks)
+    if data._adjustment is not None:
+        c.flags.add("correction")
     exposed = a.D == 1
     c.treated = k = int(exposed.any(axis=1).sum())
     donors = len(a.units) - k
     c.flags.add("panel")
     if not data.related:
         c.checks.append(Check("study.related", "warn"))
+    c.start, c.source = data._launch_label, data.cohort or data.treated
     if not k:
         c.flags.add("none")
         return
     dates = data.data[data.time].drop_duplicates().sort_values().tolist()
     c.pre = int(exposed.any(axis=0).argmax())
     c.post = len(dates) - c.pre - int(a.launch[:, c.pre].any())
-    c.start, c.source = dates[c.pre], data.cohort or data.treated
     if not (exposed & ~a.launch).any():
         c.flags.add("none")
         return
@@ -113,7 +117,7 @@ def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
         c.checks.append(Check("study.trend", "skip"))
         if c.post > 1 and donors:
             c.checks.append(Check("study.first", "warn"))
-    if not donors and c.pre:
+    if not donors and c.pre and "correction" not in c.flags:
         # A cross-unit mean has no independent control series.
         # Contract weights include the denominator for ratio outcomes.
         valid = np.isfinite(a.Y) & np.isfinite(a.weights)
@@ -217,6 +221,8 @@ def _series_context(s: Series, c: _Context) -> None:
 
 
 def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[str | None, int]:
+    if "correction" in c.flags and spec.id != "did.att_gt":
+        return "correction", 100
     if spec.id == "geo.lift" and "geo_budget" in c.flags:
         # Random assignment and a common launch date describe different design axes.
         assignment = "single_event"

@@ -150,6 +150,13 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
     def call(*args: Any, **kwargs: Any) -> Any:
         bound = sig.bind(*args, **kwargs)
         bound.apply_defaults()
+        data = bound.arguments.get(first) if first else None
+        if (
+            getattr(data, "_adjustment", None) is not None
+            and spec.id != "did.att_gt"
+            and spec.kind == "estimator"
+        ):
+            raise DataProblem(tr("study.correction"))
         params = {}
         for name, value in bound.arguments.items():
             if name == first:

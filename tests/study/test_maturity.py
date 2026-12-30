@@ -1,0 +1,101 @@
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import prodlift as lift
+from prodlift.longterm import Maturity, maturity_from_table
+
+
+def profile(late: int = 50) -> Maturity:
+    rows = [
+        (t, k, 100, v)
+        for t in range(-5, 6)
+        for k, v in enumerate(
+            (40 if t % 2 else 60, 60 if t % 2 else 40) if t < 0 else (late, 100 - late)
+        )
+        if t + k < 6
+    ]
+    return maturity_from_table(
+        pd.DataFrame(rows, columns=list("tkny")),
+        cohort="t",
+        lag="k",
+        exposed="n",
+        value="y",
+        horizon=2,
+    )
+
+
+def sample() -> lift.Panel:
+    i, t = np.indices((24, 6)).reshape(2, -1)
+    d = (i < 12) & (t >= 3)
+    y = (10 + i % 4 + 4 * d) * (1 - 0.5 * (t == 5))
+    return lift.Panel(
+        pd.DataFrame({"i": i, "t": t, "y": y, "d": d.astype(int)}), "i", "t", "y", treated="d"
+    )
+
+
+def test_plan_and_report() -> None:
+    p = sample()
+
+    def study(p: lift.Panel) -> lift.Study:
+        return lift.Study(p, question="Change?", assignment="staged")
+
+    check = next(c for c in study(p).plan().checks if c.id == "study.delay")
+    assert all("?" in check.text(lang) for lang in ("ru", "en"))
+    q = replace(p, maturity=profile())
+    assert q.data.t.max() == 4
+    s = study(q)
+    s.declare("did.att_gt")
+    e = s.run().effect
+    assert "Excluded periods: 1" in e.summary("en")
+    assert "Excluded periods: 1" in s.report(lang="en")
+    assert "Исключено периодов: 1" in e.summary("ru")
+    assert e.absolute.value == pytest.approx(4)
+    assert not any(c.id == "study.delay" for c in s.plan().checks)
+    w = q.window(4, 5)
+    assert (w.arrays().cohort[:12] == 3).all()
+    assert study(w).plan().start == 3
+    assert q.history().data.t.max() == 2
+
+
+def test_correction_and_window() -> None:
+    p = replace(sample(), maturity=profile(), maturity_mode="correct")
+    e = lift.did.att_gt(p)
+    # Four cohorts closed by t=0. Share .5, Var(share)=.01/3.
+    assert e.absolute.value == pytest.approx(4)
+    assert e.se == pytest.approx(4 / 0.5 / 3 * np.sqrt(0.01 / 3))
+    assert e.tables["group_time"].iloc[-1].se == pytest.approx(8 * np.sqrt(0.01 / 3))
+    for q in (p.window(1, 5), replace(p, maturity=profile(90))):
+        assert lift.did.att_gt(q).absolute == pytest.approx(e.absolute)
+    assert lift.did.att_gt(p.window(0, 4)).se == pytest.approx(0)
+
+
+def test_corrected_study_and_covariance() -> None:
+    p = replace(sample(), maturity=profile(), maturity_mode="correct")
+    s = lift.Study(p, question="Change?", assignment="staged")
+    s.declare("did.att_gt")
+    e = s.run().effect
+    assert e.se == pytest.approx(4 / 0.5 / 3 * np.sqrt(0.01 / 3))
+    assert "Corrected periods: 1" in s.report(lang="en")
+    event = lift.did.att_gt(p, aggregate="event", bands="uniform")
+    assert event.tables["event_cov"].iloc[-1, -1] == pytest.approx(64 * 0.01 / 3)
+    assert event.se == pytest.approx(e.se)
+    with pytest.raises(lift.DataProblem):
+        lift.did.twfe(p)
+
+
+def test_no_future_or_missing_history() -> None:
+    p = sample()
+    rows = pd.DataFrame({"t": np.arange(6), "y": np.arange(6)})
+    m = lift.longterm.maturity(rows, exposed_at="t", converted_at="y", as_of=6, horizon=2)
+    with pytest.raises(lift.NotIdentified):
+        replace(p, maturity=m, maturity_mode="correct")
+    with pytest.raises(lift.DataProblem):
+        replace(p, maturity=replace(m, table=m.table.iloc[1:]))
+    # A constant calibration profile has zero between-cohort variance.
+    rows = pd.DataFrame({"t": np.arange(-6, 6), "y": np.arange(-6, 6)})
+    m = lift.longterm.maturity(rows, exposed_at="t", converted_at="y", as_of=6, horizon=2)
+    e = lift.did.att_gt(replace(p, maturity=m, maturity_mode="correct"))
+    assert e.absolute == pytest.approx(lift.did.att_gt(p).absolute)

@@ -1,53 +1,20 @@
 """Exposure-age standardization for delayed outcomes."""
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from numbers import Integral
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from ..core._delay import Maturity
 from ..core.checks import Check
 from ..core.effect import Interval
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
 from ._maturity import _curve, _variance
-
-
-@dataclass(frozen=True)
-class Maturity:
-    """Horizon mean or second minus first arm in sorted order, with a 95% CI.
-
-    The table is indexed by cohort (and variant for A/B). Age counts closed
-    days, capped at H. Share is cumulative expected value divided by final
-    value, undefined for zero totals. Ready dates use the first closed day
-    reaching 95%. Negative events can make shares exceed one.
-    """
-
-    table: pd.DataFrame
-    at_risk: pd.Series
-    matured: Interval
-    se: float
-    checks: tuple[Check, ...]
-
-    @property
-    def share(self) -> pd.Series:
-        return self.table["share"]
-
-    @property
-    def ready_at(self) -> pd.Series:
-        return self.table["ready_at"]
-
-    def summary(self, lang: str | None = None) -> str:
-        """Report the horizon estimate and any diagnostic warnings."""
-        return "\n".join(
-            [
-                tr("maturity.result", lang, **self.matured._asdict()),
-                *(x.text(lang) for x in self.checks),
-            ]
-        )
 
 
 def _require(ok: Any) -> None:
@@ -138,7 +105,7 @@ def _estimate(
     )
     counts = pd.Series(risk.astype(np.int64), index=pd.RangeIndex(h, name="lag"), name="at_risk")
     return Maturity(
-        frame, counts, Interval(total, total - 1.96 * se, total + 1.96 * se), se, checks
+        frame, counts, Interval(total, total - 1.96 * se, total + 1.96 * se), se, checks, y.copy()
     )
 
 

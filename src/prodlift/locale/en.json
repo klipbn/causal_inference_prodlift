@@ -1,4 +1,9 @@
 {
+  "delay.count": "Excluded periods: {count}. Corrected periods: {corrected}.",
+  "delay.input": "Supply a single delay profile with an age for every panel date.",
+  "delay.short": "Wait for mature periods or supply at least two independent historical cohorts with positive shares.",
+  "study.delay": "Both groups declined at the end. Are recent outcomes still arriving?",
+  "study.correction": "Delay correction requires did.att_gt. Use maturity_mode='drop' for other methods.",
   "method.longterm.maturity": "Delayed outcomes",
   "maturity.stable": "Lag means are stable across cohorts.",
   "maturity.input": "Check cohort dates, complete lag sequences, exposure counts and numeric values.",

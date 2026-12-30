@@ -103,10 +103,14 @@ def intervals(
     rng: np.random.Generator | None,
     *,
     fitted: int = 0,
+    extra: Float | None = None,
 ) -> Float:
     sums = cluster_sums(phi, codes)
+    count = len(sums)
+    if extra is not None:
+        sums = np.vstack((sums, extra))
     table["se"] = np.linalg.norm(sums, axis=0)
-    df, scale = calibration(len(sums), fitted)
+    df, scale = calibration(count, fitted)
     q = student.ppf((1 + level) / 2, df) * scale
     table["low"] = table.att - q * table.se
     table["high"] = table.att + q * table.se
@@ -138,6 +142,7 @@ def summarize(
     rng: np.random.Generator | None,
     fixed: bool = False,
     fitted: int = 0,
+    extra: dict[str, Float] | None = None,
 ) -> Summary:
     assert a.cohort is not None
     onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
@@ -154,7 +159,9 @@ def summarize(
     else:
         path, parts, changed = _path(a, onset, rows if kind == "event" else post, phi, kind, fixed)
         phi = np.column_stack([p.influence[:, 0] for p in parts])
-        sums = intervals(path, phi, codes, level, rng, fitted=fitted)
+        sums = intervals(
+            path, phi, codes, level, rng, fitted=fitted, extra=extra[kind] if extra else None
+        )
         tables[kind] = path
         if kind == "event":
             tables["event_cov"] = pd.DataFrame(sums.T @ sums)
@@ -164,6 +171,8 @@ def summarize(
         overall = _overall(parts, kind == "group", fixed)
     joint = cluster_sums(overall.influence, codes)
     cov = joint.T @ joint
+    if extra:
+        cov += extra["joint"].T @ extra["joint"]
     att, base = overall.value
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)

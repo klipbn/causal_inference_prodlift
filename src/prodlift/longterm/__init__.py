@@ -1,5 +1,6 @@
 """Delayed outcomes."""
 
-from .maturity import Maturity, maturity, maturity_from_table
+from ..core._delay import Maturity
+from .maturity import maturity, maturity_from_table
 
 __all__ = ["Maturity", "maturity", "maturity_from_table"]

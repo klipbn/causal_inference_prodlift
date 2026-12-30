@@ -1,5 +1,7 @@
 """Callaway and Sant'Anna panel estimator."""
 
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 from scipy.stats import t as student
@@ -33,6 +35,7 @@ _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
         "did_castle.cohort_one_year_earlier.cs_never_dr",
     ),
     coverage=(
+        "test_delayed_panel.py::test_delayed_panel",
         "test_did.py::test_did",
         "test_did_cells_coverage.py::test_att_gt",
     ),
@@ -68,6 +71,10 @@ def att_gt(
     period (1 for includes_launch, otherwise 0) through H and keeps
     common leads. Changing cohorts can mimic dynamics (arXiv:2612.31780).
 
+    For maturity_mode="correct", independent pre-panel cohorts estimate
+    inverse cumulative lag shares. Add their joint delta covariance to
+    cluster covariance, assuming stable timing across dates and arms.
+
     Examples
     --------
     >>> df = pd.DataFrame(dict(i=[1,1,2,2,3,3,4,4], t=[1,2]*4,
@@ -86,12 +93,82 @@ def att_gt(
     if fitted >= len(labels):
         raise NotIdentified(tr("did.support"))
     rng = np.random.default_rng(seed) if bands == "uniform" else None
-    intervals(table, phi, clusters, level, rng if aggregate == "simple" else None, fitted=fitted)
     first_post = int(panel.cohort_meaning == "includes_launch")
+    extra = None
+    if panel._adjustment is not None:
+        extra = _delay_scores(
+            panel,
+            a,
+            control,
+            method,
+            base,
+            anticipation,
+            clusters,
+            aggregate,
+            balance_horizon,
+            first_post,
+            level,
+            fitted,
+        )
+    intervals(
+        table,
+        phi,
+        clusters,
+        level,
+        rng if aggregate == "simple" else None,
+        fitted=fitted,
+        extra=extra["group_time"] if extra else None,
+    )
     summary = summarize(
-        a, table, phi, clusters, aggregate, balance_horizon, first_post, level, rng, fitted=fitted
+        a,
+        table,
+        phi,
+        clusters,
+        aggregate,
+        balance_horizon,
+        first_post,
+        level,
+        rng,
+        fitted=fitted,
+        extra=extra,
     )
     return _result(panel, a, len(labels), summary, level, base, anticipation, fitted)
+
+
+def _delay_scores(
+    panel: Panel,
+    a: PanelArrays,
+    control: str,
+    method: str,
+    base: str,
+    anticipation: int,
+    clusters: np.ndarray,
+    kind: str,
+    horizon: int | None,
+    first: int,
+    level: float,
+    fitted: int,
+) -> dict[str, np.ndarray]:
+    # All contrasts are linear in outcomes for fixed weights and design.
+    # QR preserves the score Gram matrix with at most T directions.
+    assert panel._adjustment is not None
+    scores = panel._adjustment.sensitivity
+    active = np.any(scores != 0, axis=0)
+    result: dict[str, list[np.ndarray]] = {}
+    for direction in np.linalg.qr(scores[:, active], mode="r"):
+        y = np.zeros_like(a.Y)
+        y[:, active] = a.Y[:, active] * direction
+        y[~np.isfinite(a.Y)] = np.nan
+        shifted = replace(a, Y=y)
+        table, phi = cells(panel, shifted, control, method, base, anticipation)
+        part = summarize(
+            shifted, table, phi, clusters, kind, horizon, first, level, None, fitted=fitted
+        )
+        result.setdefault("joint", []).append(np.array([part.value, part.base]))
+        for key, path in part.tables.items():
+            if "att" in path:
+                result.setdefault(key, []).append(path.att.to_numpy())
+    return {key: np.stack(rows) for key, rows in result.items()}
 
 
 def _result(

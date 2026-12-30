@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
+from ._delay import Adjustment, Maturity, calibrated_hash, prepare
 from ._panel import PanelArrays, dense, exposure, scale
 from ._tables import Table, boundary, canonical_label, fingerprint_frame, invalid
 from .aggregates import Aggregates
@@ -18,6 +19,11 @@ from .i18n import tr
 @dataclass(frozen=True)
 class Panel(Table):
     """Long panel with one observation per unit and period.
+
+    With a single-arm Maturity aligned by exposure date, exclude periods
+    younger than the full horizon. For did.att_gt, maturity_mode="correct"
+    keeps raw data and scales arrays using independent cohorts closed before
+    the panel began. This assumes a stable common lag distribution.
 
     Examples
     --------
@@ -37,7 +43,11 @@ class Panel(Table):
     weight: str | None = None
     related: tuple[str, ...] = ()
     cohort_meaning: Literal["first_full_period", "includes_launch"] = "first_full_period"
-    maturity: Any = None
+    maturity: Maturity | None = None
+    maturity_mode: Literal["drop", "correct"] = "drop"
+    _cutoff: Any = field(default=None, init=False, repr=False)
+    _adjustment: Adjustment | None = field(default=None, init=False, repr=False)
+    _launch_label: Any = field(default=None, init=False, repr=False)
     _first_launch: int | float = field(default=np.inf, init=False, repr=False)
     _onsets: pd.Series | None = field(default=None, init=False, repr=False)
 
@@ -57,10 +67,27 @@ class Panel(Table):
             unique=[self.unit, self.time],
             before_drop=self._record_exposure,
         )
+        if self.maturity_mode not in ("drop", "correct"):
+            raise invalid("maturity_mode")
+        if self.maturity is not None:
+            df = self._mature(df, df[self.time].min())
         self._store(df, [])
         missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
         if missing:
             self._warn("data.holes", missing)
+
+    def _mature(self, df: pd.DataFrame, cutoff: Any) -> pd.DataFrame:
+        assert self.maturity is not None
+        times = pd.Index(df[self.time].unique()).sort_values()
+        young, adjustment, check = prepare(
+            self.maturity, times, self.maturity_mode == "correct", cutoff
+        )
+        object.__setattr__(self, "_cutoff", cutoff)
+        object.__setattr__(self, "_adjustment", adjustment)
+        object.__setattr__(self, "_issues", (*self._issues, check, *self.maturity.checks))
+        if adjustment is None and young.any():
+            return df.loc[~df[self.time].isin(times[young])]
+        return df
 
     def _record_exposure(self, df: pd.DataFrame, bad: NDArray[np.bool_]) -> None:
         # Missing outcomes must not move a launch or conceal a reversal.
@@ -71,6 +98,11 @@ class Panel(Table):
             object.__setattr__(self, "_first_launch", g.min())
         elif d.any():
             object.__setattr__(self, "_first_launch", scale(df[self.time])[d == 1].min().item())
+        if d.any():
+            label = df.loc[d == 1, self.time].min()
+            if self.cohort and g is not None and label != self._first_launch:
+                label = boundary(df[self.time], df[self.cohort].iloc[np.argmin(g)])
+            object.__setattr__(self, "_launch_label", label)
         if self.treated is not None and g is not None:
             # GroupBy.min can infer float64 from mixed integer timestamps and infinity.
             starts = np.flatnonzero(~df[self.unit].duplicated())
@@ -85,17 +117,28 @@ class Panel(Table):
         if d.all() or (d[df[self.time] == df[self.time].min()].sum() == df[self.unit].nunique()):
             raise NotIdentified(tr("data.before"))
 
+    def fingerprint(self) -> str:
+        return calibrated_hash(super().fingerprint(), self._adjustment)
+
     def arrays(self) -> PanelArrays:
         """Return ratios weighted by denominator when supplied."""
-        return dense(self)
+        a = dense(self)
+        if self._adjustment is not None:
+            a.Y[:] *= self._adjustment.factor
+        return a
 
     def window(self, start: Hashable, end: Hashable) -> "Panel":
         """Select an inclusive time interval."""
         df = self.data
         axis = df[self.time]
-        result = replace(
-            self, data=df.loc[axis.between(boundary(axis, start), boundary(axis, end))]
-        )
+        mask = axis.between(boundary(axis, start), boundary(axis, end))
+        result = replace(self, maturity=None, data=df.loc[mask])
+        if self.maturity is not None:
+            object.__setattr__(result, "maturity", self.maturity)
+            result._mature(result.data, self._cutoff)
+            if self.maturity_mode == "drop":
+                object.__setattr__(result, "_issues", self._issues)
+        object.__setattr__(result, "_launch_label", self._launch_label)
         object.__setattr__(result, "_first_launch", self._first_launch)
         if self.treated is not None:
             # A left-truncated treatment path cannot identify its original onset.
@@ -109,7 +152,8 @@ class Panel(Table):
         mask = scale(self.data[self.time]) < self._first_launch
         if not mask.any():
             raise NotIdentified(tr("data.before"))
-        return replace(self, data=self.data.loc[mask])
+        axis = self.data.loc[mask, self.time]
+        return self.window(axis.min(), axis.max())
 
 
 @dataclass(frozen=True)
