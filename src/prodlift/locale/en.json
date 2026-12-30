@@ -5,6 +5,8 @@
   "rdd.options": "Use positive bandwidths, integer p >= 0, level between zero and one, triangular, uniform or epanechnikov kernel and nn, hc0 or cluster inference.",
   "rdd.fixed": "Specify both h and b for fixed bandwidth estimation.",
   "rdd.running": "Specify a running variable and a finite cutoff.",
+  "rdd.symmetry": "Sign permutations require independent, symmetric cluster contributions. With fewer than six clusters the two-sided 95% interval is unbounded.",
+  "rdd.variation": "Cluster contributions have no variation. Check the grouping or widen the bandwidths.",
   "rdd.cluster": "Specify at least two clusters inside the bandwidth.",
   "method.sens.ovb": "Omitted variable bias",
   "method.sens.evalue": "E-value",

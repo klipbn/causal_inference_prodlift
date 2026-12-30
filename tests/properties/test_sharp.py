@@ -68,7 +68,56 @@ def test_joint_scores(kernel: str) -> None:
     hc = sharp(cs, h=0.7, b=0.7, kernel=kernel, inference="hc0")
     np.testing.assert_allclose(hc.influence, expected, atol=1e-12)
     grouped = expected.reshape(-1, 25, 2).sum(axis=0)
+    n = (abs(x) < 0.7).sum()
+    grouped *= np.sqrt((n - 1) / (n - np.array([4, 6])))
     cluster = sharp(cs, h=0.7, b=0.7, kernel=kernel)
     np.testing.assert_allclose(
         cluster.influence.T @ cluster.influence, grouped.T @ grouped * 25 / 24, atol=1e-12
     )
+
+
+@pytest.mark.parametrize(
+    "g,method",
+    [
+        (5, "permutation"),
+        (6, "wild_cluster"),
+        (25, "wild_cluster"),
+        (29, "wild_cluster"),
+        (30, "cluster"),
+        (40, "cluster"),
+    ],
+)
+def test_cluster_rule(g: int, method: str) -> None:
+    frame = pl.sim.threshold(seed=10).data.data.astype("float32")
+    frame["group"] = np.arange(len(frame)) % g
+    cs = pl.CrossSection(frame, "y", running="x", cluster="group")
+    e = sharp(cs, h=0.7, b=0.7, kernel="uniform", seed=42)
+    assert e.inference == method
+    if g == 40:
+        assert e.se == pytest.approx(0.209710, abs=5e-7)
+    if g == 5:
+        assert np.isinf(e.absolute.high) and e.p_value >= 2 / 32
+    if 6 <= g < 30:
+        assert e.absolute == pl.rerun(e, cs).absolute
+        assert e.absolute != pl.rerun(e, cs, seed=41).absolute
+        assert (e.absolute.low <= 0 <= e.absolute.high) == (e.p_value > 0.05)
+
+
+def test_sign_inversion() -> None:
+    from itertools import product
+
+    frame = pl.sim.threshold(seed=10, effect=0).data.data
+    frame["g"] = np.arange(len(frame)) % 5
+    cs = pl.CrossSection(frame, "y", running="x", cluster="g")
+    result = sharp(cs, h=0.55, b=0.8, level=0.8)
+    signs = np.array(list(product([-1, 1], repeat=5)))
+    pseudo = result.absolute.value + 5 * (result.influence[:, 1] - result.influence[:, 1].mean())
+
+    def probability(null: float) -> float:
+        sums = abs(signs @ (pseudo - null))
+        return float(np.mean(sums >= sums[-1] - 1e-12))
+
+    assert probability(0) == result.p_value
+    for edge, step in [(result.absolute.low, -1e-6), (result.absolute.high, 1e-6)]:
+        assert probability(edge - step) > 0.2
+        assert probability(edge + step) < 0.2

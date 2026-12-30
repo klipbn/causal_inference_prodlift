@@ -11,7 +11,7 @@ from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
-from ._local import Array, side
+from ._local import Array, kernel_weights, side
 
 _ASSUMPTIONS = ("rdd.continuity",)
 Bandwidth = float | Literal["auto"]
@@ -52,6 +52,7 @@ def _fit(
         n[name] = int(mask.sum())
         n["effective_" + name] = fit.effective
     if inference == "cluster":
+        active &= (weights * kernel_weights(x / max(h, b), kernel)) > 0
         if not cs.cluster:
             raise DataProblem(tr("rdd.cluster"))
         codes, groups = pd.factorize(df.loc[active, cs.cluster])
@@ -62,8 +63,65 @@ def _fit(
         # Aggregate signed scores jointly for clusters crossing the cutoff.
         grouped = np.zeros((g, 2))
         np.add.at(grouped, codes, scores[active])
-        scores = grouped * np.sqrt(g / (g - 1))
+        # The conventional fit uses h only. Joint scores use the union
+        # and the residual degrees of freedom of the higher-order fit.
+        main = weights * kernel_weights(x / h, kernel) > 0
+        counts = np.array([main.sum(), active.sum()])
+        groups_used = np.array([df.loc[main, cs.cluster].nunique(), g])
+        k = 2 * np.array([p + 1, p + 2])
+        if min(groups_used) < 2 or np.any(counts <= k):
+            raise NotIdentified(tr("rdd.support"))
+        scores = grouped * np.sqrt(groups_used / (groups_used - 1) * (counts - 1) / (counts - k))
     return estimates, scores, n
+
+
+def _permutation(coef: Array, scores: Array, level: float) -> tuple[Array, Array, float]:
+    """Invert all sign permutations of symmetric cluster pseudo-values."""
+    g = len(scores)
+    # Flipping a subset lowers the sum iff its mean exceeds the null.
+    # The empty subset always ties. Two-sided tails include both signs.
+    masks = (np.arange(1, 2**g)[:, None] >> np.arange(g)) & 1
+    means = coef + g * (masks @ scores) / masks.sum(axis=1)[:, None]
+    ordered = np.sort(means, axis=0)
+    rank = int((1 - level) * 2 ** (g - 1))
+    tails = min(np.sum(means[:, -1] <= 0), np.sum(means[:, -1] >= 0))
+    prob = min(1.0, float(1 + tails) / 2 ** (g - 1))
+    if not rank:
+        return np.full_like(coef, -np.inf), np.full_like(coef, np.inf), prob
+    return ordered[rank - 1], ordered[-rank], prob
+
+
+def _intervals(
+    coef: Array, se: Array, scores: Array, level: float, seed: int, inference: str
+) -> tuple[Array, Array, float | None, str]:
+    """Calibrate both rows with the same cluster multipliers."""
+    g = len(scores)
+    if inference == "cluster" and g < 30:
+        joint = scores[:, [0, 0, 1]]
+        joint = joint - joint.mean(axis=0)
+        if np.any(np.linalg.norm(joint, axis=0) == 0):
+            raise NotIdentified(tr("rdd.variation"))
+        if g < 6:
+            return (*_permutation(coef, joint, level), "permutation")
+        # Unrestricted wild bootstrap-t on linearized cluster contributions.
+        # A single OLS coefficient cannot represent two different bandwidths.
+        support = np.sqrt([0.5, 1.0, 1.5])
+        draws = np.random.default_rng(seed).choice(np.r_[-support[::-1], support], (9999, g))
+        shocks = draws[:, :, None] * joint
+        delta = shocks.sum(axis=1)
+        errors = np.linalg.norm(shocks - shocks.mean(axis=1, keepdims=True), axis=1) * np.sqrt(
+            g / (g - 1)
+        )
+        stats = np.divide(abs(delta), errors, out=np.full_like(delta, np.inf), where=errors > 0)
+        critical = (
+            np.sort(stats, axis=0)[int(np.ceil(level * 10000)) - 1] if level <= 0.9999 else np.inf
+        )
+        width = critical * se
+        prob = (1 + np.count_nonzero(stats[:, -1] * se[-1] >= abs(coef[-1]))) / 10000
+        return coef - width, coef + width, float(prob), "wild_cluster"
+    width = norm.isf((1 - level) / 2) * se
+    prob_normal = float(2 * norm.sf(abs(coef[-1]) / se[-1])) if se[-1] else None
+    return coef - width, coef + width, prob_normal, inference
 
 
 @method(
@@ -100,6 +158,10 @@ def sharp(
     Influence columns are conventional and corrected, by row for nn or
     hc0 and by group for cluster (default when cs.cluster is present).
 
+    Independent clusters use CR1. With 6–29 clusters use Webb wild
+    bootstrap-t on influence scores. Below six assume symmetric cluster
+    pseudo-values and invert all sign flips (unbounded at 95% confidence).
+
     Examples
     --------
     >>> from prodlift import sim, rdd
@@ -120,9 +182,9 @@ def sharp(
     values, scores, n = _fit(cs, _bandwidth(h), _bandwidth(b), p, kernel, inference)
     coef = values[[0, 1, 1]]
     se = np.linalg.norm(scores, axis=0)[[0, 0, 1]]
-    width = norm.isf((1 - level) / 2) * se
+    low, high, probability, inference = _intervals(coef, se, scores, level, seed, inference)
     table = pd.DataFrame(
-        {"coef": coef, "se": se, "low": coef - width, "high": coef + width},
+        {"coef": coef, "se": se, "low": low, "high": high},
         index=["conventional", "bias_corrected", "robust"],
     )
     value = float(coef[-1])
@@ -132,15 +194,15 @@ def sharp(
         "rdd.sharp",
         cs.outcome,
         "RD",
-        Interval(value, float(value - width[-1]), float(value + width[-1])),
+        Interval(value, float(low[-1]), float(high[-1])),
         se=error,
-        p_value=float(2 * norm.sf(abs(value) / error)) if error else None,
+        p_value=probability,
         level=level,
         inference=inference,
         n=n,
         claim=decide_claim("rdd.sharp", "threshold", checks),
         checks=checks,
-        assumptions=_ASSUMPTIONS,
+        assumptions=_ASSUMPTIONS + (("rdd.symmetry",) if inference == "permutation" else ()),
         tables={"estimates": table},
         influence=scores,
     )
