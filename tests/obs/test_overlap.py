@@ -131,3 +131,20 @@ def test_unique_values_do_not_predict_by_lookup() -> None:
     d = x % 2
     cs = CrossSection(pd.DataFrame({"y": d, "d": d, "x": x}), "y", "d", ("x",))
     assert not any(c.id == "obs.predictor" for c in diagnose(cs).checks)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_local_predictor_is_permutation_invariant(dtype: type) -> None:
+    x = np.arange(500)
+    d = x // 100 % 2
+    d[[0, 100]] = 1 - d[[0, 100]]
+    data = pd.DataFrame({"y": d, "d": d, "x": x.astype(dtype)})
+    scores = []
+    for frame in (data, data.sample(frac=1, random_state=83)):
+        cs = CrossSection(frame, "y", "d", ("x",))
+        result = diagnose(cs)
+        assert result.status == "warn"
+        (check,) = [c for c in result.checks if c.id == "obs.predictor"]
+        assert check.status == "warn"
+        scores.append(check.statistic)
+    assert scores[0] == scores[1] >= 0.99

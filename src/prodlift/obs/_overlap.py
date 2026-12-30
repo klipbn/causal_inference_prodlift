@@ -104,7 +104,37 @@ def _support(x: Vector, d: Vector) -> NDArray[np.bool_]:
     return np.asarray((x < max(a.min(), b.min())) | (x > min(a.max(), b.max())), dtype=bool)
 
 
-def _predictor_auc(x: Vector, d: Vector, *, categorical: bool = False) -> float:
+def _local_auc(ends: NDArray[np.intp], treated: Vector) -> float:
+    """Leave one distinct value out and rank its local treatment probability.
+
+    Use half a square-root bandwidth on each side in distinct-value ranks.
+    This targets smooth or broad piecewise-constant regions. Narrow bands,
+    arbitrary permutations of levels and interactions can escape detection.
+    Never reverse the local score: systematic anti-prediction is not evidence
+    of good held-out predictions.
+    """
+    n = len(ends)
+    if n < 2:
+        return 0.5
+    radius = max(1, int(np.sqrt(n) / 2))
+    i = np.arange(n)
+    left, right = np.maximum(i - radius, 0), np.minimum(i + radius + 1, n)
+    totals, positives = np.r_[0, ends], np.r_[0, treated]
+    count, pos = np.diff(totals), np.diff(positives)
+    neighbors = totals[right] - totals[left] - count
+    scores = (positives[right] - positives[left] - pos) / neighbors
+
+    # Pool tied predictions before counting concordant pairs.
+    order = np.argsort(scores)
+    starts = np.r_[0, np.flatnonzero(np.diff(scores[order])) + 1]
+    a = np.add.reduceat(pos[order], starts)
+    b = np.add.reduceat((count - pos)[order], starts)
+    return float(a @ (2 * b.cumsum() - b) / (2 * a.sum() * b.sum()))
+
+
+def _predictor_auc(
+    x: Vector, d: Vector, *, categorical: bool = False, local: bool = False
+) -> float:
     """Screen both feature directions and binary interval or category rules by empirical AUC.
 
     For a binary rule AUC equals balanced accuracy. The largest absolute
@@ -122,15 +152,18 @@ def _predictor_auc(x: Vector, d: Vector, *, categorical: bool = False) -> float:
     auc = wins / (2 * pairs)
     gap = treated * controls[-1] - controls * treated[-1]
     interval_auc = 0.5 + np.ptp(gap) / (2 * pairs)
+    best = max(auc, 1 - auc, interval_auc)
+    if local:
+        best = max(best, _local_auc(ends, treated))
     if not categorical:
-        return float(max(auc, 1 - auc, interval_auc))
+        return float(best)
     # Select levels with excess treated mass. Pool singletons into one
     # category so a unique identifier cannot memorize the assignments.
     mass = np.diff(gap, prepend=0)
     repeated = np.diff(ends, prepend=0) > 1
     variation = np.abs(mass[repeated]).sum() + abs(mass[~repeated].sum())
     category_auc = 0.5 + variation / (4 * pairs)
-    return float(max(auc, 1 - auc, interval_auc, category_auc))
+    return float(max(best, category_auc))
 
 
 def _features(
@@ -143,7 +176,7 @@ def _features(
         x = cs.data[name].to_numpy(float)
         if p is None:
             outside |= _support(x, d)
-        score = _predictor_auc(x, d, categorical=True)
+        score = _predictor_auc(x, d, categorical=True, local=True)
         if score >= 0.99:
             checks.append(
                 Check(

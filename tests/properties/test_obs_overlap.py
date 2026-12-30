@@ -41,3 +41,22 @@ def test_predictor_matches_pairwise_and_exhaustive_interval_auc() -> None:
             gap = np.isin(a, subset).mean() - np.isin(b, subset).mean()
             best = max(best, (1 + abs(gap)) / 2)
         np.testing.assert_allclose(_predictor_auc(x, d, categorical=True), best, atol=1e-15, rtol=0)
+
+
+def test_local_auc_excludes_entire_tied_level() -> None:
+    from prodlift.obs._overlap import _local_auc
+
+    rng = np.random.default_rng(23)
+    counts = rng.integers(1, 8, 64)
+    level = np.repeat(np.arange(64), counts)
+    d = rng.integers(0, 2, len(level))
+    scores = []
+    for i in level:
+        distance = np.abs(level - i)
+        scores.append(d[(distance > 0) & (distance <= 4)].mean())
+    s = np.array(scores)
+    diff = s[d == 1, None] - s[d == 0]
+    expected = (diff > 0).mean() + 0.5 * (diff == 0).mean()
+    np.testing.assert_allclose(
+        _local_auc(counts.cumsum(), d.cumsum()[counts.cumsum() - 1]), expected
+    )
