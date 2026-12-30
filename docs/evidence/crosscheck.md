@@ -1,6 +1,6 @@
 # Independent estimates
 
-Python 3.13.15, prodlift 0.1.0.dev0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1.
+2026-12-30 · Python 3.13.15, prodlift 0.1.0.dev0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1.
 
 Run from the repository root in a fresh local environment. The script uses
 the package loader with SHA-256 verification and overwrites this report.

@@ -80,6 +80,8 @@ def test_single_market_size(single_market_rates):
     reason="T7.3: one market with 12 blocks cannot meet the 50% carryover power target",
 )
 def test_single_market_power(single_market_rates):
+    power = single_market_rates[1]
+    print(power)
     assert single_market_rates[1] > 0.5, f"Level-5% power ceiling {single_market_power_bound():.4f}"
 
 

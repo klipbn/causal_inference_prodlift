@@ -27,7 +27,7 @@ def test_three_features() -> None:
         raw = match(cs, estimand="ATT", bias_adjust=False)
         results.append((e.absolute.value, e.se, e.p_value < 0.05, raw.absolute.value))
     bias, se, size, raw_bias = np.mean(results, axis=0)
-    print(f"{runs=} {bias=} {se=} {size=} coverage={1 - size} {raw_bias=}")
+    print(runs, bias, se, size, 1 - size, raw_bias)
     quick = runs < 2000
     low, high = (0.91, 0.985) if quick else (0.935, 0.965)
     assert low <= 1 - size <= high

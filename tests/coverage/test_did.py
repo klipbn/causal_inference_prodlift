@@ -72,7 +72,7 @@ def test_did(scenario: str) -> None:
             )
     stats = pd.DataFrame(rows).groupby("method").mean()
     stats["bias"] = stats.error / stats.se
-    print(scenario, stats.to_string(), flush=True)
+    print(scenario, stats, flush=True)
     lo, hi, size, bias = (0.91, 0.985, 0.085, 0.2) if runs < 2000 else (0.935, 0.965, 0.065, 0.1)
     assert (
         stats.hit.between(lo, hi).all()

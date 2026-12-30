@@ -27,7 +27,7 @@ def test_transport() -> None:
         errors.append((mean - 2) / sd)
     bias = np.mean(errors)
     size = 1 - hits / runs
-    print(f"Transported Wald coverage {hits}/{runs}, size={size:.4f}, bias={bias:.4f} SE")
+    print(hits, runs, hits / runs, size, bias)
     assert abs(bias) <= (0.2 if runs < 2000 else 0.1)
     assert size <= (0.085 if runs < 2000 else 0.065)
     assert 0.91 <= hits / runs <= 0.985 if runs < 2000 else 0.935 <= hits / runs <= 0.965

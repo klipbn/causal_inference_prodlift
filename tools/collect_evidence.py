@@ -1,0 +1,130 @@
+"""Opt-in pytest plugin for serial golden and coverage runs."""
+
+import ast
+import json
+import math
+import os
+import platform
+import sys
+from dataclasses import asdict, is_dataclass
+from datetime import UTC, datetime
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+_rows: dict[str, dict[str, Any]] = {}
+
+
+def clean(value: Any) -> Any:
+    """Keep numbers at native precision, including arrays and grouped summaries."""
+    if is_dataclass(value) and not isinstance(value, type):
+        return clean(asdict(value))
+    if hasattr(value, "to_dict"):
+        return clean(value.to_dict())
+    if hasattr(value, "tolist"):
+        return clean(value.tolist())
+    if isinstance(value, dict):
+        return {str(k): clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [clean(v) for v in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, (float, int, str, type(None))):
+        return value
+    return getattr(value, "__name__", type(value).__name__)
+
+
+def labels(path: Path) -> dict[int, list[str]]:
+    """Name existing diagnostics by their expressions without parsing rounded stdout."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return {
+        call.lineno: [ast.unparse(arg) for arg in call.args]
+        for call in ast.walk(tree)
+        if isinstance(call, ast.Call)
+        and isinstance(call.func, ast.Name)
+        and call.func.id == "print"
+    }
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> Any:
+    row: dict[str, Any] = {"scenario": item.nodeid, "metrics": [], "status": "not run"}
+    _rows[item.nodeid] = row
+    names = labels(item.path)
+
+    def record(*args: Any, **kwargs: Any) -> None:
+        print(*args, **kwargs)
+        keys = names.get(sys._getframe(1).f_lineno, [])
+        if len(keys) != len(args) or len(set(keys)) != len(keys):
+            keys = [f"value{i}" for i in range(len(args))]
+        row["metrics"].append(clean(dict(zip(keys, args, strict=True))))
+
+    # Scope interception to the test module. Library output is never evidence.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(item.module, "print", record, raising=False)
+        yield
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    row = _rows[report.nodeid]
+    if report.when == "call" or not report.passed:
+        row["status"] = report.outcome
+    if hasattr(report, "wasxfail"):
+        row.update(status="xfail" if report.skipped else "xpass", reason=report.wasxfail)
+    elif report.skipped and isinstance(report.longrepr, tuple):
+        row["reason"] = report.longrepr[2].splitlines()[0]
+    elif report.failed:
+        # Do not publish exception messages containing local paths or network details.
+        row["reason"] = f"{report.when} failed"
+    for key, value in report.user_properties:
+        if key == "reference":
+            row.setdefault("references", {})[value[0]] = value[1]
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    if exitstatus not in (0, 1) or session.testscollected != len(_rows):
+        return
+    path = Path(os.environ["PRODLIFT_EVIDENCE"])
+    versions = {"Python": platform.python_version()}
+    for package in (
+        "prodlift",
+        "numpy",
+        "pandas",
+        "scipy",
+        "scikit-learn",
+        "econml",
+        "causalml",
+        "stochtree",
+        "causalpy",
+        "pyfixest",
+        "causal-learn",
+        "linearmodels",
+        "statsmodels",
+    ):
+        try:
+            versions[package] = version(package)
+        except PackageNotFoundError:
+            versions[package] = "absent"
+    runs = int(os.getenv("PRODLIFT_RUNS", "0")) if path.stem == "coverage" else None
+    expected = ["tests/sim/test_coverage.py", "tests/coverage"] if runs else ["tests/golden"]
+    full = (
+        session.config.args == expected
+        and not session.config.option.deselect
+        and not session.config.option.keyword
+        and not session.config.option.markexpr
+        and runs in (None, 2000)
+    )
+    data = {
+        "date": datetime.now(UTC).date().isoformat(),
+        "versions": versions,
+        "runs": runs,
+        "full": full,
+        "tests": list(_rows.values()),
+    }
+    temp = path.with_suffix(".tmp")
+    temp.write_text(
+        json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8"
+    )
+    temp.replace(path)

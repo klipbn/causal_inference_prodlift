@@ -31,9 +31,9 @@ def fitted_nsw(nsw):
 )
 def test_entropy_nsw_golden_att(fitted_nsw, golden):
     _, effect = fitted_nsw
-    assert effect.absolute.value == pytest.approx(
-        golden("observational.nsw.entropy_balancing_att"), abs=1e-4, rel=0
-    )
+    target = golden("observational.nsw.entropy_balancing_att")
+    print(effect.absolute.value, target, abs(effect.absolute.value - target))
+    assert effect.absolute.value == pytest.approx(target, abs=1e-4, rel=0)
 
 
 def test_entropy_nsw_balance(fitted_nsw, golden):

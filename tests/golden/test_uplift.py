@@ -17,9 +17,10 @@ from prodlift.stats import crossfit
     [
         uplift.learner,
         *[
-            fn
+            pytest.param(
+                fn, marks=pytest.mark.skipif(find_spec(pkg) is None, reason=f"requires {pkg}")
+            )
             for pkg, fn in (("causalml", causalml.tree), ("stochtree", stochtree.bcf))
-            if find_spec(pkg)
         ],
         pytest.param(
             forest,

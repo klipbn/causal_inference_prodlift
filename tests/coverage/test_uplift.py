@@ -80,11 +80,15 @@ def test_accuracy(fit):
     "fit",
     [
         uplift.learner,
-        *([forest] if find_spec("econml") else []),
+        pytest.param(
+            forest,
+            marks=pytest.mark.skipif(find_spec("econml") is None, reason="requires forest extra"),
+        ),
         *[
-            fn
+            pytest.param(
+                fn, marks=pytest.mark.skipif(find_spec(pkg) is None, reason=f"requires {pkg}")
+            )
             for pkg, fn in (("causalml", causalml.tree), ("stochtree", stochtree.bcf))
-            if find_spec(pkg)
         ],
     ],
 )

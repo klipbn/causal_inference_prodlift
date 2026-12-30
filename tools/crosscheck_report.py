@@ -1,12 +1,13 @@
 """Rebuild the independent estimates from verified public datasets."""
 
+import json
 import platform
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression
 
 import prodlift as pl
 
@@ -26,6 +27,8 @@ def _nhefs() -> pl.CrossSection:
 
 
 def comparisons() -> pd.DataFrame:
+    from sklearn.linear_model import LinearRegression
+
     frames = []
 
     def add(name: str, e: pl.Effect, data: pl.Panel | pl.CrossSection) -> None:
@@ -60,14 +63,18 @@ def comparisons() -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def report(rows: pd.DataFrame) -> str:
+def environment() -> str:
     packages = ["prodlift", "numpy", "pandas", "scipy", "scikit-learn"]
     env = ", ".join(f"{p} {version(p)}" for p in packages)
+    return f"Python {platform.python_version()}, {env}."
+
+
+def report(rows: pd.DataFrame, date: str, env: str) -> str:
     pins = " ".join(f"{r.package}=={r.version}" for r in rows.itertuples())
     lines = [
         f"""# Independent estimates
 
-Python {platform.python_version()}, {env}.
+{date} · {env}
 
 Run from the repository root in a fresh local environment. The script uses
 the package loader with SHA-256 verification and overwrites this report.
@@ -89,7 +96,7 @@ The diagnostic is experimental. Numerical agreement cannot establish causality.
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |"""
     ]
     for r in rows.itertuples():
-        own = "—" if r.own_se is None else f"{r.own_se:.8f}"
+        own = "—" if pd.isna(r.own_se) else f"{r.own_se:.8f}"
         lines.append(
             f"| {r.dataset} | {r.method} | {r.package} {r.version} | {r.prodlift:.8f} | {own} | {r.estimate:.8f} | {r.se:.8f} | {r.delta_se:.4g} | {r.explanation or '—'} |"
         )
@@ -153,4 +160,15 @@ in a separate job.
 
 if __name__ == "__main__":
     path = Path(__file__).resolve().parents[1] / "docs/evidence/crosscheck.md"
-    path.write_text(report(comparisons()), encoding="utf-8")
+    rows = comparisons()
+    date = datetime.now(UTC).date().isoformat()
+    env = environment()
+    page = report(rows, date, env)
+    snapshot = Path(__file__).with_name("evidence") / "crosscheck.json"
+    data = {
+        "date": date,
+        "environment": env,
+        "rows": json.loads(rows.to_json(orient="records", double_precision=15)),
+    }
+    snapshot.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    path.write_text(page, encoding="utf-8")

@@ -53,5 +53,7 @@ def test_gaussian_series():
 
     report = sim.coverage(estimate, partial(sim.series, effect=0), runs=runs)
     lo, hi, size, bias = (0.935, 0.965, 0.065, 0.1) if runs >= 2000 else (0.91, 0.985, 0.085, 0.2)
+    coverage = report.coverage
+    print(runs, coverage, report.size, report.bias)
     assert report.failures == 0 and lo <= report.coverage <= hi
     assert report.size <= size and abs(report.bias) <= bias / np.sqrt(60)

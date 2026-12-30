@@ -1,0 +1,337 @@
+{
+  "date": "2026-12-30",
+  "versions": {
+    "Python": "3.13.15",
+    "prodlift": "0.1.0.dev0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "econml": "absent",
+    "causalml": "absent",
+    "stochtree": "absent",
+    "causalpy": "absent",
+    "pyfixest": "absent",
+    "causal-learn": "absent",
+    "linearmodels": "7.1",
+    "statsmodels": "0.15.0"
+  },
+  "runs": 300,
+  "full": false,
+  "tests": [
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_switchback_randomization[random]",
+      "metrics": [
+        {
+          "assignment": "random",
+          "runs": 300,
+          "rates": [
+            0.02666666666666667,
+            0.03333333333333333,
+            0.0,
+            0.6466666666666666
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_switchback_randomization[balanced]",
+      "metrics": [
+        {
+          "assignment": "balanced",
+          "runs": 300,
+          "rates": [
+            0.05,
+            0.043333333333333335,
+            0.0,
+            0.66
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_size[random]",
+      "metrics": [
+        {
+          "assignment": "random",
+          "'single'": "single",
+          "runs": 300,
+          "rates": [
+            0.0033333333333333335,
+            0.07666666666666666
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_power[random]",
+      "metrics": [
+        {
+          "power": 0.07666666666666666
+        }
+      ],
+      "status": "xfail",
+      "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_size[balanced]",
+      "metrics": [
+        {
+          "assignment": "balanced",
+          "'single'": "single",
+          "runs": 300,
+          "rates": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_power[balanced]",
+      "metrics": [
+        {
+          "power": 0.0
+        }
+      ],
+      "status": "xfail",
+      "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_replay[trial]",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_replay[panel]",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_replay[series]",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_replay[cross_section]",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_replay[threshold]",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_replay[market]",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_targets",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sim.py::test_gaussian_series",
+      "metrics": [
+        {
+          "runs": 300,
+          "coverage": 0.96,
+          "report.size": 0.04,
+          "report.bias": 0.0019448511052959467
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_decide.py::test_net_interval",
+      "metrics": [
+        {
+          "runs": 300,
+          "hits / runs": 0.8133333333333334
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_decide.py::test_boundary_actions",
+      "metrics": [
+        {
+          "code": "ship",
+          "runs": 300,
+          "actions.count(code) / runs": 0.09
+        },
+        {
+          "code": "stop",
+          "runs": 300,
+          "actions.count(code) / runs": 0.08333333333333333
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_other_bridges.py::test_shuffled",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: could not import 'causallearn': No module named 'causallearn'"
+    },
+    {
+      "scenario": "tests/coverage/test_other_bridges.py::test_ols",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: could not import 'pyfixest': No module named 'pyfixest'"
+    },
+    {
+      "scenario": "tests/coverage/test_match.py::test_three_features",
+      "metrics": [
+        {
+          "runs": 300,
+          "bias": -0.002282258558028795,
+          "se": 0.08318392095501606,
+          "size": 0.056666666666666664,
+          "1 - size": 0.9433333333333334,
+          "raw_bias": 0.21378835157175624
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_mmm.py::test_transport",
+      "metrics": [
+        {
+          "hits": 293,
+          "runs": 300,
+          "hits / runs": 0.9766666666666667,
+          "size": 0.023333333333333317,
+          "bias": 0.06403134874408141
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_staggered_random.py::test_random_rollout",
+      "metrics": [
+        {
+          "runs": 300,
+          "hit": 0.93,
+          "size": 0.07,
+          "bias": -0.002040179518480111,
+          "se": 0.05941926523504133,
+          "other": 0.0691015770174546
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did.py::test_did[single]",
+      "metrics": [
+        {
+          "scenario": "single",
+          "stats": {
+            "hit": {
+              "did.att_gt": 0.9566666666666667,
+              "did.continuous": 0.9566666666666667,
+              "did.etwfe": 0.9333333333333333,
+              "did.imputation": 0.9333333333333333,
+              "did.interaction_weighted": 0.9566666666666667,
+              "did.lp": 0.9533333333333334,
+              "did.stacked": 0.9433333333333334,
+              "did.switchers": 0.9566666666666667,
+              "did.triple": 0.9233333333333333,
+              "did.twfe": 0.9333333333333333,
+              "did.two_by_two": 0.9566666666666667
+            },
+            "reject": {
+              "did.att_gt": 0.043333333333333335,
+              "did.continuous": 0.043333333333333335,
+              "did.etwfe": 0.06666666666666667,
+              "did.imputation": 0.06666666666666667,
+              "did.interaction_weighted": 0.043333333333333335,
+              "did.lp": 0.04666666666666667,
+              "did.stacked": 0.056666666666666664,
+              "did.switchers": 0.043333333333333335,
+              "did.triple": 0.07666666666666666,
+              "did.twfe": 0.06666666666666667,
+              "did.two_by_two": 0.043333333333333335
+            },
+            "error": {
+              "did.att_gt": 0.0015279700738548617,
+              "did.continuous": 0.005252295458477632,
+              "did.etwfe": -0.003964915903962898,
+              "did.imputation": -0.003964915903964236,
+              "did.interaction_weighted": 0.0015279700738548522,
+              "did.lp": 0.002225043756763786,
+              "did.stacked": -0.0032678422210604043,
+              "did.switchers": 0.005252295458477632,
+              "did.triple": -0.04538679511329208,
+              "did.twfe": -0.00396491590396288,
+              "did.two_by_two": 0.005252295458477635
+            },
+            "se": {
+              "did.att_gt": 0.1525611480791556,
+              "did.continuous": 0.19219913280638903,
+              "did.etwfe": 0.11880043658388284,
+              "did.imputation": 0.11818136125599432,
+              "did.interaction_weighted": 0.15341396739010799,
+              "did.lp": 0.16746219632130463,
+              "did.stacked": 0.13647748892729514,
+              "did.switchers": 0.19260080332351917,
+              "did.triple": 0.38615733568478117,
+              "did.twfe": 0.11867601647303157,
+              "did.two_by_two": 0.19219913280638903
+            },
+            "bias": {
+              "did.att_gt": 0.010015459985015856,
+              "did.continuous": 0.02732736293752433,
+              "did.etwfe": -0.033374590346419666,
+              "did.imputation": -0.03354941813012101,
+              "did.interaction_weighted": 0.009959784626190266,
+              "did.lp": 0.013286842079239558,
+              "did.stacked": -0.023944184837700694,
+              "did.switchers": 0.027270371503358395,
+              "did.triple": -0.11753446307787133,
+              "did.twfe": -0.033409580316203856,
+              "did.two_by_two": 0.027327362937524344
+            }
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_uplift.py::test_interval[learner]",
+      "metrics": [
+        {
+          "runs": 300,
+          "cov": 0.96,
+          "1 - cov": 0.040000000000000036,
+          "bias / se": 0.07822419483441871
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_uplift.py::test_interval[forest]",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: requires forest extra"
+    },
+    {
+      "scenario": "tests/coverage/test_uplift.py::test_interval[tree]",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: requires causalml"
+    },
+    {
+      "scenario": "tests/coverage/test_uplift.py::test_interval[bcf]",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: requires stochtree"
+    }
+  ]
+}

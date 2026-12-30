@@ -29,8 +29,14 @@ def golden(path: str) -> Any:
 
 
 @pytest.fixture(name="golden")
-def golden_fixture() -> Callable[[str], Any]:
-    return golden
+def golden_fixture(request: pytest.FixtureRequest) -> Callable[[str], Any]:
+    def lookup(path: str) -> Any:
+        value = golden(path)
+        if os.getenv("PRODLIFT_EVIDENCE"):
+            request.node.user_properties.append(("reference", (path, value)))
+        return value
+
+    return lookup
 
 
 def tolerance(kind: str, field: str = "effect", *, digits: int | None = None) -> dict[str, float]:
