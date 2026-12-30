@@ -1,0 +1,95 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from prodlift.core.contracts import CrossSection
+from prodlift.core.errors import DataProblem
+from prodlift.obs._overlap import diagnose, make_effect
+
+
+def sample():
+    return CrossSection(
+        pd.DataFrame({"y": range(8), "d": [0] * 4 + [1] * 4, "x": [0, 0, 0, 1, 0, 1, 1, 1]}),
+        "y",
+        "d",
+        ("x",),
+    )
+
+
+def test_balance():
+    cs = sample()
+    original = cs.data.copy()
+    w = np.array([1, 1, 1, 3, 3, 1, 1, 1.0])
+    a = diagnose(cs, weights=w)
+    assert a.status == "pass"
+    assert a.balance.loc["x", "before"] == pytest.approx(1)
+    assert a.balance.loc["x", "after"] == pytest.approx(0)
+    assert a.groups.ess.tolist() == pytest.approx([3, 3])
+    assert a.groups.max_weight.tolist() == [3, 3]
+    pd.testing.assert_frame_equal(cs.data, original)
+
+
+def test_trim():
+    cs = sample()
+    p = np.array([0, 0.2, 0.3, 0.5, 0.3, 0.5, 0.6, 1])
+    a = diagnose(cs, propensity=p, trim=0.1, post_treatment=("x",))
+    assert a.weights.tolist() == [0, 1, 1, 1, 1, 1, 1, 0]
+    assert a.outside_fraction == 0.5
+    assert a.trimmed_fraction == 0.25
+    assert any(c.id == "obs.post_treatment" and c.status == "warn" for c in a.checks)
+    e = make_effect(cs, a, method="obs.ipw", estimand="ATT", estimate=1.0, se=0.5)
+    assert "ATT" in e.estimand and "trim" in e.estimand
+    assert e.meta["trimmed_fraction"] == 0.25
+    assert e.tables["weights"].weight.tolist() == a.weights.tolist()
+    assert e.to_json()
+    for c in e.checks:
+        assert c.text("en") != c.text("ru")
+
+
+def test_separation_and_ess():
+    cs = sample()
+    data = cs.data.assign(x=cs.data.d)
+    a = diagnose(CrossSection(data, "y", "d", ("x",)))
+    assert any(c.id == "obs.predictor" and c.status == "warn" for c in a.checks)
+    assert a.status == "fail"
+    b = diagnose(cs, weights=[0, 0, 0, 1, 0, 1, 1, 1])
+    assert any(c.id == "obs.ess" and c.status == "fail" and c.critical for c in b.checks)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"weights": [1]},
+        {"weights": [-1] * 8},
+        {"propensity": [np.nan] * 8},
+        {"trim": 0.1},
+        {"post_treatment": ("z",)},
+    ],
+)
+def test_invalid(kwargs):
+    with pytest.raises(DataProblem):
+        diagnose(sample(), **kwargs)
+
+
+def test_near_predictor():
+    d = np.arange(400) % 2
+    x = 1 - d
+    x[:2] = d[:2]
+    cs = CrossSection(pd.DataFrame({"y": d, "d": d, "x": x}), "y", "d", ("x",))
+    c = next(c for c in diagnose(cs).checks if c.id == "obs.predictor")
+    assert c.status == "warn"
+    assert c.statistic == pytest.approx(0.995)
+    assert c.text("en") != c.text("ru")
+
+
+def test_sampling_and_adjustment_weights():
+    from prodlift.core.errors import NotIdentified
+
+    data = sample().data.assign(w=np.arange(1, 9))
+    cs = CrossSection(data, "y", "d", ("x",), weight="w")
+    p = [0.1, 0.1, 0.2, 0.3, 0.4, 0.5, 0.9, 0.91]
+    a = diagnose(cs, weights=np.full(8, 2.0), propensity=p, trim=0.1)
+    assert a.weights.tolist() == [2, 4, 6, 8, 10, 12, 14, 0]
+    assert a.trimmed_fraction == 0.125
+    with pytest.raises(NotIdentified):
+        diagnose(cs, propensity=p, trim=0.35)

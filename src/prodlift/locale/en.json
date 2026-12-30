@@ -1,4 +1,12 @@
 {
+  "obs.empty": "No positive weight in group {group}. Check assignment and trimming.",
+  "obs.predictor": "{feature} almost determines treatment (AUC {statistic:.3f}). Check timing.",
+  "obs.post_treatment": "Exclude {feature}, measured after treatment.",
+  "obs.balance": "Maximum absolute standardized difference {statistic:.3g} (limit {threshold}).",
+  "obs.ess": "Smallest effective group size {statistic:.2f} (minimum {threshold}).",
+  "obs.support": "Outside common support {statistic:.2%}.",
+  "obs.weights": "Largest individual share of group weight {statistic:.2%}.",
+  "obs.trim": "Trimming removed {statistic:.2%} of units. The estimate applies to retained units.",
   "method.switchback.randomization_test": "Switchback randomization tests",
   "switchback.test_input": "Check the panel against the schedule and supply a valid null, horizon, seed and positive draw count.",
   "switchback.test_effect": "Null hypothesis — no total effect, p = {statistic:.4g}",
