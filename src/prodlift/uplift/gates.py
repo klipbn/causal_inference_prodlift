@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 from numpy.typing import ArrayLike
-from scipy.special import ndtri
+from scipy.special import stdtrit
 
 from ..core.checks import Check
 from ..core.contracts import CrossSection
@@ -11,7 +11,7 @@ from ..core.effect import Effect, EffectTable, Interval
 from ..core.errors import invalid_field
 from ..core.registry import method
 from .model import UpliftModel, Vector
-from .segments import ASSUMPTIONS, _binary_variance, _cells, _heterogeneity, _p
+from .segments import ASSUMPTIONS, _binary_variance, _cells, _df, _heterogeneity, _p
 
 
 def _half(y: Vector, repeats: int, rng: np.random.Generator, binary: bool) -> tuple[Vector, Vector]:
@@ -24,16 +24,19 @@ def _half(y: Vector, repeats: int, rng: np.random.Generator, binary: bool) -> tu
 
 def _splits(
     cells: list[tuple[Vector, Vector]], repeats: int, seed: int, binary: bool
-) -> tuple[Vector, Vector]:
+) -> tuple[Vector, Vector, Vector]:
     rng = np.random.default_rng(seed)
     estimates = []
     variances = []
+    degrees = []
     for a, b in cells:
         control, v0 = _half(a, repeats, rng, binary)
         treated, v1 = _half(b, repeats, rng, binary)
         estimates.append(treated - control)
         variances.append(v0 + v1)
-    return np.array(estimates).T, np.array(variances).T
+        moment = v0**2 / (len(a) // 2 - 1) + v1**2 / (len(b) // 2 - 1)
+        degrees.append(_df(v0 + v1, np.zeros_like(moment) if binary else moment))
+    return np.array(estimates).T, np.array(variances).T, np.array(degrees).T
 
 
 def _scores(cs: CrossSection, score: ArrayLike | UpliftModel) -> tuple[Vector, tuple[Check, ...]]:
@@ -57,9 +60,16 @@ def _scores(cs: CrossSection, score: ArrayLike | UpliftModel) -> tuple[Vector, t
     estimands=("GATE",),
     designs=("random",),
     assumptions=(*ASSUMPTIONS, "uplift.external"),
-    references=("arXiv:1712.04802",),
+    references=(
+        "doi:10.1093/biomet/38.3-4.330",
+        "arXiv:1712.04802",
+    ),
     tier="validated",
-    coverage=("test_segments.py::test_homogeneous", "test_segments.py::test_rare_binary"),
+    coverage=(
+        "test_segments.py::test_homogeneous",
+        "test_segments.py::test_rare_binary",
+        "test_segments.py::test_small_groups",
+    ),
     inference="median_split",
 )
 def gates(
@@ -76,6 +86,7 @@ def gates(
     Replay with score=model. Arrays cannot be checked for leakage.
     Keep ties together at fixed ranks and resample halves by group and arm.
     For 0/1 outcomes use Laplace rates (events+1)/(n+2) only in arm variances.
+    For approximately normal continuous outcomes use Welch t and F tests per split.
     Aggregate differences and 97.5% limits by median for conservative 95%
     inference. Double median p-values for zero and for equality across groups
     (meta.heterogeneity_p). Profiles describe extreme predicted groups.
@@ -100,12 +111,13 @@ def gates(
         [cs.data.loc[codes == i, list(cs.covariates)].mean() for i in (0, len(cells) - 1)],
         index=["lowest", "highest"],
     )
-    x, v = _splits(cells, repeats, seed, bool(cs.data[cs.outcome].isin([0, 1]).all()))
+    x, v, df = _splits(cells, repeats, seed, bool(cs.data[cs.outcome].isin([0, 1]).all()))
     overall = min(
-        1.0, 2 * float(np.median([_heterogeneity(a, b) for a, b in zip(x, v, strict=True)]))
+        1.0,
+        2 * float(np.median([_heterogeneity(a, b, c) for a, b, c in zip(x, v, df, strict=True)])),
     )
-    p = np.minimum(1, 2 * np.median(_p(x, v), axis=0))
-    width = -ndtri(0.0125) * np.sqrt(v)
+    p = np.minimum(1, 2 * np.median(_p(x, v, df), axis=0))
+    width = -stdtrit(df, 0.0125) * np.sqrt(v)
     bounds = np.median([x, x - width, x + width], axis=1).T
     return EffectTable(
         Effect(

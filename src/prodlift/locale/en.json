@@ -512,7 +512,7 @@
   "rdd.smooth_slope": "The counterfactual slope is continuous. The reported change is per score unit at the cutoff.",
   "method.uplift.gates": "Effects by predicted rank",
   "method.uplift.segments": "Effects by prespecified segment",
-  "uplift.random_groups": "Independent units with randomized assignment within groups.",
+  "uplift.random_groups": "Independent units with randomized assignment within groups. Continuous outcomes in small samples are approximately normal within each group and arm.",
   "uplift.external": "Scores come from independent training and selection samples.",
   "uplift.exchangeable": "Segment effects share a common normal distribution."
 }

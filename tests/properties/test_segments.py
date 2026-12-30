@@ -64,3 +64,12 @@ def test_binary_signal_with_empty_arms() -> None:
     result = gates(cs, x)
     assert result[-1].meta["heterogeneity_p"] < 0.05
     assert result[0].absolute.high > 0
+
+
+def test_small_groups_detect_signal() -> None:
+    x = np.repeat(np.arange(5), 10)
+    d = np.tile([0, 1], 25)
+    y = np.random.default_rng(42).normal(size=len(x)) + 12 * d * (x == 4)
+    cs = lift.CrossSection(pd.DataFrame({"x": x, "d": d, "y": y}), "y", "d", ("x",))
+    assert segments(cs, "x")[-1].meta["special"]
+    assert gates(cs, x)[0].meta["heterogeneity_p"] < 0.05

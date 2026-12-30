@@ -72,3 +72,36 @@ def test_rare_binary() -> None:
     assert family / RUNS <= 0.10
     assert gate / RUNS <= 0.065
     assert shrunk < raw
+
+
+def test_small_groups() -> None:
+    gate = family = special = 0
+    raw = shrunk = 0.0
+    for k in (5, 20):
+        rng = np.random.default_rng(42)
+        x = np.repeat(np.arange(k), 10)
+        d = np.tile([0, 1], 5 * k)
+        for i in range(RUNS):
+            y = rng.normal(size=len(x)) + d
+            cs = CrossSection(pd.DataFrame({"x": x, "d": d, "y": y}), "y", "d", ("x",))
+            if k == 5:
+                gate += gates(cs, x, seed=i)[0].meta["heterogeneity_p"] < 0.05
+            else:
+                table = segments(cs, "x")
+                family += any(e.meta["adjusted_p"] < 0.05 for e in table)
+                special += any(e.meta["special"] for e in table)
+                raw += sum((e.meta["raw"] - 1) ** 2 for e in table)
+                shrunk += sum((e.absolute.value - 1) ** 2 for e in table)
+    print(
+        RUNS,
+        "small GATES, family, special, MSE",
+        gate,
+        family,
+        special,
+        raw / (20 * RUNS),
+        shrunk / (20 * RUNS),
+    )
+    assert gate / RUNS <= 0.065
+    assert special <= family
+    assert family / RUNS <= 0.10
+    assert shrunk < raw

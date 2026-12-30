@@ -4,6 +4,7 @@ import pytest
 
 from prodlift import CrossSection
 from prodlift.uplift import gates, segments
+from prodlift.uplift.segments import _heterogeneity, _p
 
 
 def test_hand_calculation() -> None:
@@ -14,8 +15,10 @@ def test_hand_calculation() -> None:
     cs = CrossSection(frame, "y", "d", ("x",))
     table = segments(cs, "x")
     assert [e.absolute.value for e in table] == pytest.approx([1.5, 4.5])
-    assert table[0].meta["heterogeneity_p"] == pytest.approx(0.04550026389636)
-    assert table[1].meta["adjusted_p"] == pytest.approx(0.04550026389636)
+    # Four independent equal variance contributions with one df each.
+    # Q=4 now follows F(1,4), equivalently |t(4)| >= 2.
+    assert table[0].meta["heterogeneity_p"] == pytest.approx(0.11611652351681556)
+    assert table[1].meta["adjusted_p"] == pytest.approx(0.11611652351681556)
     # Constant outcomes per cell make every split exactly reproducible.
     frame.y = np.repeat([1, 2, 1, 6], 2)
     cs = CrossSection(pd.concat([frame] * 4, ignore_index=True), "y", "d", ("x",))
@@ -32,3 +35,12 @@ def test_binary_sampling_variance() -> None:
     assert table[0].meta["raw_se"] ** 2 == pytest.approx(5 / 144 + 3 / 32)
     assert table[1].meta["raw"] == 0.5
     assert table[1].meta["raw_se"] ** 2 == pytest.approx(5 / 144 + 1 / 8)
+
+
+def test_known_variance_limit() -> None:
+    # With known variances the same Q=4 has the chi-square(1) tail.
+    df = np.full(2, np.inf)
+    overall = _heterogeneity(np.array([1.0, 5.0]), np.full(2, 2.0), df)
+    contrasts = _p(np.array([-4.0, 4.0]), np.full(2, 4.0), df)
+    assert overall == pytest.approx(0.04550026389636)
+    assert contrasts == pytest.approx([0.04550026389636] * 2)
