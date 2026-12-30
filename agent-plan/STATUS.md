@@ -171,5 +171,5 @@
 
 ## Фаза 9. Порог и инструмент
 
-▶ T9.1 — Разрыв при заданной полосе. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T9.1 — Разрыв при заданной полосе. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_sharp.py tests/golden/test_rdd.py tests/properties/test_sharp.py — 24 passed, make check.
 ▶ T9.5 — Инструменты. Тесты приёмки → реализация → независимая проверка → make check после rebase.
