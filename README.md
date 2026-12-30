@@ -86,6 +86,8 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `interference.exposure` | CrossSection | validated |
 | `interference.two_stage` | CrossSection | validated |
 | `iv.anderson_rubin` | CrossSection | certified |
+| `iv.dml_iivm` | CrossSection | validated |
+| `iv.dml_pliv` | CrossSection | validated |
 | `iv.effective_f` | CrossSection | certified |
 | `iv.liml` | CrossSection | certified |
 | `iv.tsls` | CrossSection | certified |

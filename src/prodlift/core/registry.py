@@ -139,7 +139,7 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
                 params.update(value)
             else:
                 params[name] = value
-        if spec.id.startswith("obs."):
+        if spec.id.startswith(("obs.", "iv.dml_")):
             params = _obs_settings(params)
         params = deepcopy(params)
         result = fn(*args, **kwargs)

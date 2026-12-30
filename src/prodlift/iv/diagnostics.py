@@ -53,6 +53,10 @@ def strength(s: Stage) -> Check:
     v = s.residual[:, 1]
     trace = float(np.sum((s.q * v[:, None]) ** 2) * len(v) / s.df)
     f = float(s.fitted[:, 1] @ s.fitted[:, 1]) / trace if trace else np.inf
+    return strength_check(f)
+
+
+def strength_check(f: float) -> Check:
     thresholds = {"5%": 37.418, "10%": 23.109, "20%": 15.062, "30%": 12.039}
     limit = thresholds["10%"]
     weak = f < limit
