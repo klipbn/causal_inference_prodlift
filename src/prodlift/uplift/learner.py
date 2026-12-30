@@ -106,14 +106,24 @@ def _scores(cs: CrossSection, nuisance: Nuisance, trim: float) -> Vector:
 
 
 def _median_scores(
-    cs: CrossSection, ate: Effect, predictions: list[Nuisance], trim: float
-) -> Vector:
-    if len(predictions) % 2:
-        return _scores(cs, predictions[ate.meta["diagnostic_split"]], trim)
-    order = np.argsort(ate.tables["splits"]["estimate"].to_numpy(), kind="stable")
-    mid = len(order) // 2
-    left, right = order[mid - 1 : mid + 1]
-    return (_scores(cs, predictions[left], trim) + _scores(cs, predictions[right], trim)) / 2
+    cs: CrossSection, ate: Effect, raw: list[Vector]
+) -> tuple[Vector, dict[str, list[int]]]:
+    """Normalize each central split by its own retained mass before averaging."""
+    central = [int(ate.meta["diagnostic_split"])]
+    if len(raw) % 2 == 0:
+        order = np.argsort(ate.tables["splits"]["estimate"].to_numpy(), kind="stable")
+        mid = len(order) // 2
+        central = order[mid - 1 : mid + 1].tolist()
+    n = len(cs.data)
+    weights = np.ones(n) if cs.weight is None else cs.data[cs.weight].to_numpy(float)
+    scores = np.zeros(n)
+    trimmed = {}
+    for i in central:
+        keep = ~np.isnan(raw[i])
+        trimmed[str(i)] = np.flatnonzero(~keep).tolist()
+        retained = weights[keep]
+        scores[keep] += raw[i][keep] * (n * retained / retained.sum())
+    return scores / len(central), trimmed
 
 
 def _shared(
@@ -158,8 +168,10 @@ def _shared(
     # Split ranks depend on every outcome, including the held-out row.
     p, m0, m1 = np.mean(predictions, axis=0)
     nuisance = (p, m0, m1)
-    oof_scores = np.mean([_scores(cs, fit, trim) for fit in predictions], axis=0)
-    scores = _median_scores(cs, ate, predictions, trim)
+    raw = [_scores(cs, fit, trim) for fit in predictions]
+    oof_scores = np.mean(raw, axis=0)
+    scores, trimmed = _median_scores(cs, ate, raw)
+    ate = replace(ate, meta={**ate.meta, "score_trimmed": trimmed})
     if settings is not None:
         _cache = (ref(cs, _clear), key, deepcopy(ate), nuisance, scores, oof_scores)
     return ate, nuisance, scores, oof_scores
@@ -196,8 +208,9 @@ def learner(
     treatment residual weights (1712.04912). DR regresses augmented inverse
     probability scores (2004.14497). All return the same AIPW marginal
     estimate for identical nuisances. The descriptive scores use the median split by ATE.
-    For even counts, average the two central splits' OOF scores row by row.
-    Rows trimmed in either central split receive NaN. Never use these
+    Each central split contributes zero for trimmed rows and scales retained
+    pseudo-outcomes by n times their weight divided by total retained weight.
+    Average both contributions for even repeat counts. Never use these
     outcome-selected scores for training, ranking or policy evaluation.
     R and X use row-wise means of held-out nuisance predictions. DR uses
     oof_scores, the mean of held-out pseudo-outcomes across all repeats.

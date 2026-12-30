@@ -28,9 +28,12 @@ class UpliftModel:
     """CATE predictor with training-order AIPW scores and marginal inference.
 
     scores decompose the median AIPW estimate for description only.
+    Their mean equals the estimate. A zero contribution from trimming
+    does not imply zero treatment effect. effect.meta["score_trimmed"]
+    maps central split IDs (strings) to excluded zero-based row positions.
     Use oof_scores for training and as evaluation pseudo-outcomes for
     independently trained policies. They average all splits without
-    outcome-based selection. Trimmed scores are NaN. Evaluate predict
+    outcome-based selection. Any trim makes oof_scores NaN for that row. Evaluate predict
     on fresh observations. Row hashes detect exact copies even
     after reindexing, but cannot distinguish identical observations.
     """
