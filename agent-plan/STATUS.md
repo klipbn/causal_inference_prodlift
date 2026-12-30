@@ -227,6 +227,6 @@
 
 ✅ T12.1 — Граф. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_dag.py tests/dag/test_graph.py tests/dag/test_identify.py — 17 passed, make check.
 ✅ T12.5 — Калибровка MMM. uv run --locked --group reference pytest --import-mode=importlib -q tests/bridge/test_mmm.py tests/coverage/test_mmm.py tests/golden/test_mmm.py — 13 passed, make check.
-▶ T12.2 — Граф в исследовании. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T12.2 — Граф в исследовании. uv run --locked --group reference pytest --import-mode=importlib -q tests/study/test_dag.py — 4 passed, make check.
 ▶ T12.3 — Опровержения и модели. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T12.4 — Регрессии и гипотезы о графе. Тесты приёмки → реализация → независимая проверка → make check после rebase.
