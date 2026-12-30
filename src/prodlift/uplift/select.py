@@ -62,6 +62,7 @@ def select(
     Pass fitted models and fresh validation data, or learner names to split
     cs equally before fitting. Reserve separate data for policy evaluation.
     Fit all preprocessing on training data only. Exact row matches are rejected.
+    Use at least two folds to exclude each outcome from its own nuisance fit.
     Compare mean squared errors against cross-fitted AIPW pseudo-outcomes
     (arXiv:2211.01939). Prefer the first model's training OOF mean unless
     the lowest loss improves on it by two paired standard errors.
@@ -76,6 +77,8 @@ def select(
     >>> select(CrossSection(df,"y","d",("x",)), ["t","dr"]).predict(df).shape
     (200,)
     """
+    if not isinstance(folds, (int, np.integer)) or folds < 2:
+        raise DataProblem(tr("uplift.select_folds"))
     options: dict[str, Any] = {
         "outcome_model": outcome_model,
         "propensity": propensity,

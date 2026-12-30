@@ -1,4 +1,5 @@
 {
+  "uplift.select_folds": "Model selection requires cross-fitting. Set folds to an integer of at least 2.",
   "uplift.select_overlap": "Training and selection rows overlap. Use separate samples for training, selection and policy evaluation.",
   "report.bandwidth": "Bandwidth",
   "report.rd_plot": "Local estimate at half, selected and double bandwidth",

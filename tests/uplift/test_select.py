@@ -46,3 +46,10 @@ def test_constant_uses_only_training_oof():
     assert result.effect.meta["selection"]["winner"] == "constant"
     np.testing.assert_allclose(result.predict(test.data), np.mean(model.oof_scores))
     assert result.overlaps(valid) and result.overlaps(train) and not result.overlaps(test)
+
+
+@pytest.mark.parametrize("folds", [1, np.int64(1)])
+def test_fitted_candidate_requires_cross_fitting(folds):
+    model = uplift.learner(sample(0), kind="t")
+    with pytest.raises(DataProblem, match="folds"):
+        uplift.select(sample(1), [model], folds=folds)
