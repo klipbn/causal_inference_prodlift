@@ -154,7 +154,7 @@
 
 ✅ T8.1 — Сравнимость групп. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_obs_overlap.py tests/golden/test_overlap.py tests/obs/test_overlap.py — 23 passed, make check.
 ✅ T8.2 — Регрессия и взвешивание. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_obs.py tests/golden/test_obs.py tests/properties/test_obs.py — 17 passed, make check.
-▶ T8.3 — Балансировка. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+⚠ T8.3 — Энтропийные веса — validated. Разница ATT с float32-эталоном 0,000544. С независимым решением float64 менее 0,00000001. tests/golden/test_balance.py, один строгий xfail.
 ▶ T8.4 — Мэтчинг. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T8.5 — AIPW и TMLE. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ▶ T8.6 — Double ML. Тесты приёмки → реализация → независимая проверка → make check после rebase.
