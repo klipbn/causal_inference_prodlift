@@ -152,4 +152,4 @@
 
 ## Фаза 8. Наблюдательные данные и чувствительность
 
-▶ T8.1 — Сравнимость групп. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T8.1 — Сравнимость групп. uv run --locked --group reference pytest --import-mode=importlib -q tests/coverage/test_obs_overlap.py tests/golden/test_overlap.py tests/obs/test_overlap.py — 23 passed, make check.
