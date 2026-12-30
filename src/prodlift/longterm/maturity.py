@@ -2,8 +2,6 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from fractions import Fraction
-from itertools import accumulate
 from numbers import Integral
 from typing import Any
 
@@ -15,6 +13,7 @@ from ..core.effect import Interval
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
+from ._maturity import _curve, _variance
 
 
 @dataclass(frozen=True)
@@ -101,61 +100,6 @@ def _shape(values: np.ndarray[Any, Any], age: np.ndarray[Any, Any]) -> tuple[Che
     return ()
 
 
-_Array = np.ndarray[Any, Any]
-
-
-def _curve(
-    y: _Array, risk: _Array, n: _Array, events: tuple[_Array, _Array] | None
-) -> tuple[_Array, float, _Array, int | None, _Array]:
-    pos, values = events if events is not None else (np.flatnonzero(y), y[y != 0])
-    sums = y.sum(axis=0)
-    rate = sums / risk
-    cumulative = np.cumsum(rate)
-    total = float(cumulative[-1])
-    # Bound errors before division by the potentially tiny net amount.
-    # Mixed signs can also cancel within a single cohort's raw amount.
-    mass = np.abs(values).sum() / risk.min()
-    bound = (len(values) + len(risk) + 4) * np.finfo(float).eps * mass
-    mixed = np.any(values < 0) and np.any(values > 0)
-    if mixed or abs(total) <= bound or np.any(np.abs(cumulative - 0.95 * total) <= 2 * bound):
-        return _exact_curve(y, risk, n, pos, values)
-    share = cumulative / total
-    days = int(np.flatnonzero(share >= 0.95)[0]) + 1
-    return rate, total, share, days, y.sum(axis=1) / n
-
-
-def _exact_curve(
-    y: _Array, risk: _Array, n: _Array, pos: _Array, values: _Array
-) -> tuple[_Array, float, _Array, int | None, _Array]:
-    # Decimal input semantics, with exact division even for unequal risk sets.
-    cells: dict[int, Fraction] = {}
-    for index, value in zip(pos, values, strict=True):
-        cells[index] = cells.get(index, Fraction()) + Fraction(str(float(value)))
-    sums = [Fraction()] * len(risk)
-    raw = [Fraction()] * len(n)
-    for index, amount in cells.items():
-        row, lag = divmod(int(index), len(risk))
-        y[row, lag] = float(amount)
-        sums[lag] += amount
-        raw[row] += amount
-    rates = [amount / int(size) for amount, size in zip(sums, risk, strict=True)]
-    cumulative = list(accumulate(rates))
-    total = cumulative[-1]
-    share = np.full(len(risk), np.nan)
-    days = None
-    if total:
-        ratios = [amount / total for amount in cumulative]
-        share = np.asarray(ratios, dtype=float)
-        days = next(i for i, ratio in enumerate(ratios, 1) if ratio >= Fraction(19, 20))
-    return (
-        np.asarray(rates, dtype=float),
-        float(total),
-        share,
-        days,
-        np.asarray(raw, dtype=float) / n,
-    )
-
-
 def _estimate(
     cohorts: pd.Index,
     n: np.ndarray[Any, Any],
@@ -166,19 +110,18 @@ def _estimate(
 ) -> Maturity:
     h = y.shape[1]
     risk = np.cumsum(np.bincount(age, weights=n, minlength=h + 1)[::-1])[::-1][1:]
-    rate, total, share, days, raw = _curve(y, risk, n, events)
+    rate, total, share, days, raw = _curve(y, risk, n, sq, events)
     center = np.cumsum(rate / risk)[age - 1]
-    weighted = y @ (1 / risk)
     checks = _shape(y, age)
-    if sq is None:
+    if sq is None and events is None:
         # Without second moments only independent cohort totals are observed.
-        residual = weighted - n * center
+        residual = y @ (1 / risk) - n * center
         var = float(residual @ residual)
         checks += (Check("maturity.cluster", "warn"),)
     else:
-        # Expand the sum of squared exposure influences (one outcome per row).
-        var = float(sq.sum(axis=0) @ (1 / risk**2) - 2 * weighted @ center + n @ (center**2))
-    se = float(np.sqrt(max(var, 0)))
+        var = _variance(y, risk, n, center, sq, events)
+    _require(var >= 0)
+    se = float(np.sqrt(var))
     dates = isinstance(cohorts, pd.DatetimeIndex)
     ready: Any = pd.NaT if dates else np.nan
     if days is not None:
@@ -280,14 +223,11 @@ def maturity(
         keep = seen.to_numpy() & (lag < age) & (lag < horizon)
         v = np.ones(keep.sum()) if value is None else _numbers(frame.loc[keep, value])
         pos = codes[keep] * horizon + lag[keep]
-        y, sq = (
-            np.bincount(pos, weights=w, minlength=len(n) * horizon).reshape(len(n), horizon)
-            for w in (v, v * v)
-        )
+        y = np.bincount(pos, weights=v, minlength=len(n) * horizon).reshape(len(n), horizon)
         ages = np.minimum(
             _diff(pd.Series(cutoff.iloc[0], index=range(len(n))), pd.Series(labels)), horizon
         )
-        return _estimate(pd.Index(labels), n, ages, y, sq, (pos, v))
+        return _estimate(pd.Index(labels), n, ages, y, None, (pos, v))
 
     return _arms(
         data,
@@ -313,7 +253,11 @@ def maturity_from_table(
     Supply every observed lag starting at zero (including zero events),
     repeating the cohort size. Assume stable delays and independent cohorts.
     Include a sum_sq column of squared exposure values for row-level SEs.
-    Without it, integer counts compatible with one conversion per exposure
+    Aggregation loses digits that cannot be recovered. With sum_sq, treat
+    totals indistinguishable from zero as zero and ties at 95% as ready.
+    Allow one machine epsilon times sqrt(n * sum_sq) per cell for rounded
+    sums. Use rows to resolve smaller differences.
+    Without sum_sq, integer counts compatible with one conversion per exposure
     are interpreted as binary. Other totals use cohort-cluster inference.
 
     Examples

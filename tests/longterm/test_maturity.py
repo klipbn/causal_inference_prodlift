@@ -133,9 +133,10 @@ def test_repeated_decimal_events() -> None:
 
 @pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
 @pytest.mark.parametrize("amount", [-5000.02, -5000.03])
-def test_grouped_identical_refunds(scale: float, amount: float) -> None:
+@pytest.mark.parametrize("count", [3, 50])
+def test_grouped_identical_refunds(scale: float, amount: float, count: int) -> None:
     refund = amount * scale
-    data = pd.DataFrame({"c": 0, "t": 0, "v": [refund] * 3})
+    data = pd.DataFrame({"c": 0, "t": 0, "v": [refund] * count})
     rows = maturity(data, exposed_at="c", converted_at="t", value="v", as_of=1, horizon=1)
     table = (
         data.assign(square=data.v**2)
@@ -145,7 +146,7 @@ def test_grouped_identical_refunds(scale: float, amount: float) -> None:
     grouped = maturity_from_table(table, cohort="c", lag="t", exposed="n", value="v", horizon=1)
     assert rows.matured.value == pytest.approx(refund, rel=1e-15, abs=0)
     assert grouped.matured.value == pytest.approx(rows.matured.value, rel=1e-15, abs=0)
-    assert grouped.se == rows.se
+    assert grouped.se == rows.se == 0
     pd.testing.assert_series_equal(grouped.ready_at, rows.ready_at)
 
 
@@ -155,3 +156,17 @@ def test_impossible_refund_variance(scale: float) -> None:
     table = pd.DataFrame({"c": [0], "k": 0, "n": 3, "v": v, "sum_sq": v**2 / 3 * (1 - 1e-13)})
     with pytest.raises(lift.DataProblem):
         maturity_from_table(table, cohort="c", lag="k", exposed="n", value="v", horizon=1)
+
+
+def test_small_refund_spread() -> None:
+    data = pd.DataFrame({"c": 0, "t": 0, "v": [-5000.02, -5000.020001]})
+    result = maturity(data, exposed_at="c", converted_at="t", value="v", as_of=1, horizon=1)
+    assert result.se == pytest.approx(abs(data.v.diff().iloc[1]) / 8**0.5, rel=1e-10, abs=0)
+
+
+@pytest.mark.parametrize("scale", [1e-12, 1.0, 1e12])
+def test_impossible_joint_variance(scale: float) -> None:
+    # Each lag alone fits two exposures, but both cannot use all of them.
+    table = pd.DataFrame({"c": 0, "k": [0, 1], "n": 2, "v": -2 * scale, "sum_sq": 2 * scale**2})
+    with pytest.raises(lift.DataProblem):
+        maturity_from_table(table, cohort="c", lag="k", exposed="n", value="v", horizon=2)
