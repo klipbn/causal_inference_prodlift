@@ -16,3 +16,13 @@ mu, sigma = prior
 print("Meridian roi_m", {"loc": mu, "scale": sigma}, prior.attrs)
 table = bridge.mmm.lift_tests([experiment], "tv", x=0, delta_x=40, **window)
 print(table, table.attrs)
+
+# Revenue and SE in currency units imply an ROI mean of 48 and SD of 4.8.
+large = Effect(
+    "experiment.mean",
+    "revenue",
+    "total",
+    Interval(4_800_000, 3_859_200, 5_740_800),
+    se=480_000,
+)
+print("Meridian (loc, scale)", bridge.mmm.roi_prior(large, 100_000))

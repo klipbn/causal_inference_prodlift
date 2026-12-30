@@ -3,6 +3,7 @@
 import math
 import warnings
 from collections.abc import Sequence
+from decimal import Context, Decimal, localcontext
 from typing import Any
 
 import pandas as pd
@@ -77,8 +78,11 @@ def roi_prior(
     log variance is log(1 + (s/m)**2). Use Meridian backend precision:
     loc, scale = map(backend.np_float_dtype, prior), then construct
     PriorDistribution(roi_m=backend.tfd.LogNormal(loc, scale)).
-    The tuple's attrs retain the
-    experiment's meta keys period and geo and any MMM mismatch checks.
+    The matched ROI mean and SD are revenue/spend and SE/spend.
+    Converting back to currency amplifies float rounding. At 10 million
+    the float spacing already exceeds 1e-9, so a uniform absolute
+    tolerance of 1e-9 in currency units cannot be guaranteed.
+    Tuple attrs retain period, geo and any MMM mismatch checks.
 
     Examples
     --------
@@ -92,14 +96,17 @@ def roi_prior(
     cost = _number(spend)
     if cost <= 0:
         raise DataProblem(tr("mmm.input"))
-    ratio = se / y
-    variance = math.log1p(ratio * ratio)
-    if not math.isfinite(variance) or variance == 0:
+    # Round only the final log parameters. Adding one would erase tiny ratios.
+    with localcontext(Context(prec=50)) as ctx:
+        revenue = Decimal(y)
+        squared = (Decimal(se) / revenue) ** 2
+        ctx.prec += max(0, -squared.adjusted())
+        variance = (1 + squared).ln()
+        mu = (revenue / Decimal(cost)).ln() - variance / 2
+        sigma = float(variance.sqrt())
+    if sigma == 0:
         raise DataProblem(tr("mmm.input"))
-    # Avoid cancellation between large currency logs unless division loses range.
-    roi = y / cost
-    log_roi = math.log(roi) if 0 < roi < math.inf else math.log(y) - math.log(cost)
-    prior = _Prior((log_roi - variance / 2, math.sqrt(variance)))
+    prior = _Prior((float(mu), sigma))
     prior.attrs = _context([effect], mmm_period, mmm_geo)
     return prior
 

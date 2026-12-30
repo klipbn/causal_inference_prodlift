@@ -1,4 +1,5 @@
 import math
+from decimal import Decimal, localcontext
 
 import pytest
 from scipy.stats import lognorm
@@ -32,3 +33,22 @@ def test_roi_large_budget() -> None:
     prior = lognorm(sigma, scale=math.exp(mu))
     assert prior.mean() * 500_000 == pytest.approx(1_500_000, abs=1e-9)
     assert prior.std() * 500_000 == pytest.approx(150_000, abs=1e-9)
+
+
+def test_roi_high_revenue() -> None:
+    effect = Effect(
+        "experiment.mean", "sales", "total", Interval(4_800_000, 3_840_000, 5_760_000), se=480_000
+    )
+    mu, sigma = bridge.mmm.roi_prior(effect, 100_000)
+    prior = lognorm(sigma, scale=math.exp(mu))
+    assert prior.mean() == pytest.approx(48, abs=1e-9)
+    assert prior.std() == pytest.approx(4.8, abs=1e-9)
+    assert prior.mean() * 100_000 == pytest.approx(4_800_000, abs=1e-9)
+    assert prior.std() * 100_000 == pytest.approx(480_000, abs=1e-9)
+    with localcontext() as ctx:
+        ctx.prec = 80
+        variance = Decimal.from_float(sigma) ** 2
+        mean = (Decimal.from_float(mu) + variance / 2).exp() * 100_000
+        sd = mean * (variance.exp() - 1).sqrt()
+        assert abs(mean - 4_800_000) <= Decimal("1e-9")
+        assert abs(sd - 480_000) <= Decimal("1e-9")
