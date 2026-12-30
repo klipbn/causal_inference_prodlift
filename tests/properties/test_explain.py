@@ -1,4 +1,5 @@
 import math
+from itertools import permutations
 
 import numpy as np
 import pandas as pd
@@ -101,8 +102,8 @@ def test_lmdi_total_below_contribution_spacing() -> None:
 
 
 @pytest.mark.parametrize("scale", [1, 8, 2**-10])
-def test_lmdi_product_cancellation(scale: float) -> None:
-    n = 10**8
+@pytest.mark.parametrize("n", [10**8, 100000009, 2**31])
+def test_lmdi_product_cancellation(scale: float, n: int) -> None:
     a = pd.DataFrame({"x": [n, 0], "y": [n, 1], "fixed": scale})
     b = a.assign(x=[n + 1, 2], y=[n - 1, 1])
     expected = ((n + 1) * (n - 1) + 2 - n * n) * scale
@@ -125,3 +126,27 @@ def test_lmdi_product_cancellation_at_zero() -> None:
     result = explain.lmdi(a, b, list(a))
     assert result.total == 2
     assert result.table.contribution.tolist() == [-1, 3, 0]
+
+
+@pytest.mark.parametrize("order", list(permutations("abcd")))
+def test_lmdi_exact_permutations(order: tuple[str, ...]) -> None:
+    a, b = np.ones((4, 4)), np.ones((4, 4))
+    np.fill_diagonal(a, [0, 0, 1e16, 0])
+    np.fill_diagonal(b, [1e16, 1, 0, 3])
+    left, right = [pd.DataFrame(data, columns=list("abcd")) for data in (a, b)]
+    expected = {"a": 1e16, "b": 1, "c": -1e16, "d": 3}
+    forward = explain.lmdi(left, right, list(order))
+    reverse = explain.lmdi(right, left, list(order))
+    assert forward.total == 4 == -reverse.total
+    assert forward.table.contribution.to_dict() == expected
+    assert math.fsum(forward.table.contribution) == forward.total
+    assert forward.table.contribution.sum() == forward.total
+    assert forward.table.equals(-reverse.table)
+
+
+def test_lmdi_preserves_exact_small_term() -> None:
+    a = pd.DataFrame({"x": [1e16, 1, 1], "y": [1, 0, 1], "z": [1, 1, 0]})
+    b = a.assign(x=[1, 1, 1], y=[1, 1e16, 1], z=[1, 1, 3])
+    result = explain.lmdi(a, b, list(a))
+    assert result.total == 4
+    assert result.table.contribution.tolist() == [-1e16, 1e16, 3]

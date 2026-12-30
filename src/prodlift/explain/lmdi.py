@@ -4,8 +4,8 @@ from collections.abc import Mapping
 from decimal import Context, Decimal, localcontext
 from fractions import Fraction
 from itertools import chain
-from math import fsum, prod
-from typing import TypeAlias
+from math import fsum, prod, ulp
+from typing import Any, TypeAlias
 
 import numpy as np
 import pandas as pd
@@ -38,6 +38,7 @@ def lmdi(before: Data, after: Data, factors: Keys, by: Keys | None = None) -> Co
     equally among vanishing factors. Two zero products contribute nothing.
 
     Total is summed independently from the two sets of row products.
+    The contribution column uses math.fsum for its default sum().
     When opposing contributions are large, their binary64 spacing can
     exceed the change. Their displayed sum may then differ from total.
 
@@ -63,11 +64,11 @@ def lmdi(before: Data, after: Data, factors: Keys, by: Keys | None = None) -> Co
             total = fsum(chain(map(float, y), (-float(value) for value in x)))
         else:
             total = float(sum(y, Fraction()) - sum(x, Fraction()))
-        values = _aggregate(a, b, x, y)
+        values = _balance(_aggregate(a, b, x, y), total)
     except (OverflowError, ValueError) as exc:
         raise DataProblem(tr("explain.invalid")) from exc
-    _balance(values, total)
-    return result(cols, values.tolist(), total)
+    output = result(cols, values, total)
+    return Contributions(_ContributionTable(output.table), total)
 
 
 def _products(data: np.ndarray) -> list[Fraction]:
@@ -88,7 +89,9 @@ def _log_mean(before: Fraction, after: Fraction) -> Decimal:
     return _decimal(hi - lo) / _decimal(hi / lo).ln()
 
 
-def _aggregate(a: np.ndarray, b: np.ndarray, x: list[Fraction], y: list[Fraction]) -> np.ndarray:
+def _aggregate(
+    a: np.ndarray, b: np.ndarray, x: list[Fraction], y: list[Fraction]
+) -> list[Fraction]:
     """Round each factor only after cancellation across rows."""
     totals = [Fraction() for _ in a.T]
     with localcontext(Context(prec=64)):
@@ -118,25 +121,41 @@ def _aggregate(a: np.ndarray, b: np.ndarray, x: list[Fraction], y: list[Fraction
                 row[i] += residual / len(tied)
             for i, value in enumerate(row):
                 totals[i] += value
-    return np.array(list(map(float, totals)))
+    return totals
 
 
-def _balance(values: np.ndarray, total: float) -> None:
-    """Reduce rounding error in the displayed sum without changing the target."""
-    residual = total - values.sum()
-    if residual == 0:
-        return
-    # Prefer the smallest relative adjustment. Cancellation can make the
-    # target unreachable in binary64, so keep only strict improvements.
-    for i in np.argsort(-np.abs(values)):
-        original = values[i]
-        if original == 0:
-            break
-        values[i] = original + residual
-        remaining = total - values.sum()
-        if remaining == 0:
-            return
-        if abs(remaining) < abs(residual):
-            residual = remaining
-        else:
-            values[i] = original
+def _balance(exact: list[Fraction], total: float) -> list[float]:
+    """Choose the smallest rounding adjustment that improves the accurate sum."""
+    values = list(map(float, exact))
+    error = abs(total - fsum(values))
+    if not error:
+        return values
+    # Include the target in the expansion to avoid rounding the sum twice.
+    residual = fsum(chain([total], (-v for v in values)))
+    best = (error, 0.0)
+    adjusted = values
+    for i, original in enumerate(values):
+        if original == exact[i]:
+            continue
+        candidate = values.copy()
+        candidate[i] += residual
+        distance = abs(candidate[i] - original) / ulp(original)
+        score = (abs(total - fsum(candidate)), distance)
+        if score < best:
+            best, adjusted = score, candidate
+    return adjusted
+
+
+class _ContributionSeries(pd.Series):  # type: ignore[misc]
+    """Sum binary64 contributions independently of factor order."""
+
+    def sum(self, *args: Any, **kwargs: Any) -> Any:
+        if not args and not kwargs and self.dtype == np.float64 and np.isfinite(self).all():
+            return fsum(self)
+        return super().sum(*args, **kwargs)
+
+
+class _ContributionTable(pd.DataFrame):  # type: ignore[misc]
+    @property
+    def _constructor_sliced(self) -> type[pd.Series]:
+        return _ContributionSeries
