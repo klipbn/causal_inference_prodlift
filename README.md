@@ -96,6 +96,7 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `obs.negative_control` | CrossSection | validated |
 | `obs.regression` | CrossSection | certified |
 | `obs.tmle` | CrossSection | validated |
+| `rdd.sharp` | CrossSection | certified |
 | `refute.run` | Effect | validated |
 | `sens.dml_ovb` | Effect | validated |
 | `sens.evalue` | Effect | certified |
