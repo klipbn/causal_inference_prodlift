@@ -113,3 +113,28 @@ def test_window_exclusions_in_study(end: int, excluded: int) -> None:
         study.run()
         assert f"Excluded periods: {excluded}" in study.report(lang="en")
         assert f"Исключено периодов: {excluded}" in study.report(lang="ru")
+
+
+@pytest.mark.parametrize("correct", [True, False])
+def test_neighbours_share_window_calibration(correct: bool) -> None:
+    p = sample()
+    p = replace(p, data=p.data.assign(z=p.data.y), related=("z",))
+    mode = "correct" if correct else "drop"
+    p = replace(p, maturity=profile(90), maturity_mode=mode).window(2, 5)
+    study = lift.Study(p, question="Change?", assignment="staged")
+    study.declare("did.att_gt")
+    main, other, total = study.run().neighbours
+    for effect, scale in [(main, 1), (other, 1), (total, 2)]:
+        assert effect.absolute.value == pytest.approx(4 * scale)
+        assert effect.se == pytest.approx(main.se * scale)
+        assert f"Excluded periods: {int(not correct)}" in effect.summary("en")
+        assert f"Corrected periods: {int(correct)}" in effect.summary("en")
+
+
+def test_maturity_after_window_preserves_history() -> None:
+    p = sample()
+    late = replace(p.window(4, 5), maturity=profile())
+    assert lift.Study(late, question="Change?", assignment="staged").plan().start == 3
+    assert (late.arrays().cohort[:12] == 3).all()
+    corrected = replace(p.window(2, 5), maturity=profile(90), maturity_mode="correct")
+    assert lift.did.att_gt(corrected).absolute.value == pytest.approx(4)

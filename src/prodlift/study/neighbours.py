@@ -1,7 +1,6 @@
 """Joint inference for additive outcomes observed on the same panel."""
 
 from collections.abc import Mapping
-from dataclasses import replace
 from typing import Any
 
 from ..core import registry
@@ -33,10 +32,7 @@ def _neighbours(data: Table, primary: Effect, params: Mapping[str, Any]) -> Effe
     rows = [primary]
     method = primary.method
     for name in [*data.related, total]:
-        panel = replace(data, data=frame, outcome=name, related=())
-        # Preserve exposure history when the original panel was windowed.
-        object.__setattr__(panel, "_onsets", data._onsets)
-        object.__setattr__(panel, "_first_launch", data._first_launch)
+        panel = data._with_outcome(frame, name)
         sample = _input(method, _context(panel, False), panel)
         try:
             rows.append(registry._functions[method](sample, **params))

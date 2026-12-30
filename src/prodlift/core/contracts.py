@@ -17,6 +17,17 @@ from .i18n import tr
 
 
 @dataclass(frozen=True)
+class _History:
+    frame: pd.DataFrame
+    periods: pd.Index
+    cutoff: Any
+    label: Any
+    launch: int | float
+    onsets: pd.Series | None
+    exposure: tuple[str, str, str | None, str | None]
+
+
+@dataclass(frozen=True)
 class Panel(Table):
     """Long panel with one observation per unit and period.
 
@@ -45,8 +56,7 @@ class Panel(Table):
     cohort_meaning: Literal["first_full_period", "includes_launch"] = "first_full_period"
     maturity: Maturity | None = None
     maturity_mode: Literal["drop", "correct"] = "drop"
-    _periods: pd.Index = field(default_factory=lambda: pd.Index([]), init=False, repr=False)
-    _cutoff: Any = field(default=None, init=False, repr=False)
+    _history: _History | None = field(default=None, kw_only=True, repr=False, compare=False)
     _adjustment: Adjustment | None = field(default=None, init=False, repr=False)
     _launch_label: Any = field(default=None, init=False, repr=False)
     _first_launch: int | float = field(default=np.inf, init=False, repr=False)
@@ -70,23 +80,46 @@ class Panel(Table):
         )
         if self.maturity_mode not in ("drop", "correct"):
             raise invalid("maturity_mode")
-        if self.maturity is not None:
+        history = self._history
+        exposure_key = (self.unit, self.time, self.cohort, self.treated)
+        # dataclasses.replace carries history only for the same observation frame.
+        if history and history.frame is self.data and history.exposure == exposure_key:
+            object.__setattr__(self, "_launch_label", history.label)
+            object.__setattr__(self, "_first_launch", history.launch)
+            object.__setattr__(self, "_onsets", history.onsets)
+            periods, cutoff = history.periods, history.cutoff
+        else:
             periods = pd.Index(df[self.time].unique()).sort_values()
-            excluded = self._mature(periods, periods.min())
+            cutoff = periods.min()
+        if self.maturity is not None:
+            if self.maturity_mode == "correct":
+                periods = pd.Index(df[self.time].unique()).sort_values()
+            excluded = self._mature(periods, cutoff)
             if len(excluded):
                 df = df.loc[~df[self.time].isin(excluded)]
         self._store(df, [])
+        object.__setattr__(
+            self,
+            "_history",
+            _History(
+                self.data,
+                periods,
+                cutoff,
+                self._launch_label,
+                self._first_launch,
+                self._onsets,
+                exposure_key,
+            ),
+        )
         missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
         if missing:
             self._warn("data.holes", missing)
 
     def _mature(self, times: pd.Index, cutoff: Any) -> pd.Index:
         assert self.maturity is not None
-        object.__setattr__(self, "_periods", times)
         young, adjustment, check = prepare(
             self.maturity, times, self.maturity_mode == "correct", cutoff
         )
-        object.__setattr__(self, "_cutoff", cutoff)
         object.__setattr__(self, "_adjustment", adjustment)
         object.__setattr__(self, "_issues", (*self._issues, check, *self.maturity.checks))
         return times[young] if adjustment is None else times[:0]
@@ -134,17 +167,20 @@ class Panel(Table):
         df = self.data
         axis = df[self.time]
         left, right = boundary(axis, start), boundary(axis, end)
-        result = replace(self, maturity=None, data=df.loc[axis.between(left, right)])
-        if self.maturity is not None:
-            object.__setattr__(result, "maturity", self.maturity)
-            # Dropped periods are absent from data but still count inside the window.
-            result._mature(self._periods[self._periods.slice_indexer(left, right)], self._cutoff)
-        object.__setattr__(result, "_launch_label", self._launch_label)
-        object.__setattr__(result, "_first_launch", self._first_launch)
-        if self.treated is not None:
-            # A left-truncated treatment path cannot identify its original onset.
-            object.__setattr__(result, "_onsets", self._onsets)
-        return result
+        frame = df.loc[axis.between(left, right)]
+        assert self._history is not None
+        periods = self._history.periods
+        history = replace(
+            self._history, frame=frame, periods=periods[periods.slice_indexer(left, right)]
+        )
+        return replace(self, data=frame, _history=history)
+
+    def _with_outcome(self, frame: pd.DataFrame, name: str) -> "Panel":
+        """Refit another outcome on the same rows and historical calibration."""
+        assert self._history is not None
+        return replace(
+            self, data=frame, outcome=name, related=(), _history=replace(self._history, frame=frame)
+        )
 
     def history(self) -> "Panel":
         """Keep only periods strictly before the first launch."""
