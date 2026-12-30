@@ -409,5 +409,10 @@
   "interference.saturation": "Specify clusters and two assigned fractions below one matching actual shares, with replication per fraction.",
   "method.obs.entropy_balance": "Entropy balancing",
   "method.obs.cbps": "Covariate balancing propensity score",
-  "obs.infeasible": "No stable exact balance for {features}. Check group support and redundant constraints."
+  "obs.infeasible": "No stable exact balance for {features}. Check group support and redundant constraints.",
+  "method.obs.match": "Nearest-neighbor matching",
+  "obs.match_assumption": "Independent units, overlap and no unmeasured confounding given baseline features.",
+  "obs.no_pairs": "No eligible pairs. Check groups, exact strata, neighbor count and caliper.",
+  "obs.match_small": "Variance requires at least two observations per arm. Add observations or use design mode.",
+  "obs.unmatched": "Excluded {statistic:.2%} of targets. The estimate applies only to matched targets."
 }
