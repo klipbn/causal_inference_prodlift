@@ -102,14 +102,21 @@ def _shape(values: np.ndarray[Any, Any], age: np.ndarray[Any, Any]) -> tuple[Che
 
 
 def _ready_days(
-    share: np.ndarray[Any, Any], sums: np.ndarray[Any, Any], risk: np.ndarray[Any, Any]
+    share: np.ndarray[Any, Any],
+    risk: np.ndarray[Any, Any],
+    lag: np.ndarray[Any, Any],
+    values: np.ndarray[Any, Any],
 ) -> int | None:
     # Near the boundary compare exact ratios of cell totals. A tolerance alone
     # would also accept cohorts whose true share is just below 19/20.
-    if np.any(np.abs(share - 0.95) <= len(risk) * np.finfo(float).eps):
-        cumulative = list(
-            accumulate(Fraction(float(y)) / int(n) for y, n in zip(sums, risk, strict=True))
-        )
+    # Both event aggregation and lag accumulation contribute rounding error.
+    bound = (len(values) + len(risk)) * np.finfo(float).eps
+    if np.any(np.abs(share - 0.95) <= bound):
+        # Preserve decimal amounts before binary summation can change the crossing.
+        sums = [Fraction(0)] * len(risk)
+        for k, value in zip(lag, values, strict=True):
+            sums[k] += Fraction(str(float(value)))
+        cumulative = list(accumulate(y / int(n) for y, n in zip(sums, risk, strict=True)))
         total = cumulative[-1]
         if not total:
             return None
@@ -124,6 +131,7 @@ def _estimate(
     age: np.ndarray[Any, Any],
     y: np.ndarray[Any, Any],
     sq: np.ndarray[Any, Any] | None,
+    events: tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]] | None = None,
 ) -> Maturity:
     h = y.shape[1]
     risk = np.cumsum(np.bincount(age, weights=n, minlength=h + 1)[::-1])[::-1][1:]
@@ -144,7 +152,10 @@ def _estimate(
         var = float(sq.sum(axis=0) @ (1 / risk**2) - 2 * weighted @ center + n @ (center**2))
     se = float(np.sqrt(max(var, 0)))
     share = cumulative / total if total else np.full(h, np.nan)
-    days = _ready_days(share, sums, risk)
+    if events is None:
+        cells = np.nonzero(y)
+        events = cells[1], y[cells]
+    days = _ready_days(share, risk, *events)
     dates = isinstance(cohorts, pd.DatetimeIndex)
     ready: Any = pd.NaT if dates else np.nan
     if days is not None:
@@ -253,7 +264,7 @@ def maturity(
         ages = np.minimum(
             _diff(pd.Series(cutoff.iloc[0], index=range(len(n))), pd.Series(labels)), horizon
         )
-        return _estimate(pd.Index(labels), n, ages, y, sq)
+        return _estimate(pd.Index(labels), n, ages, y, sq, (lag[keep], v))
 
     return _arms(
         data,

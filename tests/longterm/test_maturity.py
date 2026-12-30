@@ -110,3 +110,22 @@ def test_integer_revenue_needs_second_moment() -> None:
     cells["sum_sq"] = 4
     revenue = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="y", horizon=1)
     assert revenue.se == pytest.approx(3**0.5 / 4)
+
+
+@pytest.mark.parametrize(
+    "first,last,day", [(0.19, 0.01, 1), (19, 1, 1), (0.19, 0.010000000000000002, 2)]
+)
+def test_decimal_readiness(first: float, last: float, day: int) -> None:
+    cells = pd.DataFrame({"c": [0, 0, 1], "k": [0, 1, 0], "n": 2, "v": [first, last, first]})
+    rows = pd.DataFrame({"c": [0, 0, 1, 1], "t": [0, 1, 1, None], "v": [first, last, first, 0]})
+    a = maturity_from_table(cells, cohort="c", lag="k", exposed="n", value="v", horizon=2)
+    b = maturity(rows, exposed_at="c", converted_at="t", value="v", as_of=2, horizon=2)
+    for result in (a, b):
+        assert result.at_risk.tolist() == [4, 2]
+        assert result.ready_at.tolist() == [day, day + 1]
+
+
+def test_repeated_decimal_events() -> None:
+    rows = pd.DataFrame({"c": 0, "t": [0, 1] * 2000, "v": [0.19, 0.01] * 2000})
+    result = maturity(rows, exposed_at="c", converted_at="t", value="v", as_of=2, horizon=2)
+    assert result.ready_at.iloc[0] == 1
