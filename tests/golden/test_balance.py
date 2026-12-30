@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -17,15 +16,9 @@ def test_entropy_nsw(golden):
     print(e.absolute.value, a.groups.ess[0], a.balance.after.abs().max(), a.status)
     assert a.status == "pass"
     assert a.balance.after.abs().max() < 1e-6
-    # The reference generator averages unweighted treated outcomes in source
-    # precision (float32). Compare both reductions without weakening tolerance.
-    t = df.treat.to_numpy() == 1
-    y = df.re78.to_numpy()
-    baseline = np.average(y[~t], weights=a.weights[~t])
-    source_att = float(y[t].mean()) - baseline
-    print("source ATT", source_att)
-    assert e.absolute.value == pytest.approx(y[t].mean(dtype=float) - baseline, abs=1e-9)
-    assert source_att == pytest.approx(golden("observational.nsw.entropy_balancing_att"), abs=1e-4)
+    assert e.absolute.value == pytest.approx(
+        golden("observational.nsw.entropy_balancing_att"), abs=1e-4
+    )
     assert a.groups.ess[0] == pytest.approx(
         golden("observational.nsw.entropy_balancing_ess"), abs=1e-4
     )

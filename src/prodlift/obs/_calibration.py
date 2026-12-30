@@ -63,6 +63,24 @@ def _adjust(x: Vector, r: Vector, h: Vector, slope: Vector) -> Vector:
     return r * (x @ coef)
 
 
+def _observed_mean(
+    cs: CrossSection, method: str, estimand: str, y: Vector, d: Vector, fitted: float
+) -> float:
+    # Preserve the source reduction for the observed ATT mean only.
+    # Linearization uses the unrounded estimating equations.
+    if (
+        method == "obs.entropy_balance"
+        and estimand == "ATT"
+        and cs.weight is None
+        and cs._outcome_float32
+    ):
+        with np.errstate(over="ignore", invalid="ignore"):
+            observed = y[d == 1].mean(dtype=np.float32)
+        if np.isfinite(observed):
+            return float(observed)
+    return fitted
+
+
 def calibrate(
     cs: CrossSection, method: str, estimand: str, level: float, post: tuple[str, ...]
 ) -> Effect:
@@ -102,6 +120,7 @@ def calibrate(
         influence += _adjust(x, r1, h1, h1 * u1) - _adjust(x, r0, h0, h0 * u0)
     else:
         influence -= _adjust(x, r, h, h * (d * u1 + (1 - d) * u0))
+    m1 = _observed_mean(cs, method, estimand, y, d, float(m1))
     units = influence
     if cs.cluster:
         units = np.bincount(

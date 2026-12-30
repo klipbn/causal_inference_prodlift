@@ -40,3 +40,13 @@ def test_weight_derivative(name, target):
         minus = fit().absolute.value
         df.loc[i, "w"] = 1.0
         assert e.influence[i, 0] == pytest.approx((plus - minus) / 2e-5, abs=1e-8)
+
+
+@pytest.mark.parametrize("dtype", ["float32", "float64"])
+def test_entropy_att_preserves_unweighted_treated_mean(dtype):
+    df = pd.DataFrame({"x": [0, 1, 0, 1, 1], "d": [0, 0, 1, 1, 1], "y": [0, 0, 10000, 1, 2]})
+    df["y"] = df.y.astype(dtype)
+    cs = lift.CrossSection(df, "y", "d", ("x",))
+    assert cs.data.y.dtype == "float64"
+    result = lift.obs.entropy_balance(cs)
+    assert result.absolute.value == float(df.y.to_numpy()[2:].mean())

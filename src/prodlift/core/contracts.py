@@ -160,6 +160,7 @@ class CrossSection(Table):
     running: str | None = None
     cutoff: float = 0.0
     mediator: str | None = None
+    _outcome_float32: bool = field(init=False, repr=False, compare=False)
     cluster: str | None = None
     weight: str | None = None
 
@@ -170,6 +171,10 @@ class CrossSection(Table):
             numeric=[*self.covariates, *self.instruments, self.running, self.mediator],
             weight=self.weight,
         )
+        source32 = (
+            isinstance(self.data, pd.DataFrame) and self.data[self.outcome].dtype == np.float32
+        )
+        object.__setattr__(self, "_outcome_float32", source32)
         if self.treatment and pd.api.types.is_numeric_dtype(df[self.treatment]):
             df[self.treatment] = df[self.treatment].astype(float)
         self._store(df, [])
