@@ -1,0 +1,44 @@
+import os
+
+import numpy as np
+import pandas as pd
+
+from prodlift import CrossSection
+from prodlift.uplift import gates, segments
+
+RUNS = int(os.environ.get("PRODLIFT_RUNS", "300"))
+
+
+def test_homogeneous() -> None:
+    rng = np.random.default_rng(7103)
+    special = gate = family = covered = 0
+    raw = shrunk = 0.0
+    for i in range(RUNS):
+        x = np.repeat(np.arange(20), 200)
+        d = rng.binomial(1, 0.5, len(x))
+        y = rng.normal(size=len(x)) + d
+        cs = CrossSection(pd.DataFrame({"x": x, "d": d, "y": y}), "y", "d", ("x",))
+        result = gates(cs, x, seed=i)
+        gate += result[0].meta["heterogeneity_p"] < 0.05
+        covered += result[0].absolute.low <= 1 <= result[0].absolute.high
+        table = segments(cs, "x")
+        assert len(table) == 20
+        special += any(e.meta["special"] for e in table)
+        family += any(e.meta["adjusted_p"] < 0.05 for e in table)
+        raw += sum((e.meta["raw"] - 1) ** 2 for e in table)
+        shrunk += sum((e.absolute.value - 1) ** 2 for e in table)
+    print(
+        RUNS,
+        "GATES size, coverage, segment FWER before and after Q, raw and shrunk MSE",
+        gate / RUNS,
+        covered / RUNS,
+        family / RUNS,
+        special / RUNS,
+        raw / (20 * RUNS),
+        shrunk / (20 * RUNS),
+    )
+    assert gate / RUNS <= 0.065
+    assert covered / RUNS >= (0.935 if RUNS >= 2000 else 0.91)
+    assert special <= family
+    assert family / RUNS <= 0.10
+    assert shrunk < raw

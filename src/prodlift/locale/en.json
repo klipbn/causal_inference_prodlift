@@ -509,5 +509,10 @@
   "rdd.window": "Use independent unweighted rows, a positive window radius and integer permutation count, and a level between zero and one.",
   "rdd.baseline": "Specify pre-treatment covariates for balance selection or supply a fixed window radius.",
   "rdd.balance": "No suitable two-sided window. Check baseline balance and support on both sides.",
-  "rdd.smooth_slope": "The counterfactual slope is continuous. The reported change is per score unit at the cutoff."
+  "rdd.smooth_slope": "The counterfactual slope is continuous. The reported change is per score unit at the cutoff.",
+  "method.uplift.gates": "Effects by predicted rank",
+  "method.uplift.segments": "Effects by prespecified segment",
+  "uplift.random_groups": "Independent units with randomized assignment within groups.",
+  "uplift.external": "Scores come from independent training and selection samples.",
+  "uplift.exchangeable": "Segment effects share a common normal distribution."
 }

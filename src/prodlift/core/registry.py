@@ -160,6 +160,12 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
                 params[name] = value
         if spec.id.startswith(("obs.", "uplift.learner", "iv.dml_", "iv.shift_share")):
             params = _obs_settings(params)
+        if spec.id == "uplift.gates":
+            score = params["score"]
+            if hasattr(score, "predict"):
+                params["score"] = type(score).__name__
+            elif isinstance(score, (np.ndarray, pd.Series, pd.Index)):
+                params["score"] = score.tolist()
         params = deepcopy(params)
         result = fn(*args, **kwargs)
 

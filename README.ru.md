@@ -139,9 +139,11 @@ study.report("report.html", format="html")
 | `synth.sdid` | Panel | certified |
 | `synth.staggered` | Panel | validated |
 | `synth.trop` | Panel | experimental |
+| `uplift.gates` | CrossSection | validated |
 | `uplift.learner` | CrossSection | validated |
 | `uplift.qini` | CrossSection | certified |
 | `uplift.rate` | CrossSection | validated |
+| `uplift.segments` | CrossSection | validated |
 <!-- /methods -->
 
 После изменения реестра обновите обе таблицы командой `uv run --no-sync python tools/update_readme.py`.

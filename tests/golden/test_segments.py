@@ -1,0 +1,23 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from prodlift import CrossSection
+from prodlift.uplift import gates, segments
+
+
+def test_hand_calculation() -> None:
+    # Within each arm [0,2] + shift, so Var(diff)=2. Q=4, tau²=6.
+    frame = pd.DataFrame(
+        {"x": [0] * 4 + [1] * 4, "d": [0, 0, 1, 1] * 2, "y": [0, 2, 1, 3, 0, 2, 5, 7]}
+    )
+    cs = CrossSection(frame, "y", "d", ("x",))
+    table = segments(cs, "x")
+    assert [e.absolute.value for e in table] == pytest.approx([1.5, 4.5])
+    assert table[0].meta["heterogeneity_p"] == pytest.approx(0.04550026389636)
+    assert table[1].meta["adjusted_p"] == pytest.approx(0.04550026389636)
+    # Constant outcomes per cell make every split exactly reproducible.
+    frame.y = np.repeat([1, 2, 1, 6], 2)
+    cs = CrossSection(pd.concat([frame] * 4, ignore_index=True), "y", "d", ("x",))
+    result = gates(cs, cs.data.x, groups=2)
+    assert [e.absolute.value for e in result] == [1, 5]

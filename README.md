@@ -139,9 +139,11 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `synth.sdid` | Panel | certified |
 | `synth.staggered` | Panel | validated |
 | `synth.trop` | Panel | experimental |
+| `uplift.gates` | CrossSection | validated |
 | `uplift.learner` | CrossSection | validated |
 | `uplift.qini` | CrossSection | certified |
 | `uplift.rate` | CrossSection | validated |
+| `uplift.segments` | CrossSection | validated |
 <!-- /methods -->
 
 Refresh both tables after registry changes with `uv run --no-sync python tools/update_readme.py`.
