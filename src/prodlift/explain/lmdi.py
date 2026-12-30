@@ -1,6 +1,7 @@
 """Additive logarithmic mean Divisia index."""
 
 from collections.abc import Mapping
+from itertools import chain
 from math import fsum
 from typing import TypeAlias
 
@@ -34,6 +35,10 @@ def lmdi(before: Data, after: Data, factors: Keys, by: Keys | None = None) -> Co
     all zeros. Equal positive epsilon for each zero splits a transition
     equally among vanishing factors. Two zero products contribute nothing.
 
+    Total is summed independently from the two sets of row products.
+    When opposing contributions are large, their binary64 spacing can
+    exceed the change. Their displayed sum may then differ from total.
+
     Examples
     --------
     >>> lmdi({"x":0},{"x":2},["x"]).total
@@ -61,12 +66,30 @@ def lmdi(before: Data, after: Data, factors: Keys, by: Keys | None = None) -> Co
     mean = np.divide(v - u, _log_ratio(u, v), out=u.copy(), where=v != u)
     parts[regular] = mean[:, None] * _log_ratio(a[regular], b[regular])
     try:
-        total = fsum(delta)
-        values = np.array([fsum(column) for column in parts.T])
+        total = fsum(chain(y, -x))
+        values = _aggregate(parts, x, y)
     except (OverflowError, ValueError) as exc:
         raise DataProblem(tr("explain.invalid")) from exc
     _balance(values, total)
     return result(cols, values.tolist(), total)
+
+
+def _aggregate(parts: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Keep low bits of each row change until the final factor sum."""
+    corrections: list[list[float]] = [[] for _ in parts.T]
+    for row, before, after in zip(parts, x, y, strict=True):
+        # Subtract the allocations directly from both products. Rounding
+        # after - before first would lose small terms even with fsum later.
+        residual = fsum((after, -before, *(-row)))
+        if residual:
+            # Minimize relative perturbation and preserve equal allocations.
+            magnitude = np.abs(row)
+            largest = magnitude.max()
+            if largest:
+                tied = np.flatnonzero(magnitude == largest)
+                for index in tied:
+                    corrections[index].append(residual / len(tied))
+    return np.array([fsum(chain(col, corrections[i])) for i, col in enumerate(parts.T)])
 
 
 def _balance(values: np.ndarray, total: float) -> None:

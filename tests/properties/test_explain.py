@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -59,3 +61,40 @@ def test_lmdi_close_products() -> None:
     a = {"x": 10**12, "y": 1}
     b = {"x": 10**12 + 1, "y": 1}
     assert explain.lmdi(a, b, list(a)).table.contribution.tolist() == [1, 0]
+
+
+@pytest.mark.parametrize(("large", "small"), [(10**9, 2**-25), (10**16, 1)])
+def test_lmdi_cancellation(large: int, small: float) -> None:
+    a = pd.DataFrame({"g": [1, 2], "x": [large, 0], "y": [1, 1]})
+    b = a.assign(x=[small, large])
+    expected = math.fsum([*b.x, *(-a.x)])
+    assert expected == small
+    for left, right, change in [(a, b, expected), (b, a, -expected)]:
+        result = explain.lmdi(left, right, ["x", "y"], "g")
+        assert result.total == change
+        assert result.table.contribution.tolist() == [change, 0]
+        assert result.table.contribution.sum() == change
+
+
+def test_lmdi_cancellation_per_factor() -> None:
+    a = pd.DataFrame({"x": [10**16, 0, 1], "y": [1, 1, 2]})
+    b = a.assign(x=[1, 10**16, 1], y=[1, 1, 5])
+    result = explain.lmdi(a, b, ["x", "y"])
+    assert result.total == 4
+    assert result.table.contribution.tolist() == [1, 3]
+
+
+def test_lmdi_equal_factors_cancel() -> None:
+    a = pd.DataFrame({"x": [10**8, 0], "y": [10**8, 0]})
+    b = a.assign(x=[1, 10**8], y=[1, 10**8])
+    result = explain.lmdi(a, b, ["x", "y"])
+    assert result.total == 1
+    assert result.table.contribution.tolist() == [0.5, 0.5]
+
+
+def test_lmdi_total_below_contribution_spacing() -> None:
+    a = pd.DataFrame({"x": [10**16, 1], "y": [1, 0]})
+    b = a.assign(x=[1, 1], y=[1, 10**16])
+    result = explain.lmdi(a, b, ["x", "y"])
+    assert result.total == 1 < math.ulp(1e16)
+    assert result.table.contribution.tolist() == [-1e16, 1e16]
