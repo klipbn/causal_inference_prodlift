@@ -45,6 +45,7 @@ class Panel(Table):
     cohort_meaning: Literal["first_full_period", "includes_launch"] = "first_full_period"
     maturity: Maturity | None = None
     maturity_mode: Literal["drop", "correct"] = "drop"
+    _periods: pd.Index = field(default_factory=lambda: pd.Index([]), init=False, repr=False)
     _cutoff: Any = field(default=None, init=False, repr=False)
     _adjustment: Adjustment | None = field(default=None, init=False, repr=False)
     _launch_label: Any = field(default=None, init=False, repr=False)
@@ -70,24 +71,25 @@ class Panel(Table):
         if self.maturity_mode not in ("drop", "correct"):
             raise invalid("maturity_mode")
         if self.maturity is not None:
-            df = self._mature(df, df[self.time].min())
+            periods = pd.Index(df[self.time].unique()).sort_values()
+            excluded = self._mature(periods, periods.min())
+            if len(excluded):
+                df = df.loc[~df[self.time].isin(excluded)]
         self._store(df, [])
         missing = df[self.unit].nunique() * df[self.time].nunique() - len(df)
         if missing:
             self._warn("data.holes", missing)
 
-    def _mature(self, df: pd.DataFrame, cutoff: Any) -> pd.DataFrame:
+    def _mature(self, times: pd.Index, cutoff: Any) -> pd.Index:
         assert self.maturity is not None
-        times = pd.Index(df[self.time].unique()).sort_values()
+        object.__setattr__(self, "_periods", times)
         young, adjustment, check = prepare(
             self.maturity, times, self.maturity_mode == "correct", cutoff
         )
         object.__setattr__(self, "_cutoff", cutoff)
         object.__setattr__(self, "_adjustment", adjustment)
         object.__setattr__(self, "_issues", (*self._issues, check, *self.maturity.checks))
-        if adjustment is None and young.any():
-            return df.loc[~df[self.time].isin(times[young])]
-        return df
+        return times[young] if adjustment is None else times[:0]
 
     def _record_exposure(self, df: pd.DataFrame, bad: NDArray[np.bool_]) -> None:
         # Missing outcomes must not move a launch or conceal a reversal.
@@ -131,13 +133,12 @@ class Panel(Table):
         """Select an inclusive time interval."""
         df = self.data
         axis = df[self.time]
-        mask = axis.between(boundary(axis, start), boundary(axis, end))
-        result = replace(self, maturity=None, data=df.loc[mask])
+        left, right = boundary(axis, start), boundary(axis, end)
+        result = replace(self, maturity=None, data=df.loc[axis.between(left, right)])
         if self.maturity is not None:
             object.__setattr__(result, "maturity", self.maturity)
-            result._mature(result.data, self._cutoff)
-            if self.maturity_mode == "drop":
-                object.__setattr__(result, "_issues", self._issues)
+            # Dropped periods are absent from data but still count inside the window.
+            result._mature(self._periods[self._periods.slice_indexer(left, right)], self._cutoff)
         object.__setattr__(result, "_launch_label", self._launch_label)
         object.__setattr__(result, "_first_launch", self._first_launch)
         if self.treated is not None:

@@ -99,3 +99,17 @@ def test_no_future_or_missing_history() -> None:
     m = lift.longterm.maturity(rows, exposed_at="t", converted_at="y", as_of=6, horizon=2)
     e = lift.did.att_gt(replace(p, maturity=m, maturity_mode="correct"))
     assert e.absolute == pytest.approx(lift.did.att_gt(p).absolute)
+
+
+@pytest.mark.parametrize(("end", "excluded"), [(4, 0), (5, 1)])
+def test_window_exclusions_in_study(end: int, excluded: int) -> None:
+    p, m = sample(), profile()
+    first = replace(p, maturity=m).window(0, end)
+    second = replace(p.window(0, end), maturity=m)
+    assert first.fingerprint() == second.fingerprint()
+    for panel in (first, second, first.window(0, 5)):
+        study = lift.Study(panel, question="Change?", assignment="staged")
+        study.declare("did.att_gt")
+        study.run()
+        assert f"Excluded periods: {excluded}" in study.report(lang="en")
+        assert f"Исключено периодов: {excluded}" in study.report(lang="ru")
