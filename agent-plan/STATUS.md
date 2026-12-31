@@ -270,4 +270,4 @@
 ▶ T14.2 — Независимый пересчёт. Тесты приёмки → реализация → независимая проверка → make check после rebase.
 ✅ T14.3 — Попытки обмануть. uv run --locked --group reference pytest --import-mode=importlib -q tests/audit/test_misuse.py — 20 passed, make check.
 ✅ T14.6 — Безопасность и лицензии. uv run --locked --group reference --python 3.13 --extra mcp --group sql pytest --import-mode=importlib -q tests/audit/test_security_boundaries.py — 9 passed, make check.
-▶ T14.7 — Аналоги и список на потом. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T14.7 — Аналоги и список на потом. uv run --locked --group reference pytest --import-mode=importlib -q tests/test_comparison.py — 2 passed, make check.
