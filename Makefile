@@ -36,3 +36,7 @@ docs:
 	.venv/bin/sphinx-build -W --keep-going -E -b html -d build/docs/cache docs build/docs/html
 	.venv/bin/python -m pytest -q tests/check_docs_map.py
 	.venv/bin/sphinx-build -W --keep-going -b linkcheck -d build/docs/cache docs build/docs/links
+
+.PHONY: audit
+audit:
+	PRODLIFT_REQUIRE_DATA=1 uv run --locked --group reference python -m pytest -q -s tests/audit/test_blind.py

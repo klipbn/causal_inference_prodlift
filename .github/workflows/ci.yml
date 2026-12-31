@@ -86,6 +86,7 @@ jobs:
           path: .golden-cache
           key: datasets-${{ hashFiles('research/golden/golden.json') }}
       - run: make golden coverage-quick
+      - run: make audit
 
   build:
     runs-on: ubuntu-latest

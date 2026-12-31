@@ -1,0 +1,28 @@
+{
+  "experiment.mean": [
+    "doi:10.1093/biomet/34.1-2.28",
+    "doi:10.1111/j.2517-6161.1954.tb00159.x"
+  ],
+  "experiment.ratio": [
+    "arXiv:1803.06336"
+  ],
+  "experiment.cuped": [
+    "doi:10.1145/2433396.2433413"
+  ],
+  "experiment.cace": [
+    "doi:10.2307/2951620",
+    "doi:10.1509/jmr.15.0297"
+  ],
+  "experiment.cluster": [
+    "arXiv:2205.03285",
+    "arXiv:1710.02926",
+    "arXiv:1803.06336"
+  ],
+  "design.srm": [
+    "doi:10.1145/3292500.3330722"
+  ],
+  "uplift.qini": [
+    "https://www.scikit-uplift.org/en/latest/api/metrics/qini_auc_score.html",
+    "https://www.scikit-uplift.org/en/latest/api/metrics/uplift_auc_score.html"
+  ]
+}

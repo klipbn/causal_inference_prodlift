@@ -1,0 +1,16 @@
+{
+  "did.att_gt": [
+    "arXiv:1803.09015",
+    "arXiv:2612.31780"
+  ],
+  "did.two_by_two": [
+    "arXiv:1812.01723"
+  ],
+  "did.imputation": [
+    "arXiv:2108.12419",
+    "arXiv:2207.05943"
+  ],
+  "did.twfe": [
+    "doi:10.1257/aer.20181169"
+  ]
+}

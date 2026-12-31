@@ -1,0 +1,17 @@
+{
+  "sens.ovb": [
+    "doi:10.1111/rssb.12348"
+  ],
+  "sens.evalue": [
+    "doi:10.7326/M16-2607"
+  ],
+  "explain.kitagawa": [
+    "doi:10.1080/01621459.1955.10501299"
+  ],
+  "explain.lmdi": [
+    "doi:10.1016/j.enpol.2003.10.010"
+  ],
+  "explain.shapley": [
+    "doi:10.1007/s10888-011-9214-z"
+  ]
+}
