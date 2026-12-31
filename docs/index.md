@@ -20,6 +20,7 @@ the extra orders cover the cost.
 install
 choose
 recipes
+comparison
 evidence/index
 Русский <ru/index>
 ```
