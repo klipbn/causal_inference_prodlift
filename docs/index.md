@@ -21,6 +21,7 @@ install
 choose
 recipes
 comparison
+api-stability
 evidence/index
 Русский <ru/index>
 ```

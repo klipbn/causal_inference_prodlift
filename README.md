@@ -6,7 +6,9 @@ Did a rollout change sales enough to cover its cost? prodlift helps you choose a
 
 ## Run from a checkout
 
-The first release (0.9.0) is in preparation. From the repository root with uv and Python 3.11–3.15, install the locked dependencies and local package. The first example downloads a checksum-verified public CSV.
+Until 0.9.0 is published, install prodlift from source. See the [API compatibility policy](docs/api-stability.md).
+
+From the repository root with uv and Python 3.11–3.15, install the locked dependencies and local package. The first example downloads a checksum-verified public CSV.
 
 ```sh
 uv sync --locked --no-default-groups

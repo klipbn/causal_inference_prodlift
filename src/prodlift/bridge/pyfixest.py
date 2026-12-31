@@ -69,3 +69,6 @@ def feols(
         inference="pyfixest",
         meta={"term": term, "package": "pyfixest", "package_version": version("pyfixest")},
     )
+
+
+__all__ = ["feols"]

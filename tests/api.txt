@@ -1,0 +1,942 @@
+prodlift.Aggregates class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD group_by:str | Sequence[str], POSITIONAL_OR_KEYWORD columns:str | Sequence[str]) -> None
+prodlift.Aggregates.__add__ function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD other:Aggregates) -> Self
+prodlift.Aggregates.by_variant function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD variant:Hashable) -> Moments
+prodlift.Aggregates.columns field tuple[str,...]
+prodlift.Aggregates.from_frame classmethod(POSITIONAL_OR_KEYWORD df:DataFrame, POSITIONAL_OR_KEYWORD group_by:str | Sequence[str], POSITIONAL_OR_KEYWORD columns:str | Sequence[str]) -> Self
+prodlift.Aggregates.from_table classmethod(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD group_by:str | Sequence[str], POSITIONAL_OR_KEYWORD columns:str | Sequence[str]) -> Self
+prodlift.Aggregates.group_by field tuple[str,...]
+prodlift.Aggregates.stats function(POSITIONAL_OR_KEYWORD self, VAR_POSITIONAL key:Hashable) -> Moments
+prodlift.Aggregates.table property (POSITIONAL_OR_KEYWORD self) -> DataFrame
+prodlift.Check class(POSITIONAL_OR_KEYWORD id:str, POSITIONAL_OR_KEYWORD status:Literal[pass,warn,fail,skip], POSITIONAL_OR_KEYWORD critical:bool=false, POSITIONAL_OR_KEYWORD statistic:float | None=null, POSITIONAL_OR_KEYWORD threshold:float | None=null, POSITIONAL_OR_KEYWORD params:Mapping[str,Any]=<factory>) -> None
+prodlift.Check.critical field bool
+prodlift.Check.id field str
+prodlift.Check.params field Mapping[str,Any]
+prodlift.Check.statistic field float | None
+prodlift.Check.status field Literal[pass,warn,fail,skip]
+prodlift.Check.text function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.Check.threshold field float | None
+prodlift.Claim class
+prodlift.Claim.ACCOUNTING "accounting"
+prodlift.Claim.ASSOCIATION "association"
+prodlift.Claim.CAUSAL "causal"
+prodlift.Claim.CAUSAL_IF "causal_if"
+prodlift.Claim.FORECAST "forecast"
+prodlift.Contributions class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD total:float, POSITIONAL_OR_KEYWORD meta:dict[str,str]=<factory>) -> None
+prodlift.Contributions.claim field ClassVar[str]
+prodlift.Contributions.meta field dict[str,str]
+prodlift.Contributions.plot function(POSITIONAL_OR_KEYWORD self) -> Any
+prodlift.Contributions.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.Contributions.table field DataFrame
+prodlift.Contributions.total field float
+prodlift.CrossSection class(POSITIONAL_OR_KEYWORD data:DataFrame, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD treatment:str | None=null, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD instruments:tuple[str,...]=(), POSITIONAL_OR_KEYWORD running:str | None=null, POSITIONAL_OR_KEYWORD cutoff:float=0.0, POSITIONAL_OR_KEYWORD mediator:str | None=null, POSITIONAL_OR_KEYWORD cluster:str | None=null, POSITIONAL_OR_KEYWORD weight:str | None=null, KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise") -> None
+prodlift.CrossSection.cluster field str | None
+prodlift.CrossSection.covariates field tuple[str,...]
+prodlift.CrossSection.cutoff field float
+prodlift.CrossSection.data field DataFrame
+prodlift.CrossSection.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.CrossSection.instruments field tuple[str,...]
+prodlift.CrossSection.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.CrossSection.mediator field str | None
+prodlift.CrossSection.on_bad_rows field Literal[raise,drop]
+prodlift.CrossSection.outcome field str
+prodlift.CrossSection.running field str | None
+prodlift.CrossSection.treatment field str | None
+prodlift.CrossSection.weight field str | None
+prodlift.Curve class(POSITIONAL_OR_KEYWORD n:NDArray[float64], POSITIONAL_OR_KEYWORD qini:NDArray[float64], POSITIONAL_OR_KEYWORD uplift:NDArray[float64], POSITIONAL_OR_KEYWORD qini_auc:float, POSITIONAL_OR_KEYWORD uplift_auc:float) -> None
+prodlift.Curve.auuc property (POSITIONAL_OR_KEYWORD self) -> float
+prodlift.Curve.n field NDArray[float64]
+prodlift.Curve.qini field NDArray[float64]
+prodlift.Curve.qini_auc field float
+prodlift.Curve.uplift field NDArray[float64]
+prodlift.Curve.uplift_auc field float
+prodlift.DataProblem class(*args)
+prodlift.Decision class(POSITIONAL_OR_KEYWORD unit_value:float | Normal | Uniform | Triangular, POSITIONAL_OR_KEYWORD scale:float | Normal | Uniform | Triangular, POSITIONAL_OR_KEYWORD cost:float | Normal | Uniform | Triangular=0.0, POSITIONAL_OR_KEYWORD horizon:int=1, POSITIONAL_OR_KEYWORD half_life:float | None=null, POSITIONAL_OR_KEYWORD min_effect:float=0.0, POSITIONAL_OR_KEYWORD max_loss:float | None=null, POSITIONAL_OR_KEYWORD currency:str="RUB") -> None
+prodlift.Decision.cost field float | Normal | Uniform | Triangular
+prodlift.Decision.currency field str
+prodlift.Decision.half_life field float | None
+prodlift.Decision.horizon field int
+prodlift.Decision.max_loss field float | None
+prodlift.Decision.min_effect field float
+prodlift.Decision.scale field float | Normal | Uniform | Triangular
+prodlift.Decision.unit_value field float | Normal | Uniform | Triangular
+prodlift.Effect class(POSITIONAL_OR_KEYWORD method:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD estimand:str, POSITIONAL_OR_KEYWORD absolute:Interval, POSITIONAL_OR_KEYWORD relative:Interval | None=null, POSITIONAL_OR_KEYWORD total:Interval | None=null, POSITIONAL_OR_KEYWORD observed:float | None=null, POSITIONAL_OR_KEYWORD counterfactual:float | None=null, POSITIONAL_OR_KEYWORD se:float | None=null, POSITIONAL_OR_KEYWORD p_value:float | None=null, POSITIONAL_OR_KEYWORD level:float=0.95, POSITIONAL_OR_KEYWORD inference:str="", POSITIONAL_OR_KEYWORD n:Mapping[str, int]=<factory>, POSITIONAL_OR_KEYWORD claim:Claim=Claim.ASSOCIATION, POSITIONAL_OR_KEYWORD assumptions:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD checks:tuple[Check, ...]=(), POSITIONAL_OR_KEYWORD tables:Mapping[str, pd.DataFrame]=<factory>, POSITIONAL_OR_KEYWORD influence:NDArray[np.float64] | None=null, POSITIONAL_OR_KEYWORD meta:Mapping[str, Any]=<factory>) -> None
+prodlift.Effect.absolute field Interval
+prodlift.Effect.assumptions field tuple[str, ...]
+prodlift.Effect.checks field tuple[Check, ...]
+prodlift.Effect.claim "association"
+prodlift.Effect.counterfactual field float | None
+prodlift.Effect.estimand field str
+prodlift.Effect.from_json classmethod(POSITIONAL_OR_KEYWORD raw:str) -> Effect
+prodlift.Effect.inference field str
+prodlift.Effect.influence field NDArray[np.float64] | None
+prodlift.Effect.iroas property (POSITIONAL_OR_KEYWORD self) -> Interval | None
+prodlift.Effect.level field float
+prodlift.Effect.meta field Mapping[str, Any]
+prodlift.Effect.method field str
+prodlift.Effect.n field Mapping[str, int]
+prodlift.Effect.observed field float | None
+prodlift.Effect.outcome field str
+prodlift.Effect.p_value field float | None
+prodlift.Effect.plot function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD kind:str | None=null) -> Any
+prodlift.Effect.relative field Interval | None
+prodlift.Effect.se field float | None
+prodlift.Effect.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.Effect.tables field Mapping[str, pd.DataFrame]
+prodlift.Effect.to_dict function(POSITIONAL_OR_KEYWORD self) -> dict[str, Any]
+prodlift.Effect.to_frame function(POSITIONAL_OR_KEYWORD self) -> pd.DataFrame
+prodlift.Effect.to_json function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.Effect.total field Interval | None
+prodlift.Effect.with_checks function(POSITIONAL_OR_KEYWORD self, VAR_POSITIONAL checks:Check) -> Effect
+prodlift.EffectTable class(POSITIONAL_OR_KEYWORD effects:Iterable[Effect]) -> None fields effects
+prodlift.EffectTable.__getitem__ function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD i:int | slice) -> Effect | EffectTable
+prodlift.EffectTable.__len__ function(POSITIONAL_OR_KEYWORD self) -> int
+prodlift.EffectTable.adjust function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str="holm") -> EffectTable
+prodlift.EffectTable.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.EffectTable.to_frame function(POSITIONAL_OR_KEYWORD self) -> pd.DataFrame
+prodlift.Interval class(POSITIONAL_OR_KEYWORD value:float, POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD high:float) -> ?
+prodlift.Interval.high field float
+prodlift.Interval.low field float
+prodlift.Interval.value field float
+prodlift.Maturity class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD at_risk:Series, POSITIONAL_OR_KEYWORD matured:Interval, POSITIONAL_OR_KEYWORD se:float, POSITIONAL_OR_KEYWORD checks:tuple[Check,...], POSITIONAL_OR_KEYWORD _lags:ndarray[Any,Any] | None=null) -> None
+prodlift.Maturity.at_risk field Series
+prodlift.Maturity.checks field tuple[Check,...]
+prodlift.Maturity.matured field Interval
+prodlift.Maturity.ready_at property (POSITIONAL_OR_KEYWORD self) -> Series
+prodlift.Maturity.se field float
+prodlift.Maturity.share property (POSITIONAL_OR_KEYWORD self) -> Series
+prodlift.Maturity.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.Maturity.table field DataFrame
+prodlift.Mean class(POSITIONAL_OR_KEYWORD name:str, POSITIONAL_OR_KEYWORD column:str, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD better:Literal[up,down]="up") -> None
+prodlift.Mean.better field Literal[up,down]
+prodlift.Mean.column field str
+prodlift.Mean.covariates field tuple[str,...]
+prodlift.Mean.name field str
+prodlift.MethodSpec class(POSITIONAL_OR_KEYWORD id:str, POSITIONAL_OR_KEYWORD needs:type, POSITIONAL_OR_KEYWORD estimands:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD designs:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD assumptions:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD references:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD tier:Tier="experimental", POSITIONAL_OR_KEYWORD golden:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD coverage:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD kind:Kind="estimator", POSITIONAL_OR_KEYWORD inference:str="") -> None
+prodlift.MethodSpec.assumptions field tuple[str, ...]
+prodlift.MethodSpec.coverage field tuple[str, ...]
+prodlift.MethodSpec.designs field tuple[str, ...]
+prodlift.MethodSpec.estimands field tuple[str, ...]
+prodlift.MethodSpec.golden field tuple[str, ...]
+prodlift.MethodSpec.id field str
+prodlift.MethodSpec.inference field str
+prodlift.MethodSpec.kind field Kind
+prodlift.MethodSpec.needs field type
+prodlift.MethodSpec.references field tuple[str, ...]
+prodlift.MethodSpec.tier field Tier
+prodlift.MissingExtra class(*args)
+prodlift.Money class(POSITIONAL_OR_KEYWORD p10:float, POSITIONAL_OR_KEYWORD p50:float, POSITIONAL_OR_KEYWORD p90:float, POSITIONAL_OR_KEYWORD prob_positive:float, POSITIONAL_OR_KEYWORD prob_worth:float, POSITIONAL_OR_KEYWORD breakeven_effect:float, POSITIONAL_OR_KEYWORD expected_loss:float, POSITIONAL_OR_KEYWORD draws:NDArray[float64]) -> None
+prodlift.Money.breakeven_effect field float
+prodlift.Money.draws field NDArray[float64]
+prodlift.Money.expected_loss field float
+prodlift.Money.p10 field float
+prodlift.Money.p50 field float
+prodlift.Money.p90 field float
+prodlift.Money.prob_positive field float
+prodlift.Money.prob_worth field float
+prodlift.Normal class(POSITIONAL_OR_KEYWORD mean:float, POSITIONAL_OR_KEYWORD sd:float) -> None
+prodlift.Normal.mean field float
+prodlift.Normal.sd field float
+prodlift.NotIdentified class(*args)
+prodlift.Panel class(POSITIONAL_OR_KEYWORD data:DataFrame, POSITIONAL_OR_KEYWORD unit:str, POSITIONAL_OR_KEYWORD time:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD cohort:str | None=null, POSITIONAL_OR_KEYWORD treated:str | None=null, POSITIONAL_OR_KEYWORD denominator:str | None=null, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD cluster:str | None=null, POSITIONAL_OR_KEYWORD weight:str | None=null, POSITIONAL_OR_KEYWORD related:tuple[str,...]=(), POSITIONAL_OR_KEYWORD cohort_meaning:Literal[first_full_period,includes_launch]="first_full_period", POSITIONAL_OR_KEYWORD maturity:Maturity | None=null, POSITIONAL_OR_KEYWORD maturity_mode:Literal[drop,correct]="drop", KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise", KEYWORD_ONLY _history:_History | None=null) -> None
+prodlift.Panel.arrays function(POSITIONAL_OR_KEYWORD self) -> PanelArrays
+prodlift.Panel.cluster field str | None
+prodlift.Panel.cohort field str | None
+prodlift.Panel.cohort_meaning field Literal[first_full_period,includes_launch]
+prodlift.Panel.covariates field tuple[str,...]
+prodlift.Panel.data field DataFrame
+prodlift.Panel.denominator field str | None
+prodlift.Panel.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.Panel.history function(POSITIONAL_OR_KEYWORD self) -> Panel
+prodlift.Panel.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.Panel.maturity field Maturity | None
+prodlift.Panel.maturity_mode field Literal[drop,correct]
+prodlift.Panel.on_bad_rows field Literal[raise,drop]
+prodlift.Panel.outcome field str
+prodlift.Panel.related field tuple[str,...]
+prodlift.Panel.time field str
+prodlift.Panel.treated field str | None
+prodlift.Panel.unit field str
+prodlift.Panel.weight field str | None
+prodlift.Panel.window function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD start:Hashable, POSITIONAL_OR_KEYWORD end:Hashable) -> Panel
+prodlift.PanelArrays class(POSITIONAL_OR_KEYWORD Y:NDArray[float64], POSITIONAL_OR_KEYWORD D:NDArray[float64], POSITIONAL_OR_KEYWORD weights:NDArray[float64], POSITIONAL_OR_KEYWORD covariates:NDArray[float64], POSITIONAL_OR_KEYWORD units:NDArray[Any], POSITIONAL_OR_KEYWORD periods:NDArray[Any], POSITIONAL_OR_KEYWORD clusters:NDArray[Any], POSITIONAL_OR_KEYWORD cohort:NDArray[Any] | None, POSITIONAL_OR_KEYWORD launch:NDArray[bool]) -> None
+prodlift.PanelArrays.D field NDArray[float64]
+prodlift.PanelArrays.Y field NDArray[float64]
+prodlift.PanelArrays.clusters field NDArray[Any]
+prodlift.PanelArrays.cohort field NDArray[Any] | None
+prodlift.PanelArrays.covariates field NDArray[float64]
+prodlift.PanelArrays.launch field NDArray[bool]
+prodlift.PanelArrays.periods field NDArray[Any]
+prodlift.PanelArrays.units field NDArray[Any]
+prodlift.PanelArrays.weights field NDArray[float64]
+prodlift.PlanReport class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD recommended:str | None, POSITIONAL_OR_KEYWORD checks:tuple[Check,...], POSITIONAL_OR_KEYWORD missing:tuple[str,...], POSITIONAL_OR_KEYWORD start:Any, POSITIONAL_OR_KEYWORD source:str | None, POSITIONAL_OR_KEYWORD adjustment_sets:tuple[frozenset[str],...]=()) -> None
+prodlift.PlanReport.adjustment_sets field tuple[frozenset[str],...]
+prodlift.PlanReport.checks field tuple[Check,...]
+prodlift.PlanReport.executable property (POSITIONAL_OR_KEYWORD self) -> bool
+prodlift.PlanReport.missing field tuple[str,...]
+prodlift.PlanReport.recommended field str | None
+prodlift.PlanReport.source field str | None
+prodlift.PlanReport.start field Any
+prodlift.PlanReport.table field DataFrame
+prodlift.Policy class(POSITIONAL_OR_KEYWORD value:dict[str,Interval], POSITIONAL_OR_KEYWORD share:float, POSITIONAL_OR_KEYWORD cost:float, POSITIONAL_OR_KEYWORD evaluation_rows:NDArray[int64], POSITIONAL_OR_KEYWORD _names:tuple[str,...], POSITIONAL_OR_KEYWORD _predict:Callable[[NDArray[float64]],NDArray[float64]], POSITIONAL_OR_KEYWORD _limit:int | None, POSITIONAL_OR_KEYWORD _tree:_Node | None, POSITIONAL_OR_KEYWORD _overlap:bool, POSITIONAL_OR_KEYWORD _unit:float, POSITIONAL_OR_KEYWORD _price:float, POSITIONAL_OR_KEYWORD _ranking:Callable[[NDArray[float64]],NDArray[float64]] | _Replay | None) -> None
+prodlift.Policy.assign function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike | DataFrame, KEYWORD_ONLY score:ArrayLike | None=null) -> NDArray[bool]
+prodlift.Policy.cost field float
+prodlift.Policy.evaluation_rows field NDArray[int64]
+prodlift.Policy.rules property (POSITIONAL_OR_KEYWORD self) -> str
+prodlift.Policy.share field float
+prodlift.Policy.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.Policy.value field dict[str,Interval]
+prodlift.ProdliftError class(*args)
+prodlift.Protocol class(POSITIONAL_OR_KEYWORD method:str, POSITIONAL_OR_KEYWORD params:Mapping[str, Any], POSITIONAL_OR_KEYWORD robustness:tuple[str, ...], POSITIONAL_OR_KEYWORD fingerprint:str, POSITIONAL_OR_KEYWORD start:Any, POSITIONAL_OR_KEYWORD source:str | None, POSITIONAL_OR_KEYWORD before_run:bool) -> None
+prodlift.Protocol.before_run field bool
+prodlift.Protocol.fingerprint field str
+prodlift.Protocol.method field str
+prodlift.Protocol.params field Mapping[str, Any]
+prodlift.Protocol.robustness field tuple[str, ...]
+prodlift.Protocol.source field str | None
+prodlift.Protocol.start field Any
+prodlift.Quantile class(POSITIONAL_OR_KEYWORD name:str, POSITIONAL_OR_KEYWORD column:str, POSITIONAL_OR_KEYWORD q:float, POSITIONAL_OR_KEYWORD better:Literal[up,down]="up") -> None
+prodlift.Quantile.better field Literal[up,down]
+prodlift.Quantile.column field str
+prodlift.Quantile.name field str
+prodlift.Quantile.q field float
+prodlift.Ratio class(POSITIONAL_OR_KEYWORD name:str, POSITIONAL_OR_KEYWORD numerator:str, POSITIONAL_OR_KEYWORD denominator:str, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD better:Literal[up,down]="up") -> None
+prodlift.Ratio.better field Literal[up,down]
+prodlift.Ratio.covariates field tuple[str,...]
+prodlift.Ratio.denominator field str
+prodlift.Ratio.name field str
+prodlift.Ratio.numerator field str
+prodlift.Series class(POSITIONAL_OR_KEYWORD data:DataFrame, POSITIONAL_OR_KEYWORD time:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD start:Hashable, POSITIONAL_OR_KEYWORD controls:tuple[str,...]=(), POSITIONAL_OR_KEYWORD denominator:str | None=null, POSITIONAL_OR_KEYWORD season:int | None=null, KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise") -> None
+prodlift.Series.controls field tuple[str,...]
+prodlift.Series.data field DataFrame
+prodlift.Series.denominator field str | None
+prodlift.Series.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.Series.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.Series.on_bad_rows field Literal[raise,drop]
+prodlift.Series.outcome field str
+prodlift.Series.season field int | None
+prodlift.Series.start field Hashable
+prodlift.Series.time field str
+prodlift.Study class(POSITIONAL_OR_KEYWORD data:Table, KEYWORD_ONLY question:str, KEYWORD_ONLY assignment:str, KEYWORD_ONLY primary:str | None=null, KEYWORD_ONLY decision:Decision | None=null, KEYWORD_ONLY shared_budget:bool | None=null, KEYWORD_ONLY graph:Any=null, KEYWORD_ONLY journal:Journal | str | Path | None=null, KEYWORD_ONLY lang:str | None=null) -> None fields assignment,data,decision,journal,lang,primary,question,refutations,shared_budget
+prodlift.Study.declare function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str, KEYWORD_ONLY robustness:Iterable[str]=(), VAR_KEYWORD params:Any) -> Protocol
+prodlift.Study.explore function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str, VAR_KEYWORD params:Any) -> Effect
+prodlift.Study.graph property (POSITIONAL_OR_KEYWORD self) -> Any setter (POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD value:Any) -> None
+prodlift.Study.plan function(POSITIONAL_OR_KEYWORD self) -> PlanReport
+prodlift.Study.protocol property (POSITIONAL_OR_KEYWORD self) -> Protocol | None
+prodlift.Study.refute function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null) -> RefutationReport
+prodlift.Study.report function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD path:str | Path | None=null, KEYWORD_ONLY format:str="md", KEYWORD_ONLY lang:str | None=null) -> str
+prodlift.Study.result property (POSITIONAL_OR_KEYWORD self) -> StudyResult | None
+prodlift.Study.run function(POSITIONAL_OR_KEYWORD self) -> StudyResult
+prodlift.Study.verify staticmethod(POSITIONAL_OR_KEYWORD journal:Journal | str | Path | Mapping[str, Any], POSITIONAL_OR_KEYWORD data:Table) -> Check
+prodlift.StudyResult class(POSITIONAL_OR_KEYWORD effect:Effect | None, POSITIONAL_OR_KEYWORD robustness:EffectTable, POSITIONAL_OR_KEYWORD money:Money | None, POSITIONAL_OR_KEYWORD verdict:Verdict | None, POSITIONAL_OR_KEYWORD protocol:Protocol | None, POSITIONAL_OR_KEYWORD exploratory:bool, POSITIONAL_OR_KEYWORD plan:PlanReport, POSITIONAL_OR_KEYWORD neighbours:EffectTable=<factory>) -> None
+prodlift.StudyResult.effect field Effect | None
+prodlift.StudyResult.exploratory field bool
+prodlift.StudyResult.money field Money | None
+prodlift.StudyResult.neighbours field EffectTable
+prodlift.StudyResult.plan field PlanReport
+prodlift.StudyResult.protocol field Protocol | None
+prodlift.StudyResult.robustness field EffectTable
+prodlift.StudyResult.verdict field Verdict | None
+prodlift.SwitchbackDesign class(POSITIONAL_OR_KEYWORD schedule:NDArray[bool], POSITIONAL_OR_KEYWORD block:int, POSITIONAL_OR_KEYWORD mde:float | None, POSITIONAL_OR_KEYWORD floor:float | None, POSITIONAL_OR_KEYWORD n_blocks:int, POSITIONAL_OR_KEYWORD starts:tuple[int,...], POSITIONAL_OR_KEYWORD assignment:Literal[balanced,random], POSITIONAL_OR_KEYWORD reason:str | None) -> None
+prodlift.SwitchbackDesign.assignment field Literal[balanced,random]
+prodlift.SwitchbackDesign.block field int
+prodlift.SwitchbackDesign.floor field float | None
+prodlift.SwitchbackDesign.mde field float | None
+prodlift.SwitchbackDesign.n_blocks field int
+prodlift.SwitchbackDesign.reason field str | None
+prodlift.SwitchbackDesign.schedule field NDArray[bool]
+prodlift.SwitchbackDesign.starts field tuple[int,...]
+prodlift.Trial class(POSITIONAL_OR_KEYWORD data:DataFrame | Aggregates, POSITIONAL_OR_KEYWORD variant:str, POSITIONAL_OR_KEYWORD control:Hashable, POSITIONAL_OR_KEYWORD metrics:tuple[Mean | Ratio | Quantile,...], POSITIONAL_OR_KEYWORD unit:str | None=null, POSITIONAL_OR_KEYWORD cluster:str | None=null, POSITIONAL_OR_KEYWORD strata:str | None=null, POSITIONAL_OR_KEYWORD exposed:str | None=null, POSITIONAL_OR_KEYWORD time:str | None=null, POSITIONAL_OR_KEYWORD expected_split:Mapping[Hashable,float] | None=null, KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise") -> None
+prodlift.Trial.aggregates function(POSITIONAL_OR_KEYWORD self) -> Aggregates
+prodlift.Trial.cluster field str | None
+prodlift.Trial.control field Hashable
+prodlift.Trial.data field DataFrame | Aggregates
+prodlift.Trial.expected_split field Mapping[Hashable,float] | None
+prodlift.Trial.exposed field str | None
+prodlift.Trial.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.Trial.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.Trial.metrics field tuple[Mean | Ratio | Quantile,...]
+prodlift.Trial.on_bad_rows field Literal[raise,drop]
+prodlift.Trial.rows function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str="Trial") -> DataFrame
+prodlift.Trial.strata field str | None
+prodlift.Trial.time field str | None
+prodlift.Trial.unit field str | None
+prodlift.Trial.variant field str
+prodlift.Triangular class(POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD mode:float, POSITIONAL_OR_KEYWORD high:float) -> None
+prodlift.Triangular.high field float
+prodlift.Triangular.low field float
+prodlift.Triangular.mode field float
+prodlift.Uniform class(POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD high:float) -> None
+prodlift.Uniform.high field float
+prodlift.Uniform.low field float
+prodlift.UpliftModel class(POSITIONAL_OR_KEYWORD scores:NDArray[float64], POSITIONAL_OR_KEYWORD oof_scores:NDArray[float64], POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD spec:MethodSpec, POSITIONAL_OR_KEYWORD covariates:tuple[str,...], POSITIONAL_OR_KEYWORD _predict:Callable[[NDArray[float64]],NDArray[float64]], POSITIONAL_OR_KEYWORD _training:NDArray[uint64]) -> None
+prodlift.UpliftModel.covariates field tuple[str,...]
+prodlift.UpliftModel.effect field Effect
+prodlift.UpliftModel.from_fit classmethod(POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD scores:NDArray[float64], POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD spec:MethodSpec, POSITIONAL_OR_KEYWORD predict:Callable[[NDArray[float64]],NDArray[float64]], KEYWORD_ONLY oof_scores:NDArray[float64]) -> UpliftModel
+prodlift.UpliftModel.meta property (POSITIONAL_OR_KEYWORD self) -> Mapping[str,Any]
+prodlift.UpliftModel.oof_scores field NDArray[float64]
+prodlift.UpliftModel.overlaps function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD cs:CrossSection) -> bool
+prodlift.UpliftModel.predict function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike | DataFrame) -> NDArray[float64]
+prodlift.UpliftModel.scores field NDArray[float64]
+prodlift.UpliftModel.spec field MethodSpec
+prodlift.Verdict class(POSITIONAL_OR_KEYWORD code:str, POSITIONAL_OR_KEYWORD required_n:int | None=null, POSITIONAL_OR_KEYWORD basis:str="units") -> None
+prodlift.Verdict.basis field str
+prodlift.Verdict.code field str
+prodlift.Verdict.required_n field int | None
+prodlift.Verdict.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.__version__ str
+prodlift.agent module
+prodlift.agent.guide (POSITIONAL_OR_KEYWORD topic:str | None=null, KEYWORD_ONLY lang:str | None=null) -> None
+prodlift.bridge module
+prodlift.bridge.causal_learn module
+prodlift.bridge.causal_learn.Hypothesis class(POSITIONAL_OR_KEYWORD edges:str | Iterable[tuple[str,str]], KEYWORD_ONLY latent:Iterable[str]=(), KEYWORD_ONLY nodes:Iterable[str]=()) -> None fields edges,latent,nodes,observed
+prodlift.bridge.causal_learn.Hypothesis.adjustment_sets function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str) -> tuple[frozenset[str],...]
+prodlift.bridge.causal_learn.Hypothesis.ambiguous field tuple[tuple[str,str],...]
+prodlift.bridge.causal_learn.Hypothesis.check_adjustment function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD given:Iterable[str]) -> tuple[Check,...]
+prodlift.bridge.causal_learn.Hypothesis.confirm function(POSITIONAL_OR_KEYWORD self) -> Graph
+prodlift.bridge.causal_learn.Hypothesis.d_separated function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD a:str, POSITIONAL_OR_KEYWORD b:str, POSITIONAL_OR_KEYWORD given:Iterable[str]=()) -> bool
+prodlift.bridge.causal_learn.Hypothesis.frontdoor_sets function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str) -> tuple[frozenset[str],...]
+prodlift.bridge.causal_learn.Hypothesis.hypothesis property (POSITIONAL_OR_KEYWORD self) -> bool
+prodlift.bridge.causal_learn.Hypothesis.implications function(POSITIONAL_OR_KEYWORD self) -> tuple[Independence,...]
+prodlift.bridge.causal_learn.Hypothesis.instruments function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str) -> tuple[frozenset[str],...]
+prodlift.bridge.causal_learn.Hypothesis.meta field dict[str,Any]
+prodlift.bridge.causal_learn.Hypothesis.stability field dict[tuple[str,str],float]
+prodlift.bridge.causal_learn.Hypothesis.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.bridge.causal_learn.Hypothesis.test function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD data:DataFrame) -> tuple[Check,...]
+prodlift.bridge.causal_learn.pc (POSITIONAL_OR_KEYWORD data:DataFrame, KEYWORD_ONLY alpha:float=0.05, KEYWORD_ONLY bootstrap:int=100, KEYWORD_ONLY seed:int=0, VAR_KEYWORD params:Any) -> Hypothesis
+prodlift.bridge.causalml module
+prodlift.bridge.causalml.tree (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY folds:int=5, KEYWORD_ONLY repeats:int=5, VAR_KEYWORD params:Any) -> UpliftModel
+prodlift.bridge.causalpy module
+prodlift.bridge.causalpy.synthetic_control (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, VAR_KEYWORD params:Any) -> Effect
+prodlift.bridge.crosscheck (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Panel | CrossSection) -> DataFrame
+prodlift.bridge.dowhy module
+prodlift.bridge.dowhy.attribute (POSITIONAL_OR_KEYWORD before:DataFrame, POSITIONAL_OR_KEYWORD after:DataFrame, POSITIONAL_OR_KEYWORD graph:Graph, KEYWORD_ONLY seed:int=0) -> Contributions
+prodlift.bridge.dowhy.refute (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:CrossSection, KEYWORD_ONLY seed:int=0) -> RefutationReport
+prodlift.bridge.econml module
+prodlift.bridge.econml.forest (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY outcome_model:Any=null, KEYWORD_ONLY propensity:Any=null, KEYWORD_ONLY folds:int=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, VAR_KEYWORD params:Any) -> UpliftModel
+prodlift.bridge.mmm module
+prodlift.bridge.mmm.lift_tests (POSITIONAL_OR_KEYWORD effects:Sequence[Effect], POSITIONAL_OR_KEYWORD channel:str | Sequence[str], POSITIONAL_OR_KEYWORD x:float | Sequence[float], POSITIONAL_OR_KEYWORD delta_x:float | Sequence[float], KEYWORD_ONLY mmm_period:str | None=null, KEYWORD_ONLY mmm_geo:str | None=null) -> DataFrame
+prodlift.bridge.mmm.roi_prior (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD spend:float, KEYWORD_ONLY mmm_period:str | None=null, KEYWORD_ONLY mmm_geo:str | None=null) -> _Prior
+prodlift.bridge.pyfixest module
+prodlift.bridge.pyfixest.feols (POSITIONAL_OR_KEYWORD formula:str, POSITIONAL_OR_KEYWORD data:DataFrame, KEYWORD_ONLY term:str | None=null, KEYWORD_ONLY level:float=0.95, VAR_KEYWORD params:Any) -> Effect
+prodlift.bridge.stochtree module
+prodlift.bridge.stochtree.bcf (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY folds:int=5, KEYWORD_ONLY repeats:int=5, VAR_KEYWORD params:Any) -> UpliftModel
+prodlift.core.aggregates module
+prodlift.core.aggregates.Aggregates class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD group_by:str | Sequence[str], POSITIONAL_OR_KEYWORD columns:str | Sequence[str]) -> None
+prodlift.core.aggregates.Aggregates.__add__ function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD other:Aggregates) -> Self
+prodlift.core.aggregates.Aggregates.by_variant function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD variant:Hashable) -> Moments
+prodlift.core.aggregates.Aggregates.columns field tuple[str,...]
+prodlift.core.aggregates.Aggregates.from_frame classmethod(POSITIONAL_OR_KEYWORD df:DataFrame, POSITIONAL_OR_KEYWORD group_by:str | Sequence[str], POSITIONAL_OR_KEYWORD columns:str | Sequence[str]) -> Self
+prodlift.core.aggregates.Aggregates.from_table classmethod(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD group_by:str | Sequence[str], POSITIONAL_OR_KEYWORD columns:str | Sequence[str]) -> Self
+prodlift.core.aggregates.Aggregates.group_by field tuple[str,...]
+prodlift.core.aggregates.Aggregates.stats function(POSITIONAL_OR_KEYWORD self, VAR_POSITIONAL key:Hashable) -> Moments
+prodlift.core.aggregates.Aggregates.table property (POSITIONAL_OR_KEYWORD self) -> DataFrame
+prodlift.core.aggregates.Moments class(POSITIONAL_OR_KEYWORD n:int, POSITIONAL_OR_KEYWORD _totals:tuple[Fraction,...], POSITIONAL_OR_KEYWORD cov:NDArray[float64]) -> None
+prodlift.core.aggregates.Moments.cov field NDArray[float64]
+prodlift.core.aggregates.Moments.means property (POSITIONAL_OR_KEYWORD self) -> NDArray[float64]
+prodlift.core.aggregates.Moments.n field int
+prodlift.core.checks module
+prodlift.core.checks.Check class(POSITIONAL_OR_KEYWORD id:str, POSITIONAL_OR_KEYWORD status:Literal[pass,warn,fail,skip], POSITIONAL_OR_KEYWORD critical:bool=false, POSITIONAL_OR_KEYWORD statistic:float | None=null, POSITIONAL_OR_KEYWORD threshold:float | None=null, POSITIONAL_OR_KEYWORD params:Mapping[str,Any]=<factory>) -> None
+prodlift.core.checks.Check.critical field bool
+prodlift.core.checks.Check.id field str
+prodlift.core.checks.Check.params field Mapping[str,Any]
+prodlift.core.checks.Check.statistic field float | None
+prodlift.core.checks.Check.status field Literal[pass,warn,fail,skip]
+prodlift.core.checks.Check.text function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.core.checks.Check.threshold field float | None
+prodlift.core.checks.power_check (POSITIONAL_OR_KEYWORD id:str, KEYWORD_ONLY violated:bool, KEYWORD_ONLY power:float | None, KEYWORD_ONLY critical:bool=false, KEYWORD_ONLY statistic:float | None=null, KEYWORD_ONLY threshold:float | None=null, KEYWORD_ONLY params:Mapping[str,Any] | None=null) -> Check
+prodlift.core.contracts module
+prodlift.core.contracts.CrossSection class(POSITIONAL_OR_KEYWORD data:DataFrame, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD treatment:str | None=null, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD instruments:tuple[str,...]=(), POSITIONAL_OR_KEYWORD running:str | None=null, POSITIONAL_OR_KEYWORD cutoff:float=0.0, POSITIONAL_OR_KEYWORD mediator:str | None=null, POSITIONAL_OR_KEYWORD cluster:str | None=null, POSITIONAL_OR_KEYWORD weight:str | None=null, KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise") -> None
+prodlift.core.contracts.CrossSection.cluster field str | None
+prodlift.core.contracts.CrossSection.covariates field tuple[str,...]
+prodlift.core.contracts.CrossSection.cutoff field float
+prodlift.core.contracts.CrossSection.data field DataFrame
+prodlift.core.contracts.CrossSection.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.core.contracts.CrossSection.instruments field tuple[str,...]
+prodlift.core.contracts.CrossSection.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.core.contracts.CrossSection.mediator field str | None
+prodlift.core.contracts.CrossSection.on_bad_rows field Literal[raise,drop]
+prodlift.core.contracts.CrossSection.outcome field str
+prodlift.core.contracts.CrossSection.running field str | None
+prodlift.core.contracts.CrossSection.treatment field str | None
+prodlift.core.contracts.CrossSection.weight field str | None
+prodlift.core.contracts.Mean class(POSITIONAL_OR_KEYWORD name:str, POSITIONAL_OR_KEYWORD column:str, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD better:Literal[up,down]="up") -> None
+prodlift.core.contracts.Mean.better field Literal[up,down]
+prodlift.core.contracts.Mean.column field str
+prodlift.core.contracts.Mean.covariates field tuple[str,...]
+prodlift.core.contracts.Mean.name field str
+prodlift.core.contracts.Panel class(POSITIONAL_OR_KEYWORD data:DataFrame, POSITIONAL_OR_KEYWORD unit:str, POSITIONAL_OR_KEYWORD time:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD cohort:str | None=null, POSITIONAL_OR_KEYWORD treated:str | None=null, POSITIONAL_OR_KEYWORD denominator:str | None=null, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD cluster:str | None=null, POSITIONAL_OR_KEYWORD weight:str | None=null, POSITIONAL_OR_KEYWORD related:tuple[str,...]=(), POSITIONAL_OR_KEYWORD cohort_meaning:Literal[first_full_period,includes_launch]="first_full_period", POSITIONAL_OR_KEYWORD maturity:Maturity | None=null, POSITIONAL_OR_KEYWORD maturity_mode:Literal[drop,correct]="drop", KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise", KEYWORD_ONLY _history:_History | None=null) -> None
+prodlift.core.contracts.Panel.arrays function(POSITIONAL_OR_KEYWORD self) -> PanelArrays
+prodlift.core.contracts.Panel.cluster field str | None
+prodlift.core.contracts.Panel.cohort field str | None
+prodlift.core.contracts.Panel.cohort_meaning field Literal[first_full_period,includes_launch]
+prodlift.core.contracts.Panel.covariates field tuple[str,...]
+prodlift.core.contracts.Panel.data field DataFrame
+prodlift.core.contracts.Panel.denominator field str | None
+prodlift.core.contracts.Panel.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.core.contracts.Panel.history function(POSITIONAL_OR_KEYWORD self) -> Panel
+prodlift.core.contracts.Panel.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.core.contracts.Panel.maturity field Maturity | None
+prodlift.core.contracts.Panel.maturity_mode field Literal[drop,correct]
+prodlift.core.contracts.Panel.on_bad_rows field Literal[raise,drop]
+prodlift.core.contracts.Panel.outcome field str
+prodlift.core.contracts.Panel.related field tuple[str,...]
+prodlift.core.contracts.Panel.time field str
+prodlift.core.contracts.Panel.treated field str | None
+prodlift.core.contracts.Panel.unit field str
+prodlift.core.contracts.Panel.weight field str | None
+prodlift.core.contracts.Panel.window function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD start:Hashable, POSITIONAL_OR_KEYWORD end:Hashable) -> Panel
+prodlift.core.contracts.Quantile class(POSITIONAL_OR_KEYWORD name:str, POSITIONAL_OR_KEYWORD column:str, POSITIONAL_OR_KEYWORD q:float, POSITIONAL_OR_KEYWORD better:Literal[up,down]="up") -> None
+prodlift.core.contracts.Quantile.better field Literal[up,down]
+prodlift.core.contracts.Quantile.column field str
+prodlift.core.contracts.Quantile.name field str
+prodlift.core.contracts.Quantile.q field float
+prodlift.core.contracts.Ratio class(POSITIONAL_OR_KEYWORD name:str, POSITIONAL_OR_KEYWORD numerator:str, POSITIONAL_OR_KEYWORD denominator:str, POSITIONAL_OR_KEYWORD covariates:tuple[str,...]=(), POSITIONAL_OR_KEYWORD better:Literal[up,down]="up") -> None
+prodlift.core.contracts.Ratio.better field Literal[up,down]
+prodlift.core.contracts.Ratio.covariates field tuple[str,...]
+prodlift.core.contracts.Ratio.denominator field str
+prodlift.core.contracts.Ratio.name field str
+prodlift.core.contracts.Ratio.numerator field str
+prodlift.core.contracts.Series class(POSITIONAL_OR_KEYWORD data:DataFrame, POSITIONAL_OR_KEYWORD time:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD start:Hashable, POSITIONAL_OR_KEYWORD controls:tuple[str,...]=(), POSITIONAL_OR_KEYWORD denominator:str | None=null, POSITIONAL_OR_KEYWORD season:int | None=null, KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise") -> None
+prodlift.core.contracts.Series.controls field tuple[str,...]
+prodlift.core.contracts.Series.data field DataFrame
+prodlift.core.contracts.Series.denominator field str | None
+prodlift.core.contracts.Series.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.core.contracts.Series.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.core.contracts.Series.on_bad_rows field Literal[raise,drop]
+prodlift.core.contracts.Series.outcome field str
+prodlift.core.contracts.Series.season field int | None
+prodlift.core.contracts.Series.start field Hashable
+prodlift.core.contracts.Series.time field str
+prodlift.core.contracts.Trial class(POSITIONAL_OR_KEYWORD data:DataFrame | Aggregates, POSITIONAL_OR_KEYWORD variant:str, POSITIONAL_OR_KEYWORD control:Hashable, POSITIONAL_OR_KEYWORD metrics:tuple[Mean | Ratio | Quantile,...], POSITIONAL_OR_KEYWORD unit:str | None=null, POSITIONAL_OR_KEYWORD cluster:str | None=null, POSITIONAL_OR_KEYWORD strata:str | None=null, POSITIONAL_OR_KEYWORD exposed:str | None=null, POSITIONAL_OR_KEYWORD time:str | None=null, POSITIONAL_OR_KEYWORD expected_split:Mapping[Hashable,float] | None=null, KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise") -> None
+prodlift.core.contracts.Trial.aggregates function(POSITIONAL_OR_KEYWORD self) -> Aggregates
+prodlift.core.contracts.Trial.cluster field str | None
+prodlift.core.contracts.Trial.control field Hashable
+prodlift.core.contracts.Trial.data field DataFrame | Aggregates
+prodlift.core.contracts.Trial.expected_split field Mapping[Hashable,float] | None
+prodlift.core.contracts.Trial.exposed field str | None
+prodlift.core.contracts.Trial.fingerprint function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.core.contracts.Trial.issues function(POSITIONAL_OR_KEYWORD self) -> tuple[Check,...]
+prodlift.core.contracts.Trial.metrics field tuple[Mean | Ratio | Quantile,...]
+prodlift.core.contracts.Trial.on_bad_rows field Literal[raise,drop]
+prodlift.core.contracts.Trial.rows function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str="Trial") -> DataFrame
+prodlift.core.contracts.Trial.strata field str | None
+prodlift.core.contracts.Trial.time field str | None
+prodlift.core.contracts.Trial.unit field str | None
+prodlift.core.contracts.Trial.variant field str
+prodlift.core.effect module
+prodlift.core.effect.Claim class
+prodlift.core.effect.Claim.ACCOUNTING "accounting"
+prodlift.core.effect.Claim.ASSOCIATION "association"
+prodlift.core.effect.Claim.CAUSAL "causal"
+prodlift.core.effect.Claim.CAUSAL_IF "causal_if"
+prodlift.core.effect.Claim.FORECAST "forecast"
+prodlift.core.effect.Effect class(POSITIONAL_OR_KEYWORD method:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD estimand:str, POSITIONAL_OR_KEYWORD absolute:Interval, POSITIONAL_OR_KEYWORD relative:Interval | None=null, POSITIONAL_OR_KEYWORD total:Interval | None=null, POSITIONAL_OR_KEYWORD observed:float | None=null, POSITIONAL_OR_KEYWORD counterfactual:float | None=null, POSITIONAL_OR_KEYWORD se:float | None=null, POSITIONAL_OR_KEYWORD p_value:float | None=null, POSITIONAL_OR_KEYWORD level:float=0.95, POSITIONAL_OR_KEYWORD inference:str="", POSITIONAL_OR_KEYWORD n:Mapping[str, int]=<factory>, POSITIONAL_OR_KEYWORD claim:Claim=Claim.ASSOCIATION, POSITIONAL_OR_KEYWORD assumptions:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD checks:tuple[Check, ...]=(), POSITIONAL_OR_KEYWORD tables:Mapping[str, pd.DataFrame]=<factory>, POSITIONAL_OR_KEYWORD influence:NDArray[np.float64] | None=null, POSITIONAL_OR_KEYWORD meta:Mapping[str, Any]=<factory>) -> None
+prodlift.core.effect.Effect.absolute field Interval
+prodlift.core.effect.Effect.assumptions field tuple[str, ...]
+prodlift.core.effect.Effect.checks field tuple[Check, ...]
+prodlift.core.effect.Effect.claim "association"
+prodlift.core.effect.Effect.counterfactual field float | None
+prodlift.core.effect.Effect.estimand field str
+prodlift.core.effect.Effect.from_json classmethod(POSITIONAL_OR_KEYWORD raw:str) -> Effect
+prodlift.core.effect.Effect.inference field str
+prodlift.core.effect.Effect.influence field NDArray[np.float64] | None
+prodlift.core.effect.Effect.iroas property (POSITIONAL_OR_KEYWORD self) -> Interval | None
+prodlift.core.effect.Effect.level field float
+prodlift.core.effect.Effect.meta field Mapping[str, Any]
+prodlift.core.effect.Effect.method field str
+prodlift.core.effect.Effect.n field Mapping[str, int]
+prodlift.core.effect.Effect.observed field float | None
+prodlift.core.effect.Effect.outcome field str
+prodlift.core.effect.Effect.p_value field float | None
+prodlift.core.effect.Effect.plot function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD kind:str | None=null) -> Any
+prodlift.core.effect.Effect.relative field Interval | None
+prodlift.core.effect.Effect.se field float | None
+prodlift.core.effect.Effect.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.core.effect.Effect.tables field Mapping[str, pd.DataFrame]
+prodlift.core.effect.Effect.to_dict function(POSITIONAL_OR_KEYWORD self) -> dict[str, Any]
+prodlift.core.effect.Effect.to_frame function(POSITIONAL_OR_KEYWORD self) -> pd.DataFrame
+prodlift.core.effect.Effect.to_json function(POSITIONAL_OR_KEYWORD self) -> str
+prodlift.core.effect.Effect.total field Interval | None
+prodlift.core.effect.Effect.with_checks function(POSITIONAL_OR_KEYWORD self, VAR_POSITIONAL checks:Check) -> Effect
+prodlift.core.effect.EffectTable class(POSITIONAL_OR_KEYWORD effects:Iterable[Effect]) -> None fields effects
+prodlift.core.effect.EffectTable.__getitem__ function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD i:int | slice) -> Effect | EffectTable
+prodlift.core.effect.EffectTable.__len__ function(POSITIONAL_OR_KEYWORD self) -> int
+prodlift.core.effect.EffectTable.adjust function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str="holm") -> EffectTable
+prodlift.core.effect.EffectTable.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.core.effect.EffectTable.to_frame function(POSITIONAL_OR_KEYWORD self) -> pd.DataFrame
+prodlift.core.effect.Interval class(POSITIONAL_OR_KEYWORD value:float, POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD high:float) -> ?
+prodlift.core.effect.Interval.high field float
+prodlift.core.effect.Interval.low field float
+prodlift.core.effect.Interval.value field float
+prodlift.core.effect.decide_claim (POSITIONAL_OR_KEYWORD spec:_Spec | str, POSITIONAL_OR_KEYWORD assignment:str, POSITIONAL_OR_KEYWORD checks:Sequence[Check], KEYWORD_ONLY estimate:float | None=null) -> Claim
+prodlift.core.errors module
+prodlift.core.errors.Check class(POSITIONAL_OR_KEYWORD id:str, POSITIONAL_OR_KEYWORD status:Literal[pass,warn,fail,skip], POSITIONAL_OR_KEYWORD critical:bool=false, POSITIONAL_OR_KEYWORD statistic:float | None=null, POSITIONAL_OR_KEYWORD threshold:float | None=null, POSITIONAL_OR_KEYWORD params:Mapping[str,Any]=<factory>) -> None
+prodlift.core.errors.Check.critical field bool
+prodlift.core.errors.Check.id field str
+prodlift.core.errors.Check.params field Mapping[str,Any]
+prodlift.core.errors.Check.statistic field float | None
+prodlift.core.errors.Check.status field Literal[pass,warn,fail,skip]
+prodlift.core.errors.Check.text function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.core.errors.Check.threshold field float | None
+prodlift.core.errors.DataProblem class(*args)
+prodlift.core.errors.MissingExtra class(*args)
+prodlift.core.errors.NotIdentified class(*args)
+prodlift.core.errors.ProdliftError class(*args)
+prodlift.core.errors.diagnostic (POSITIONAL_OR_KEYWORD key:str, VAR_KEYWORD params:str) -> str
+prodlift.core.errors.invalid_data (POSITIONAL_OR_KEYWORD field:str) -> DataProblem
+prodlift.core.errors.invalid_field (POSITIONAL_OR_KEYWORD field:str) -> DataProblem
+prodlift.core.errors.stats_message (POSITIONAL_OR_KEYWORD key:str) -> str
+prodlift.core.i18n module
+prodlift.core.i18n.language (POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.core.i18n.tr (POSITIONAL_OR_KEYWORD key:str, POSITIONAL_OR_KEYWORD lang:str | None=null, VAR_KEYWORD params:Any) -> str
+prodlift.core.journal module
+prodlift.core.journal.Journal class(POSITIONAL_OR_KEYWORD path:str | Path | None=null) -> None fields path
+prodlift.core.journal.Journal.append function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD event:Event, POSITIONAL_OR_KEYWORD data:Table, POSITIONAL_OR_KEYWORD method:str | None=null, POSITIONAL_OR_KEYWORD params:Mapping[str, Any] | None=null) -> None
+prodlift.core.journal.Journal.events property (POSITIONAL_OR_KEYWORD self) -> list[dict[str, Any]]
+prodlift.core.journal.Journal.snapshot function(POSITIONAL_OR_KEYWORD self) -> dict[str, Any]
+prodlift.core.journal.Journal.specifications property (POSITIONAL_OR_KEYWORD self) -> int
+prodlift.core.journal.verify (POSITIONAL_OR_KEYWORD journal:Journal | str | Path | Mapping[str, Any], POSITIONAL_OR_KEYWORD data:Table) -> Check
+prodlift.core.registry module
+prodlift.core.registry.MethodSpec class(POSITIONAL_OR_KEYWORD id:str, POSITIONAL_OR_KEYWORD needs:type, POSITIONAL_OR_KEYWORD estimands:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD designs:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD assumptions:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD references:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD tier:Tier="experimental", POSITIONAL_OR_KEYWORD golden:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD coverage:tuple[str, ...]=(), POSITIONAL_OR_KEYWORD kind:Kind="estimator", POSITIONAL_OR_KEYWORD inference:str="") -> None
+prodlift.core.registry.MethodSpec.assumptions field tuple[str, ...]
+prodlift.core.registry.MethodSpec.coverage field tuple[str, ...]
+prodlift.core.registry.MethodSpec.designs field tuple[str, ...]
+prodlift.core.registry.MethodSpec.estimands field tuple[str, ...]
+prodlift.core.registry.MethodSpec.golden field tuple[str, ...]
+prodlift.core.registry.MethodSpec.id field str
+prodlift.core.registry.MethodSpec.inference field str
+prodlift.core.registry.MethodSpec.kind field Kind
+prodlift.core.registry.MethodSpec.needs field type
+prodlift.core.registry.MethodSpec.references field tuple[str, ...]
+prodlift.core.registry.MethodSpec.tier field Tier
+prodlift.core.registry.candidates () -> tuple[MethodSpec, ...]
+prodlift.core.registry.lookup (POSITIONAL_OR_KEYWORD id:str) -> MethodSpec
+prodlift.core.registry.method (KEYWORD_ONLY id:str, KEYWORD_ONLY needs:type, KEYWORD_ONLY estimands:tuple[str, ...]=(), KEYWORD_ONLY designs:tuple[str, ...]=(), KEYWORD_ONLY assumptions:tuple[str, ...]=(), KEYWORD_ONLY references:tuple[str, ...]=(), KEYWORD_ONLY tier:Tier="experimental", KEYWORD_ONLY golden:tuple[str, ...]=(), KEYWORD_ONLY coverage:tuple[str, ...]=(), KEYWORD_ONLY kind:Kind="estimator", KEYWORD_ONLY inference:str="", KEYWORD_ONLY delegates:tuple[str, ...]=()) -> Callable[[F], F]
+prodlift.core.registry.methods (POSITIONAL_OR_KEYWORD family:str | None=null, POSITIONAL_OR_KEYWORD tier:Tier | None=null) -> pd.DataFrame
+prodlift.core.registry.rerun (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Any, VAR_KEYWORD overrides:Any) -> Effect
+prodlift.dag module
+prodlift.dag.Graph class(POSITIONAL_OR_KEYWORD edges:str | Iterable[tuple[str,str]], KEYWORD_ONLY latent:Iterable[str]=(), KEYWORD_ONLY nodes:Iterable[str]=()) -> None fields edges,latent,nodes,observed
+prodlift.dag.Graph.adjustment_sets function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str) -> tuple[frozenset[str],...]
+prodlift.dag.Graph.check_adjustment function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str, POSITIONAL_OR_KEYWORD given:Iterable[str]) -> tuple[Check,...]
+prodlift.dag.Graph.d_separated function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD a:str, POSITIONAL_OR_KEYWORD b:str, POSITIONAL_OR_KEYWORD given:Iterable[str]=()) -> bool
+prodlift.dag.Graph.frontdoor_sets function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str) -> tuple[frozenset[str],...]
+prodlift.dag.Graph.implications function(POSITIONAL_OR_KEYWORD self) -> tuple[Independence,...]
+prodlift.dag.Graph.instruments function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD treatment:str, POSITIONAL_OR_KEYWORD outcome:str) -> tuple[frozenset[str],...]
+prodlift.dag.Graph.test function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD data:DataFrame) -> tuple[Check,...]
+prodlift.dag.Independence class(POSITIONAL_OR_KEYWORD a:str, POSITIONAL_OR_KEYWORD b:str, POSITIONAL_OR_KEYWORD given:tuple[str, ...]=()) -> None
+prodlift.dag.Independence.a field str
+prodlift.dag.Independence.b field str
+prodlift.dag.Independence.given field tuple[str, ...]
+prodlift.dag.Independence.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.dag.test (POSITIONAL_OR_KEYWORD graph:Graph, POSITIONAL_OR_KEYWORD data:DataFrame) -> tuple[Check,...]
+prodlift.data module
+prodlift.data.available () -> DataFrame
+prodlift.data.load (POSITIONAL_OR_KEYWORD name:str) -> DataFrame
+prodlift.decide module
+prodlift.decide.Decision class(POSITIONAL_OR_KEYWORD unit_value:float | Normal | Uniform | Triangular, POSITIONAL_OR_KEYWORD scale:float | Normal | Uniform | Triangular, POSITIONAL_OR_KEYWORD cost:float | Normal | Uniform | Triangular=0.0, POSITIONAL_OR_KEYWORD horizon:int=1, POSITIONAL_OR_KEYWORD half_life:float | None=null, POSITIONAL_OR_KEYWORD min_effect:float=0.0, POSITIONAL_OR_KEYWORD max_loss:float | None=null, POSITIONAL_OR_KEYWORD currency:str="RUB") -> None
+prodlift.decide.Decision.cost field float | Normal | Uniform | Triangular
+prodlift.decide.Decision.currency field str
+prodlift.decide.Decision.half_life field float | None
+prodlift.decide.Decision.horizon field int
+prodlift.decide.Decision.max_loss field float | None
+prodlift.decide.Decision.min_effect field float
+prodlift.decide.Decision.scale field float | Normal | Uniform | Triangular
+prodlift.decide.Decision.unit_value field float | Normal | Uniform | Triangular
+prodlift.decide.Money class(POSITIONAL_OR_KEYWORD p10:float, POSITIONAL_OR_KEYWORD p50:float, POSITIONAL_OR_KEYWORD p90:float, POSITIONAL_OR_KEYWORD prob_positive:float, POSITIONAL_OR_KEYWORD prob_worth:float, POSITIONAL_OR_KEYWORD breakeven_effect:float, POSITIONAL_OR_KEYWORD expected_loss:float, POSITIONAL_OR_KEYWORD draws:NDArray[float64]) -> None
+prodlift.decide.Money.breakeven_effect field float
+prodlift.decide.Money.draws field NDArray[float64]
+prodlift.decide.Money.expected_loss field float
+prodlift.decide.Money.p10 field float
+prodlift.decide.Money.p50 field float
+prodlift.decide.Money.p90 field float
+prodlift.decide.Money.prob_positive field float
+prodlift.decide.Money.prob_worth field float
+prodlift.decide.Normal class(POSITIONAL_OR_KEYWORD mean:float, POSITIONAL_OR_KEYWORD sd:float) -> None
+prodlift.decide.Normal.mean field float
+prodlift.decide.Normal.sd field float
+prodlift.decide.Triangular class(POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD mode:float, POSITIONAL_OR_KEYWORD high:float) -> None
+prodlift.decide.Triangular.high field float
+prodlift.decide.Triangular.low field float
+prodlift.decide.Triangular.mode field float
+prodlift.decide.Uniform class(POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD high:float) -> None
+prodlift.decide.Uniform.high field float
+prodlift.decide.Uniform.low field float
+prodlift.decide.Verdict class(POSITIONAL_OR_KEYWORD code:str, POSITIONAL_OR_KEYWORD required_n:int | None=null, POSITIONAL_OR_KEYWORD basis:str="units") -> None
+prodlift.decide.Verdict.basis field str
+prodlift.decide.Verdict.code field str
+prodlift.decide.Verdict.required_n field int | None
+prodlift.decide.Verdict.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.decide.money (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD decision:Decision, KEYWORD_ONLY draws:int=20000, KEYWORD_ONLY seed:int=0) -> Money
+prodlift.decide.verdict (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD money:Money, POSITIONAL_OR_KEYWORD decision:Decision) -> Verdict
+prodlift.decide_claim (POSITIONAL_OR_KEYWORD spec:_Spec | str, POSITIONAL_OR_KEYWORD assignment:str, POSITIONAL_OR_KEYWORD checks:Sequence[Check], KEYWORD_ONLY estimate:float | None=null) -> Claim
+prodlift.design module
+prodlift.design.Backtest class(POSITIONAL_OR_KEYWORD size:float | None, POSITIONAL_OR_KEYWORD power:dict[float,float | None], POSITIONAL_OR_KEYWORD mde:float | None, POSITIONAL_OR_KEYWORD bias:float, POSITIONAL_OR_KEYWORD coverage:float | None, POSITIONAL_OR_KEYWORD runs:DataFrame) -> None
+prodlift.design.Backtest.bias field float
+prodlift.design.Backtest.coverage field float | None
+prodlift.design.Backtest.mde field float | None
+prodlift.design.Backtest.p_value function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD effect:Effect | float) -> float
+prodlift.design.Backtest.power field dict[float,float | None]
+prodlift.design.Backtest.runs field DataFrame
+prodlift.design.Backtest.size field float | None
+prodlift.design.aa (POSITIONAL_OR_KEYWORD trial:Trial, POSITIONAL_OR_KEYWORD draws:int=1000, KEYWORD_ONLY seed:int=0) -> Check
+prodlift.design.backtest (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD method:str, POSITIONAL_OR_KEYWORD horizon:int, POSITIONAL_OR_KEYWORD n_treated:int=1, POSITIONAL_OR_KEYWORD effects:Sequence[float]=(0,0.02,0.05,0.1), POSITIONAL_OR_KEYWORD select:Callable[[NDArray[float64],tuple[int,...]],Sequence[int]] | None=null, POSITIONAL_OR_KEYWORD max_runs:int=500, KEYWORD_ONLY params:Mapping[str,Any] | None=null, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY jobs:int=1, KEYWORD_ONLY min_pre:int=2, KEYWORD_ONLY step:int=1, KEYWORD_ONLY fixed_units:tuple[int,...] | None=null) -> Backtest
+prodlift.design.mde (POSITIONAL_OR_KEYWORD metric:float | Mean | Ratio, POSITIONAL_OR_KEYWORD n:float, POSITIONAL_OR_KEYWORD power:float=0.8, KEYWORD_ONLY history:Trial | None=null, KEYWORD_ONLY alpha:float=0.05, KEYWORD_ONLY allocation:float=1.0, KEYWORD_ONLY r2:float=0.0, KEYWORD_ONLY cluster_size:int=1, KEYWORD_ONLY icc:float=0.0, KEYWORD_ONLY distribution:Literal[normal,t]="normal") -> float
+prodlift.design.sample_size (POSITIONAL_OR_KEYWORD metric:float | Mean | Ratio, POSITIONAL_OR_KEYWORD effect:float, POSITIONAL_OR_KEYWORD power:float=0.8, KEYWORD_ONLY history:Trial | None=null, KEYWORD_ONLY alpha:float=0.05, KEYWORD_ONLY allocation:float=1.0, KEYWORD_ONLY r2:float=0.0, KEYWORD_ONLY cluster_size:int=1, KEYWORD_ONLY icc:float=0.0, KEYWORD_ONLY distribution:Literal[normal,t]="normal") -> float
+prodlift.design.srm (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY alpha:float=0.05) -> Check
+prodlift.did module
+prodlift.did.HonestResult class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD breakdown:float | None) -> None
+prodlift.did.HonestResult.breakdown field float | None
+prodlift.did.HonestResult.table field DataFrame
+prodlift.did.att_gt (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY control:str="not_yet", KEYWORD_ONLY method:str="dr", KEYWORD_ONLY base:str="varying", KEYWORD_ONLY anticipation:int=0, KEYWORD_ONLY aggregate:str="simple", KEYWORD_ONLY bands:str="pointwise", KEYWORD_ONLY balance_horizon:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.bacon (POSITIONAL_OR_KEYWORD panel:Panel) -> DataFrame
+prodlift.did.continuous (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY dose:str, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.etwfe (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY family:str="gaussian", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.honest (POSITIONAL_OR_KEYWORD effect:Effect, KEYWORD_ONLY kind:str="relative", KEYWORD_ONLY m:tuple[float,...]=(0.5,1,1.5,2), KEYWORD_ONLY horizon:int=0) -> HonestResult
+prodlift.did.imputation (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY se:str="bjs", KEYWORD_ONLY aggregate:str="simple", KEYWORD_ONLY bands:str="pointwise", KEYWORD_ONLY balance_horizon:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.interaction_weighted (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY control:str="never", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.lp (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY pre:int=3, KEYWORD_ONLY post:int=3, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.pretrend_power (POSITIONAL_OR_KEYWORD effect:Effect, KEYWORD_ONLY power:float=0.5) -> Check
+prodlift.did.stacked (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY pre:int=3, KEYWORD_ONLY post:int=3, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.staggered_random (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.switchers (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY horizon:int=0, KEYWORD_ONLY placebo:int=1, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.triple (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY eligible:str, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.twfe (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY event:bool=false, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.two_by_two (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY method:str="dr", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment module
+prodlift.experiment.analyze (POSITIONAL_OR_KEYWORD trial:Trial, POSITIONAL_OR_KEYWORD adjust:str="holm", POSITIONAL_OR_KEYWORD sequential:bool=false, KEYWORD_ONLY primary:Iterable[str]=()) -> EffectTable
+prodlift.experiment.budget_split (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY spend:str | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.cace (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.cannibalization (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY own:str, KEYWORD_ONLY siblings:Sequence[str], KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> EffectTable
+prodlift.experiment.cluster (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY draws:int=9999) -> Effect
+prodlift.experiment.cupac (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY features:Sequence[str], KEYWORD_ONLY model:Any=null, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.cuped (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.holdout (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.interaction (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY other:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.mean (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.quantile (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY draws:int=999) -> Effect
+prodlift.experiment.ratio (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.sequential (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY planned_n:int=10000, KEYWORD_ONLY spending:str | None=null, KEYWORD_ONLY look:int | None=null, KEYWORD_ONLY looks:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.experiment.shrinkage (POSITIONAL_OR_KEYWORD effects:Sequence[Effect]) -> EffectTable
+prodlift.experiment.stratified (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY variant:Hashable | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.explain module
+prodlift.explain.Contributions class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD total:float, POSITIONAL_OR_KEYWORD meta:dict[str,str]=<factory>) -> None
+prodlift.explain.Contributions.claim field ClassVar[str]
+prodlift.explain.Contributions.meta field dict[str,str]
+prodlift.explain.Contributions.plot function(POSITIONAL_OR_KEYWORD self) -> Any
+prodlift.explain.Contributions.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.explain.Contributions.table field DataFrame
+prodlift.explain.Contributions.total field float
+prodlift.explain.kitagawa (POSITIONAL_OR_KEYWORD before:DataFrame, POSITIONAL_OR_KEYWORD after:DataFrame, POSITIONAL_OR_KEYWORD by:str | Sequence[str], POSITIONAL_OR_KEYWORD rate:str, POSITIONAL_OR_KEYWORD weight:str) -> Contributions
+prodlift.explain.lmdi (POSITIONAL_OR_KEYWORD before:DataFrame | Mapping[str,float], POSITIONAL_OR_KEYWORD after:DataFrame | Mapping[str,float], POSITIONAL_OR_KEYWORD factors:str | Sequence[str], POSITIONAL_OR_KEYWORD by:str | Sequence[str] | None=null) -> Contributions
+prodlift.explain.segments (POSITIONAL_OR_KEYWORD before:DataFrame, POSITIONAL_OR_KEYWORD after:DataFrame, POSITIONAL_OR_KEYWORD by:str | Sequence[str], POSITIONAL_OR_KEYWORD metric:str, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY permutations:int=199, KEYWORD_ONLY alpha:float=0.025) -> Contributions
+prodlift.explain.shapley (POSITIONAL_OR_KEYWORD before:Mapping[str,float], POSITIONAL_OR_KEYWORD after:Mapping[str,float], POSITIONAL_OR_KEYWORD formula:Callable[[dict[str,float]],float]) -> Contributions
+prodlift.geo module
+prodlift.geo.GeoDesign class(POSITIONAL_OR_KEYWORD test:tuple[Any,...], POSITIONAL_OR_KEYWORD control:tuple[Any,...], POSITIONAL_OR_KEYWORD mde:float | None, POSITIONAL_OR_KEYWORD size:float | None, POSITIONAL_OR_KEYWORD cost:int, POSITIONAL_OR_KEYWORD horizon:int) -> None
+prodlift.geo.GeoDesign.control field tuple[Any,...]
+prodlift.geo.GeoDesign.cost field int
+prodlift.geo.GeoDesign.horizon field int
+prodlift.geo.GeoDesign.mde field float | None
+prodlift.geo.GeoDesign.size field float | None
+prodlift.geo.GeoDesign.test field tuple[Any,...]
+prodlift.geo.design (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD n_test:int, POSITIONAL_OR_KEYWORD horizon:int | Sequence[int], POSITIONAL_OR_KEYWORD method:str="synth.sdid", POSITIONAL_OR_KEYWORD candidates:int=500, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY params:Mapping[str,Any] | None=null, KEYWORD_ONLY effects:Sequence[float]=(0.005,0.01,0.02,0.03,0.05,0.1,0.2,0.5), KEYWORD_ONLY max_runs:int=50) -> GeoDesign
+prodlift.geo.lift (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD spend:float | Sequence[float] | None=null, POSITIONAL_OR_KEYWORD method:str="synth.sdid", KEYWORD_ONLY params:Mapping[str,Any] | None=null) -> Effect
+prodlift.geo.tbr (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD spend:float | Sequence[float] | None=null, KEYWORD_ONLY level:float=0.95) -> Effect
+prodlift.geo.trimmed_match (POSITIONAL_OR_KEYWORD pairs:Trial, POSITIONAL_OR_KEYWORD response:str, POSITIONAL_OR_KEYWORD spend:str, KEYWORD_ONLY trim:float | None=null, KEYWORD_ONLY level:float=0.95) -> Effect
+prodlift.guide (POSITIONAL_OR_KEYWORD topic:str | None=null, KEYWORD_ONLY lang:str | None=null) -> None
+prodlift.interference module
+prodlift.interference.exposure (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD graph:Sequence[Sequence[int]], POSITIONAL_OR_KEYWORD mapping:Callable[[int,tuple[int,...]],Hashable] | dict[tuple[int,...],Hashable], POSITIONAL_OR_KEYWORD design:float, KEYWORD_ONLY contrast:tuple[Hashable,Hashable]=(1,0), KEYWORD_ONLY draws:int=0, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95) -> Effect
+prodlift.interference.two_stage (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD saturation:str, KEYWORD_ONLY level:float=0.95) -> EffectTable
+prodlift.iv module
+prodlift.iv.IntervalSet class(POSITIONAL_OR_KEYWORD parts:tuple[tuple[float,float],...]) -> None
+prodlift.iv.IntervalSet.__contains__ function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD value:float) -> bool
+prodlift.iv.IntervalSet.parts field tuple[tuple[float,float],...]
+prodlift.iv.anderson_rubin (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY robust:bool=true, KEYWORD_ONLY f_df:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> IntervalSet
+prodlift.iv.dml_iivm (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD outcome_model:Any=null, POSITIONAL_OR_KEYWORD treatment_model:Any=null, POSITIONAL_OR_KEYWORD instrument_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=1, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY clip:float=0.01, KEYWORD_ONLY assume_exclusion:bool=false, KEYWORD_ONLY exclusion:str | None=null) -> Effect
+prodlift.iv.dml_pliv (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD outcome_model:Any=null, POSITIONAL_OR_KEYWORD treatment_model:Any=null, POSITIONAL_OR_KEYWORD instrument_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=1, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY assume_exclusion:bool=false, KEYWORD_ONLY exclusion:str | None=null) -> Effect
+prodlift.iv.effective_f (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Check
+prodlift.iv.liml (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY robust:bool=true, KEYWORD_ONLY exclusion:str | None=null, KEYWORD_ONLY f_df:int | None=null, KEYWORD_ONLY assume_exclusion:bool=false, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.iv.shift_share (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD shares:ArrayLike, POSITIONAL_OR_KEYWORD shocks:ArrayLike, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY assume_exclusion:bool=false, KEYWORD_ONLY exclusion:str | None=null, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.iv.tsls (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY robust:bool=true, KEYWORD_ONLY exclusion:str | None=null, KEYWORD_ONLY f_df:int | None=null, KEYWORD_ONLY assume_exclusion:bool=false, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.longterm module
+prodlift.longterm.Maturity class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD at_risk:Series, POSITIONAL_OR_KEYWORD matured:Interval, POSITIONAL_OR_KEYWORD se:float, POSITIONAL_OR_KEYWORD checks:tuple[Check,...], POSITIONAL_OR_KEYWORD _lags:ndarray[Any,Any] | None=null) -> None
+prodlift.longterm.Maturity.at_risk field Series
+prodlift.longterm.Maturity.checks field tuple[Check,...]
+prodlift.longterm.Maturity.matured field Interval
+prodlift.longterm.Maturity.ready_at property (POSITIONAL_OR_KEYWORD self) -> Series
+prodlift.longterm.Maturity.se field float
+prodlift.longterm.Maturity.share property (POSITIONAL_OR_KEYWORD self) -> Series
+prodlift.longterm.Maturity.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.longterm.Maturity.table field DataFrame
+prodlift.longterm.maturity (POSITIONAL_OR_KEYWORD data:DataFrame, KEYWORD_ONLY exposed_at:str, KEYWORD_ONLY converted_at:str, KEYWORD_ONLY as_of:Any, KEYWORD_ONLY horizon:int, KEYWORD_ONLY value:str | None=null, KEYWORD_ONLY variant:str | None=null) -> Maturity
+prodlift.longterm.maturity_from_table (POSITIONAL_OR_KEYWORD table:DataFrame, KEYWORD_ONLY cohort:str, KEYWORD_ONLY lag:str, KEYWORD_ONLY exposed:str, KEYWORD_ONLY value:str, KEYWORD_ONLY horizon:int, KEYWORD_ONLY variant:str | None=null) -> Maturity
+prodlift.longterm.ppi (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY metric:str, KEYWORD_ONLY surrogates:Sequence[str], KEYWORD_ONLY labeled:str, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.longterm.surrogate_index (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY history:DataFrame, KEYWORD_ONLY surrogates:Sequence[str], KEYWORD_ONLY outcome:str, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.mediation module
+prodlift.mediation.natural (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY folds:int=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY draws:int=999, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95) -> EffectTable
+prodlift.meta module
+prodlift.meta.pool (POSITIONAL_OR_KEYWORD effects:Sequence[Effect], POSITIONAL_OR_KEYWORD method:str="random") -> Effect
+prodlift.method (POSITIONAL_OR_KEYWORD id:str) -> MethodSpec
+prodlift.methods (POSITIONAL_OR_KEYWORD family:str | None=null, POSITIONAL_OR_KEYWORD tier:Tier | None=null) -> pd.DataFrame
+prodlift.obs module
+prodlift.obs.aipw (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY outcome_model:Any=null, KEYWORD_ONLY propensity_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY estimand:str="ATE", KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95) -> Effect
+prodlift.obs.cbps (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY estimand:str="ATE", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY post_treatment:tuple[str,...]=()) -> Effect
+prodlift.obs.dml_irm (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD outcome_model:Any=null, POSITIONAL_OR_KEYWORD propensity_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY clip:float=0.01) -> Effect
+prodlift.obs.dml_plr (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD outcome_model:Any=null, POSITIONAL_OR_KEYWORD treatment_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95) -> Effect
+prodlift.obs.entropy_balance (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY estimand:str="ATT", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY post_treatment:tuple[str,...]=()) -> Effect
+prodlift.obs.ipw (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD estimand:str="ATE", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY post_treatment:tuple[str,...]=()) -> Effect
+prodlift.obs.match (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY estimand:str="ATE", KEYWORD_ONLY metric:str="mahalanobis", KEYWORD_ONLY neighbors:int=1, KEYWORD_ONLY exact:tuple[str,...]=(), KEYWORD_ONLY caliper:float | None=null, KEYWORD_ONLY bias_adjust:bool=true, KEYWORD_ONLY mode:str="estimate", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect | DataFrame
+prodlift.obs.negative_control (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD outcome:str, KEYWORD_ONLY estimator:str="obs.aipw", KEYWORD_ONLY reference:float | None=null, VAR_KEYWORD params:Any) -> Check
+prodlift.obs.regression (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD estimand:str="ATE", KEYWORD_ONLY pooled:bool=false, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY post_treatment:tuple[str,...]=()) -> Effect
+prodlift.obs.tmle (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY outcome_model:Any=null, KEYWORD_ONLY propensity_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY estimand:str="ATE", KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY bounds:tuple[float,float]=(0,1)) -> Effect
+prodlift.options _Options
+prodlift.options.lang field str | None
+prodlift.power_check (POSITIONAL_OR_KEYWORD id:str, KEYWORD_ONLY violated:bool, KEYWORD_ONLY power:float | None, KEYWORD_ONLY critical:bool=false, KEYWORD_ONLY statistic:float | None=null, KEYWORD_ONLY threshold:float | None=null, KEYWORD_ONLY params:Mapping[str,Any] | None=null) -> Check
+prodlift.qte module
+prodlift.qte.changes_in_changes (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY q:ArrayLike, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect | EffectTable
+prodlift.qte.effect (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY q:ArrayLike, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect | EffectTable
+prodlift.rdd module
+prodlift.rdd.density (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY h:float | None=null) -> Check
+prodlift.rdd.fuzzy (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY h:float | Literal[auto] | Literal[cer]="auto", KEYWORD_ONLY b:float | Literal[auto]="auto", KEYWORD_ONLY kernel:str="triangular", KEYWORD_ONLY p:int=1, KEYWORD_ONLY inference:str | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.rdd.kink (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY h:float | Literal[auto] | Literal[cer]="auto", KEYWORD_ONLY b:float | Literal[auto]="auto", KEYWORD_ONLY kernel:str="triangular", KEYWORD_ONLY p:int=2, KEYWORD_ONLY inference:str | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.rdd.local_randomization (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY window:float | None=null, KEYWORD_ONLY reps:int=999, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.rdd.placebo_cutoffs (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY donut:float | None=null) -> Check
+prodlift.rdd.sharp (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY h:float | Literal[auto] | Literal[cer]="auto", KEYWORD_ONLY b:float | Literal[auto]="auto", KEYWORD_ONLY kernel:str="triangular", KEYWORD_ONLY p:int=1, KEYWORD_ONLY inference:str | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.refute module
+prodlift.refute.RefutationReport class(POSITIONAL_OR_KEYWORD checks:tuple[Check,...], POSITIONAL_OR_KEYWORD meta:dict[str,str]=<factory>) -> None
+prodlift.refute.RefutationReport.checks field tuple[Check,...]
+prodlift.refute.RefutationReport.meta field dict[str,str]
+prodlift.refute.run (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Panel | Series | CrossSection | Trial, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null, KEYWORD_ONLY placebo_outcome:str | None=null) -> RefutationReport
+prodlift.report module
+prodlift.report.render (POSITIONAL_OR_KEYWORD s:Study, POSITIONAL_OR_KEYWORD r:StudyResult, POSITIONAL_OR_KEYWORD format:str, POSITIONAL_OR_KEYWORD lang:str) -> str
+prodlift.rerun (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Any, VAR_KEYWORD overrides:Any) -> Effect
+prodlift.sens module
+prodlift.sens.DmlBound class(POSITIONAL_OR_KEYWORD bias:float, POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD high:float, POSITIONAL_OR_KEYWORD message:str) -> None
+prodlift.sens.DmlBound.bias field float
+prodlift.sens.DmlBound.high field float
+prodlift.sens.DmlBound.low field float
+prodlift.sens.DmlBound.message field str
+prodlift.sens.EValue class(POSITIONAL_OR_KEYWORD point:float, POSITIONAL_OR_KEYWORD limit:float, POSITIONAL_OR_KEYWORD message:str) -> None
+prodlift.sens.EValue.limit field float
+prodlift.sens.EValue.message field str
+prodlift.sens.EValue.point field float
+prodlift.sens.OvbResult class(POSITIONAL_OR_KEYWORD estimate:float, POSITIONAL_OR_KEYWORD se:float, POSITIONAL_OR_KEYWORD rv:float, POSITIONAL_OR_KEYWORD rv_alpha:float, POSITIONAL_OR_KEYWORD partial_r2:float, POSITIONAL_OR_KEYWORD bounds:DataFrame, POSITIONAL_OR_KEYWORD message:str) -> None
+prodlift.sens.OvbResult.bounds field DataFrame
+prodlift.sens.OvbResult.estimate field float
+prodlift.sens.OvbResult.message field str
+prodlift.sens.OvbResult.partial_r2 field float
+prodlift.sens.OvbResult.rv field float
+prodlift.sens.OvbResult.rv_alpha field float
+prodlift.sens.OvbResult.se field float
+prodlift.sens.Rosenbaum class(POSITIONAL_OR_KEYWORD gamma:float, POSITIONAL_OR_KEYWORD p_value:float, POSITIONAL_OR_KEYWORD message:str) -> None
+prodlift.sens.Rosenbaum.gamma field float
+prodlift.sens.Rosenbaum.message field str
+prodlift.sens.Rosenbaum.p_value field float
+prodlift.sens.TippingPoint class(POSITIONAL_OR_KEYWORD shift:float, POSITIONAL_OR_KEYWORD message:str) -> None
+prodlift.sens.TippingPoint.message field str
+prodlift.sens.TippingPoint.shift field float
+prodlift.sens.dml_ovb (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD cf_y:float, POSITIONAL_OR_KEYWORD cf_d:float) -> DmlBound
+prodlift.sens.evalue (POSITIONAL_OR_KEYWORD effect:Effect | Interval | float) -> EValue
+prodlift.sens.ovb (POSITIONAL_OR_KEYWORD effect_or_fit:Effect | LinearFit, POSITIONAL_OR_KEYWORD benchmark:str | None=null, POSITIONAL_OR_KEYWORD k:tuple[float,...]=(1,2,3)) -> OvbResult
+prodlift.sens.rosenbaum (POSITIONAL_OR_KEYWORD effect:Effect | ArrayLike) -> Rosenbaum
+prodlift.sens.tipping_point (POSITIONAL_OR_KEYWORD effect:Effect | float, POSITIONAL_OR_KEYWORD minimum:float=0.0) -> TippingPoint
+prodlift.series module
+prodlift.series.counterfactual (POSITIONAL_OR_KEYWORD series:Series, KEYWORD_ONLY model:Any, KEYWORD_ONLY windows:int=20, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.series.its (POSITIONAL_OR_KEYWORD series:Series, KEYWORD_ONLY hac_lags:int | str="auto", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.series.structural (POSITIONAL_OR_KEYWORD series:Series, KEYWORD_ONLY level:str="local", KEYWORD_ONLY confidence:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.sim module
+prodlift.sim.CoverageReport class(POSITIONAL_OR_KEYWORD bias:float | None, POSITIONAL_OR_KEYWORD rmse:float | None, POSITIONAL_OR_KEYWORD coverage:float | None, POSITIONAL_OR_KEYWORD size:float | None, POSITIONAL_OR_KEYWORD power:float | None, POSITIONAL_OR_KEYWORD width:float | None, POSITIONAL_OR_KEYWORD failures:int, POSITIONAL_OR_KEYWORD mean_se:float | None, POSITIONAL_OR_KEYWORD runs:int) -> None
+prodlift.sim.CoverageReport.bias field float | None
+prodlift.sim.CoverageReport.coverage field float | None
+prodlift.sim.CoverageReport.failures field int
+prodlift.sim.CoverageReport.mean_se field float | None
+prodlift.sim.CoverageReport.power field float | None
+prodlift.sim.CoverageReport.rmse field float | None
+prodlift.sim.CoverageReport.runs field int
+prodlift.sim.CoverageReport.size field float | None
+prodlift.sim.CoverageReport.width field float | None
+prodlift.sim.Simulated class(POSITIONAL_OR_KEYWORD data:Trial | Panel | Series | CrossSection, POSITIONAL_OR_KEYWORD truth:Mapping[str,float]) -> None
+prodlift.sim.Simulated.data field Trial | Panel | Series | CrossSection
+prodlift.sim.Simulated.truth field Mapping[str,float]
+prodlift.sim.coverage (POSITIONAL_OR_KEYWORD method:Callable[...,Effect | Interval], POSITIONAL_OR_KEYWORD make:Callable[...,Simulated], KEYWORD_ONLY runs:int=1000, KEYWORD_ONLY truth:str="ATT", KEYWORD_ONLY seed:int=0, KEYWORD_ONLY jobs:int=1) -> CoverageReport
+prodlift.sim.cross_section (POSITIONAL_OR_KEYWORD n:int=1000, KEYWORD_ONLY effect:float=1, KEYWORD_ONLY heterogeneity:float=0, KEYWORD_ONLY selection:float=1, KEYWORD_ONLY violation:float=0, KEYWORD_ONLY instrument:float=0, KEYWORD_ONLY seed:int=0) -> Simulated
+prodlift.sim.market (POSITIONAL_OR_KEYWORD n:int=3000, KEYWORD_ONLY lift:float=0.1, KEYWORD_ONLY capped:float=0.7, KEYWORD_ONLY shared_budget:bool=true, KEYWORD_ONLY seed:int=0) -> Simulated
+prodlift.sim.panel (POSITIONAL_OR_KEYWORD n:int=40, POSITIONAL_OR_KEYWORD periods:int=60, KEYWORD_ONLY effect:float=1, KEYWORD_ONLY heterogeneity:float=0, KEYWORD_ONLY rho:float=0, KEYWORD_ONLY violation:float=0, KEYWORD_ONLY selection:float=0, KEYWORD_ONLY carryover:int=0, KEYWORD_ONLY switchback:bool | None=null, KEYWORD_ONLY start:int | None=null, KEYWORD_ONLY treated:int | None=null, KEYWORD_ONLY staggered:bool=true, KEYWORD_ONLY dynamic:float=0, KEYWORD_ONLY anticipation:int=0, KEYWORD_ONLY seed:int=0) -> Simulated
+prodlift.sim.series (POSITIONAL_OR_KEYWORD n:int=120, KEYWORD_ONLY start:int | None=null, KEYWORD_ONLY effect:float=1, KEYWORD_ONLY heterogeneity:float=0, KEYWORD_ONLY rho:float=0, KEYWORD_ONLY violation:float=0, KEYWORD_ONLY seed:int=0) -> Simulated
+prodlift.sim.threshold (POSITIONAL_OR_KEYWORD n:int=1000, KEYWORD_ONLY effect:float=1, KEYWORD_ONLY heterogeneity:float=0, KEYWORD_ONLY cutoff:float=0, KEYWORD_ONLY violation:float=0, KEYWORD_ONLY fuzzy:float=0, KEYWORD_ONLY seed:int=0) -> Simulated
+prodlift.sim.trial (POSITIONAL_OR_KEYWORD n:int=1000, KEYWORD_ONLY effect:float=0.2, KEYWORD_ONLY heterogeneity:float=0, KEYWORD_ONLY delay:float=0, KEYWORD_ONLY clusters:int | None=null, KEYWORD_ONLY seed:int=0) -> Simulated
+prodlift.sql module
+prodlift.sql.moments (POSITIONAL_OR_KEYWORD source:str, KEYWORD_ONLY unit:str, KEYWORD_ONLY variant:str, KEYWORD_ONLY metrics:str | Sequence[str], KEYWORD_ONLY strata:str | Sequence[str] | None=null, KEYWORD_ONLY where:str | None=null, KEYWORD_ONLY dialect:str="clickhouse") -> str
+prodlift.sql.panel (POSITIONAL_OR_KEYWORD source:str, KEYWORD_ONLY unit:str, KEYWORD_ONLY time:str, KEYWORD_ONLY outcome:str, KEYWORD_ONLY denominator:str | None=null, KEYWORD_ONLY where:str | None=null, KEYWORD_ONLY dialect:str="clickhouse") -> str
+prodlift.stats.crossfit module
+prodlift.stats.crossfit.folds (POSITIONAL_OR_KEYWORD n:int, POSITIONAL_OR_KEYWORD k:int, KEYWORD_ONLY cluster:ArrayLike | None=null, KEYWORD_ONLY strata:ArrayLike | None=null, KEYWORD_ONLY rng:Generator) -> NDArray[int64]
+prodlift.stats.crossfit.predict (POSITIONAL_OR_KEYWORD model:Any, POSITIONAL_OR_KEYWORD X:ArrayLike, POSITIONAL_OR_KEYWORD y:ArrayLike, POSITIONAL_OR_KEYWORD folds:ArrayLike, KEYWORD_ONLY weights:ArrayLike | None=null, KEYWORD_ONLY subset:ArrayLike | None=null) -> NDArray[float64]
+prodlift.stats.delta module
+prodlift.stats.delta.Interval class(POSITIONAL_OR_KEYWORD value:float, POSITIONAL_OR_KEYWORD low:float, POSITIONAL_OR_KEYWORD high:float) -> ?
+prodlift.stats.delta.Interval.high field float
+prodlift.stats.delta.Interval.low field float
+prodlift.stats.delta.Interval.value field float
+prodlift.stats.delta.ratio (POSITIONAL_OR_KEYWORD num:float, POSITIONAL_OR_KEYWORD den:float, POSITIONAL_OR_KEYWORD cov:ArrayLike) -> tuple[float,float]
+prodlift.stats.delta.relative (POSITIONAL_OR_KEYWORD effect:float, POSITIONAL_OR_KEYWORD base:float, POSITIONAL_OR_KEYWORD cov:ArrayLike, KEYWORD_ONLY level:float, KEYWORD_ONLY df:float=Infinity) -> Interval | None
+prodlift.stats.demean module
+prodlift.stats.demean.absorb (POSITIONAL_OR_KEYWORD values:ArrayLike, POSITIONAL_OR_KEYWORD groups:Sequence[ArrayLike], POSITIONAL_OR_KEYWORD weights:ArrayLike | None=null, KEYWORD_ONLY tol:float=1e-10) -> NDArray[float64]
+prodlift.stats.kalman module
+prodlift.stats.kalman.StateSpaceFit class(POSITIONAL_OR_KEYWORD loglike:float, POSITIONAL_OR_KEYWORD params:dict[str,float], POSITIONAL_OR_KEYWORD _state:NDArray[float64], POSITIONAL_OR_KEYWORD _cov:NDArray[float64], POSITIONAL_OR_KEYWORD _transition:NDArray[float64], POSITIONAL_OR_KEYWORD _noise:NDArray[float64], POSITIONAL_OR_KEYWORD _obs:NDArray[float64], POSITIONAL_OR_KEYWORD _beta:NDArray[float64]) -> None
+prodlift.stats.kalman.StateSpaceFit.forecast function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD h:int, POSITIONAL_OR_KEYWORD X:ArrayLike | None=null) -> tuple[NDArray[float64],NDArray[float64]]
+prodlift.stats.kalman.StateSpaceFit.loglike field float
+prodlift.stats.kalman.StateSpaceFit.mean_se function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD h:int) -> float
+prodlift.stats.kalman.StateSpaceFit.params field dict[str,float]
+prodlift.stats.kalman.fit (POSITIONAL_OR_KEYWORD y:ArrayLike, POSITIONAL_OR_KEYWORD X:ArrayLike | None=null, KEYWORD_ONLY level:str="local", KEYWORD_ONLY season:int | None=null) -> StateSpaceFit
+prodlift.stats.linear module
+prodlift.stats.linear.LinearFit class(POSITIONAL_OR_KEYWORD coef:NDArray[float64], POSITIONAL_OR_KEYWORD cov:NDArray[float64], POSITIONAL_OR_KEYWORD df:int, POSITIONAL_OR_KEYWORD resid:NDArray[float64], POSITIONAL_OR_KEYWORD names:tuple[str,...], POSITIONAL_OR_KEYWORD retained_names:tuple[str,...], POSITIONAL_OR_KEYWORD influence:NDArray[float64], POSITIONAL_OR_KEYWORD checks:tuple[Check,...], POSITIONAL_OR_KEYWORD X:NDArray[float64], POSITIONAL_OR_KEYWORD weights:NDArray[float64], POSITIONAL_OR_KEYWORD cluster:NDArray[int64] | None, POSITIONAL_OR_KEYWORD k:int, POSITIONAL_OR_KEYWORD bread:NDArray[float64], POSITIONAL_OR_KEYWORD mapping:NDArray[float64], POSITIONAL_OR_KEYWORD absorbed:tuple[NDArray[int64],...]) -> None
+prodlift.stats.linear.LinearFit.X field NDArray[float64]
+prodlift.stats.linear.LinearFit.absorbed field tuple[NDArray[int64],...]
+prodlift.stats.linear.LinearFit.bread field NDArray[float64]
+prodlift.stats.linear.LinearFit.checks field tuple[Check,...]
+prodlift.stats.linear.LinearFit.cluster field NDArray[int64] | None
+prodlift.stats.linear.LinearFit.coef field NDArray[float64]
+prodlift.stats.linear.LinearFit.cov field NDArray[float64]
+prodlift.stats.linear.LinearFit.df field int
+prodlift.stats.linear.LinearFit.influence field NDArray[float64]
+prodlift.stats.linear.LinearFit.k field int
+prodlift.stats.linear.LinearFit.mapping field NDArray[float64]
+prodlift.stats.linear.LinearFit.names field tuple[str,...]
+prodlift.stats.linear.LinearFit.nobs property (POSITIONAL_OR_KEYWORD self) -> int
+prodlift.stats.linear.LinearFit.resid field NDArray[float64]
+prodlift.stats.linear.LinearFit.retained_names field tuple[str,...]
+prodlift.stats.linear.LinearFit.se property (POSITIONAL_OR_KEYWORD self) -> NDArray[float64]
+prodlift.stats.linear.LinearFit.test function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD R:ArrayLike, POSITIONAL_OR_KEYWORD r:ArrayLike=0.0) -> TestResult
+prodlift.stats.linear.LinearFit.weights field NDArray[float64]
+prodlift.stats.linear.Ridge class() -> ?
+prodlift.stats.linear.Ridge.fit function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike, POSITIONAL_OR_KEYWORD y:ArrayLike, POSITIONAL_OR_KEYWORD sample_weight:ArrayLike | None=null) -> Ridge
+prodlift.stats.linear.Ridge.predict function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike) -> NDArray[float64]
+prodlift.stats.linear.TestResult class(POSITIONAL_OR_KEYWORD statistic:float, POSITIONAL_OR_KEYWORD pvalue:float, POSITIONAL_OR_KEYWORD df_num:int, POSITIONAL_OR_KEYWORD df_den:int) -> None
+prodlift.stats.linear.TestResult.df_den field int
+prodlift.stats.linear.TestResult.df_num field int
+prodlift.stats.linear.TestResult.pvalue field float
+prodlift.stats.linear.TestResult.statistic field float
+prodlift.stats.linear.ols (POSITIONAL_OR_KEYWORD y:ArrayLike, POSITIONAL_OR_KEYWORD X:ArrayLike, KEYWORD_ONLY weights:ArrayLike | None=null, KEYWORD_ONLY absorb:Sequence[ArrayLike]=(), KEYWORD_ONLY cluster:ArrayLike | None=null, KEYWORD_ONLY vcov:str="HC1", KEYWORD_ONLY names:Sequence[str] | None=null) -> LinearFit
+prodlift.stats.linear.tsls (POSITIONAL_OR_KEYWORD y:ArrayLike, POSITIONAL_OR_KEYWORD endog:ArrayLike, POSITIONAL_OR_KEYWORD exog:ArrayLike | None, POSITIONAL_OR_KEYWORD instruments:ArrayLike, KEYWORD_ONLY weights:ArrayLike | None=null, KEYWORD_ONLY cluster:ArrayLike | None=null, KEYWORD_ONLY vcov:str="HC1", KEYWORD_ONLY kappa:float=1.0) -> LinearFit
+prodlift.stats.logit module
+prodlift.stats.logit.GlmFit class(POSITIONAL_OR_KEYWORD coef:NDArray[float64]) -> None
+prodlift.stats.logit.GlmFit.coef field NDArray[float64]
+prodlift.stats.logit.GlmFit.predict function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike) -> NDArray[float64]
+prodlift.stats.logit.Logit class(POSITIONAL_OR_KEYWORD penalties:tuple[float,...]=(0.01,0.1,1.0,10.0,100.0)) -> None fields penalties
+prodlift.stats.logit.Logit.fit function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike, POSITIONAL_OR_KEYWORD y:ArrayLike, POSITIONAL_OR_KEYWORD sample_weight:ArrayLike | None=null) -> Logit
+prodlift.stats.logit.Logit.predict function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike) -> NDArray[float64]
+prodlift.stats.logit.Logit.predict_proba function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike) -> NDArray[float64]
+prodlift.stats.logit.fit (POSITIONAL_OR_KEYWORD y:ArrayLike, POSITIONAL_OR_KEYWORD X:ArrayLike, KEYWORD_ONLY weights:ArrayLike | None=null, KEYWORD_ONLY l2:float=0.0) -> GlmFit
+prodlift.stats.multiplicity module
+prodlift.stats.multiplicity.adjust (POSITIONAL_OR_KEYWORD p:ArrayLike, POSITIONAL_OR_KEYWORD method:str="holm") -> NDArray[float64]
+prodlift.stats.multiplicity.romano_wolf (POSITIONAL_OR_KEYWORD estimates:ArrayLike, POSITIONAL_OR_KEYWORD influence:ArrayLike, KEYWORD_ONLY draws:int, KEYWORD_ONLY rng:Generator) -> NDArray[float64]
+prodlift.stats.resample module
+prodlift.stats.resample.WildResult class(POSITIONAL_OR_KEYWORD statistic:float, POSITIONAL_OR_KEYWORD pvalue:float) -> None
+prodlift.stats.resample.WildResult.pvalue field float
+prodlift.stats.resample.WildResult.statistic field float
+prodlift.stats.resample.bootstrap (POSITIONAL_OR_KEYWORD stat:Callable[[NDArray[int64]],ArrayLike], POSITIONAL_OR_KEYWORD n:int, KEYWORD_ONLY clusters:ArrayLike | None=null, KEYWORD_ONLY draws:int=999, KEYWORD_ONLY rng:Generator) -> NDArray[float64]
+prodlift.stats.resample.permutation (POSITIONAL_OR_KEYWORD stat:Callable[[_T],float], POSITIONAL_OR_KEYWORD assignments:Iterable[_T], POSITIONAL_OR_KEYWORD observed:float, KEYWORD_ONLY rng:Generator | None=null) -> float
+prodlift.stats.resample.uniform_band (POSITIONAL_OR_KEYWORD influence:ArrayLike, POSITIONAL_OR_KEYWORD estimates:ArrayLike, KEYWORD_ONLY level:float, KEYWORD_ONLY draws:int=999, KEYWORD_ONLY rng:Generator) -> tuple[NDArray[float64],NDArray[float64]]
+prodlift.stats.resample.wild_cluster (POSITIONAL_OR_KEYWORD fit:LinearFit, POSITIONAL_OR_KEYWORD index:int, KEYWORD_ONLY null:float=0.0, KEYWORD_ONLY draws:int=9999, KEYWORD_ONLY dist:str="webb", KEYWORD_ONLY rng:Generator) -> WildResult
+prodlift.stats.sequential module
+prodlift.stats.sequential.confidence_sequence (POSITIONAL_OR_KEYWORD mean:float, POSITIONAL_OR_KEYWORD sd:float, POSITIONAL_OR_KEYWORD n:int, KEYWORD_ONLY alpha:float, KEYWORD_ONLY planned_n:int, KEYWORD_ONLY binary_bounds:tuple[float,float] | None=null) -> tuple[float,float]
+prodlift.stats.simplex module
+prodlift.stats.simplex.SimplexFit class(POSITIONAL_OR_KEYWORD weights:NDArray[float64], POSITIONAL_OR_KEYWORD intercept:float, POSITIONAL_OR_KEYWORD loss:float) -> None
+prodlift.stats.simplex.SimplexFit.intercept field float
+prodlift.stats.simplex.SimplexFit.loss field float
+prodlift.stats.simplex.SimplexFit.weights field NDArray[float64]
+prodlift.stats.simplex.solve (POSITIONAL_OR_KEYWORD A:ArrayLike, POSITIONAL_OR_KEYWORD b:ArrayLike, KEYWORD_ONLY ridge:float=0.0, KEYWORD_ONLY intercept:bool=false, KEYWORD_ONLY weights:ArrayLike | None=null) -> SimplexFit
+prodlift.study module
+prodlift.study.PlanReport class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD recommended:str | None, POSITIONAL_OR_KEYWORD checks:tuple[Check,...], POSITIONAL_OR_KEYWORD missing:tuple[str,...], POSITIONAL_OR_KEYWORD start:Any, POSITIONAL_OR_KEYWORD source:str | None, POSITIONAL_OR_KEYWORD adjustment_sets:tuple[frozenset[str],...]=()) -> None
+prodlift.study.PlanReport.adjustment_sets field tuple[frozenset[str],...]
+prodlift.study.PlanReport.checks field tuple[Check,...]
+prodlift.study.PlanReport.executable property (POSITIONAL_OR_KEYWORD self) -> bool
+prodlift.study.PlanReport.missing field tuple[str,...]
+prodlift.study.PlanReport.recommended field str | None
+prodlift.study.PlanReport.source field str | None
+prodlift.study.PlanReport.start field Any
+prodlift.study.PlanReport.table field DataFrame
+prodlift.study.Protocol class(POSITIONAL_OR_KEYWORD method:str, POSITIONAL_OR_KEYWORD params:Mapping[str, Any], POSITIONAL_OR_KEYWORD robustness:tuple[str, ...], POSITIONAL_OR_KEYWORD fingerprint:str, POSITIONAL_OR_KEYWORD start:Any, POSITIONAL_OR_KEYWORD source:str | None, POSITIONAL_OR_KEYWORD before_run:bool) -> None
+prodlift.study.Protocol.before_run field bool
+prodlift.study.Protocol.fingerprint field str
+prodlift.study.Protocol.method field str
+prodlift.study.Protocol.params field Mapping[str, Any]
+prodlift.study.Protocol.robustness field tuple[str, ...]
+prodlift.study.Protocol.source field str | None
+prodlift.study.Protocol.start field Any
+prodlift.study.Study class(POSITIONAL_OR_KEYWORD data:Table, KEYWORD_ONLY question:str, KEYWORD_ONLY assignment:str, KEYWORD_ONLY primary:str | None=null, KEYWORD_ONLY decision:Decision | None=null, KEYWORD_ONLY shared_budget:bool | None=null, KEYWORD_ONLY graph:Any=null, KEYWORD_ONLY journal:Journal | str | Path | None=null, KEYWORD_ONLY lang:str | None=null) -> None fields assignment,data,decision,journal,lang,primary,question,refutations,shared_budget
+prodlift.study.Study.declare function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str, KEYWORD_ONLY robustness:Iterable[str]=(), VAR_KEYWORD params:Any) -> Protocol
+prodlift.study.Study.explore function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD method:str, VAR_KEYWORD params:Any) -> Effect
+prodlift.study.Study.graph property (POSITIONAL_OR_KEYWORD self) -> Any setter (POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD value:Any) -> None
+prodlift.study.Study.plan function(POSITIONAL_OR_KEYWORD self) -> PlanReport
+prodlift.study.Study.protocol property (POSITIONAL_OR_KEYWORD self) -> Protocol | None
+prodlift.study.Study.refute function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null) -> RefutationReport
+prodlift.study.Study.report function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD path:str | Path | None=null, KEYWORD_ONLY format:str="md", KEYWORD_ONLY lang:str | None=null) -> str
+prodlift.study.Study.result property (POSITIONAL_OR_KEYWORD self) -> StudyResult | None
+prodlift.study.Study.run function(POSITIONAL_OR_KEYWORD self) -> StudyResult
+prodlift.study.Study.verify staticmethod(POSITIONAL_OR_KEYWORD journal:Journal | str | Path | Mapping[str, Any], POSITIONAL_OR_KEYWORD data:Table) -> Check
+prodlift.study.StudyResult class(POSITIONAL_OR_KEYWORD effect:Effect | None, POSITIONAL_OR_KEYWORD robustness:EffectTable, POSITIONAL_OR_KEYWORD money:Money | None, POSITIONAL_OR_KEYWORD verdict:Verdict | None, POSITIONAL_OR_KEYWORD protocol:Protocol | None, POSITIONAL_OR_KEYWORD exploratory:bool, POSITIONAL_OR_KEYWORD plan:PlanReport, POSITIONAL_OR_KEYWORD neighbours:EffectTable=<factory>) -> None
+prodlift.study.StudyResult.effect field Effect | None
+prodlift.study.StudyResult.exploratory field bool
+prodlift.study.StudyResult.money field Money | None
+prodlift.study.StudyResult.neighbours field EffectTable
+prodlift.study.StudyResult.plan field PlanReport
+prodlift.study.StudyResult.protocol field Protocol | None
+prodlift.study.StudyResult.robustness field EffectTable
+prodlift.study.StudyResult.verdict field Verdict | None
+prodlift.switchback module
+prodlift.switchback.SwitchbackDesign class(POSITIONAL_OR_KEYWORD schedule:NDArray[bool], POSITIONAL_OR_KEYWORD block:int, POSITIONAL_OR_KEYWORD mde:float | None, POSITIONAL_OR_KEYWORD floor:float | None, POSITIONAL_OR_KEYWORD n_blocks:int, POSITIONAL_OR_KEYWORD starts:tuple[int,...], POSITIONAL_OR_KEYWORD assignment:Literal[balanced,random], POSITIONAL_OR_KEYWORD reason:str | None) -> None
+prodlift.switchback.SwitchbackDesign.assignment field Literal[balanced,random]
+prodlift.switchback.SwitchbackDesign.block field int
+prodlift.switchback.SwitchbackDesign.floor field float | None
+prodlift.switchback.SwitchbackDesign.mde field float | None
+prodlift.switchback.SwitchbackDesign.n_blocks field int
+prodlift.switchback.SwitchbackDesign.reason field str | None
+prodlift.switchback.SwitchbackDesign.schedule field NDArray[bool]
+prodlift.switchback.SwitchbackDesign.starts field tuple[int,...]
+prodlift.switchback.design (POSITIONAL_OR_KEYWORD periods:int, POSITIONAL_OR_KEYWORD clusters:int, POSITIONAL_OR_KEYWORD carryover:int, POSITIONAL_OR_KEYWORD history:Panel | None=null, KEYWORD_ONLY assignment:Literal[balanced,random]="balanced", KEYWORD_ONLY n_blocks:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY lang:str | None=null) -> SwitchbackDesign
+prodlift.switchback.effect (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD carryover:int=0, POSITIONAL_OR_KEYWORD method:str="auto", KEYWORD_ONLY covariates:bool=true, KEYWORD_ONLY starts:tuple[int,...] | None=null, KEYWORD_ONLY assignment:str="random", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY draws:int=1999, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.switchback.randomization_test (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD design:SwitchbackDesign, POSITIONAL_OR_KEYWORD carryover:int=0, POSITIONAL_OR_KEYWORD draws:int=2000, KEYWORD_ONLY null:Literal[effect,carryover,anticipation]="effect", KEYWORD_ONLY seed:int=0, KEYWORD_ONLY lang:str | None=null) -> Check
+prodlift.synth module
+prodlift.synth.augmented (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY ridge:str | float="cv", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.factor (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY factors:int | str="cv", KEYWORD_ONLY draws:int=999, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.forward (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.matrix_completion (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.multi_outcome (POSITIONAL_OR_KEYWORD panels:Sequence[Panel], KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> EffectTable
+prodlift.synth.penalized (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY penalty:str | float="cv", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.robust (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY rank:int | str="auto", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.sc (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY match:str="outcomes", KEYWORD_ONLY predictors:ArrayLike | DataFrame | None=null, KEYWORD_ONLY v:ArrayLike | None=null, KEYWORD_ONLY inference:str="placebo", KEYWORD_ONLY ar_bound:float=0.7, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.sdid (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY inference:str="placebo", KEYWORD_ONLY unit_weights:bool=true, KEYWORD_ONLY time_weights:bool=true, KEYWORD_ONLY draws:int=200, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.staggered (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY pooling:str | float="cv", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.synth.trop (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.uplift module
+prodlift.uplift.Curve class(POSITIONAL_OR_KEYWORD n:NDArray[float64], POSITIONAL_OR_KEYWORD qini:NDArray[float64], POSITIONAL_OR_KEYWORD uplift:NDArray[float64], POSITIONAL_OR_KEYWORD qini_auc:float, POSITIONAL_OR_KEYWORD uplift_auc:float) -> None
+prodlift.uplift.Curve.auuc property (POSITIONAL_OR_KEYWORD self) -> float
+prodlift.uplift.Curve.n field NDArray[float64]
+prodlift.uplift.Curve.qini field NDArray[float64]
+prodlift.uplift.Curve.qini_auc field float
+prodlift.uplift.Curve.uplift field NDArray[float64]
+prodlift.uplift.Curve.uplift_auc field float
+prodlift.uplift.Policy class(POSITIONAL_OR_KEYWORD value:dict[str,Interval], POSITIONAL_OR_KEYWORD share:float, POSITIONAL_OR_KEYWORD cost:float, POSITIONAL_OR_KEYWORD evaluation_rows:NDArray[int64], POSITIONAL_OR_KEYWORD _names:tuple[str,...], POSITIONAL_OR_KEYWORD _predict:Callable[[NDArray[float64]],NDArray[float64]], POSITIONAL_OR_KEYWORD _limit:int | None, POSITIONAL_OR_KEYWORD _tree:_Node | None, POSITIONAL_OR_KEYWORD _overlap:bool, POSITIONAL_OR_KEYWORD _unit:float, POSITIONAL_OR_KEYWORD _price:float, POSITIONAL_OR_KEYWORD _ranking:Callable[[NDArray[float64]],NDArray[float64]] | _Replay | None) -> None
+prodlift.uplift.Policy.assign function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike | DataFrame, KEYWORD_ONLY score:ArrayLike | None=null) -> NDArray[bool]
+prodlift.uplift.Policy.cost field float
+prodlift.uplift.Policy.evaluation_rows field NDArray[int64]
+prodlift.uplift.Policy.rules property (POSITIONAL_OR_KEYWORD self) -> str
+prodlift.uplift.Policy.share field float
+prodlift.uplift.Policy.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
+prodlift.uplift.Policy.value field dict[str,Interval]
+prodlift.uplift.UpliftModel class(POSITIONAL_OR_KEYWORD scores:NDArray[float64], POSITIONAL_OR_KEYWORD oof_scores:NDArray[float64], POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD spec:MethodSpec, POSITIONAL_OR_KEYWORD covariates:tuple[str,...], POSITIONAL_OR_KEYWORD _predict:Callable[[NDArray[float64]],NDArray[float64]], POSITIONAL_OR_KEYWORD _training:NDArray[uint64]) -> None
+prodlift.uplift.UpliftModel.covariates field tuple[str,...]
+prodlift.uplift.UpliftModel.effect field Effect
+prodlift.uplift.UpliftModel.from_fit classmethod(POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD scores:NDArray[float64], POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD spec:MethodSpec, POSITIONAL_OR_KEYWORD predict:Callable[[NDArray[float64]],NDArray[float64]], KEYWORD_ONLY oof_scores:NDArray[float64]) -> UpliftModel
+prodlift.uplift.UpliftModel.meta property (POSITIONAL_OR_KEYWORD self) -> Mapping[str,Any]
+prodlift.uplift.UpliftModel.oof_scores field NDArray[float64]
+prodlift.uplift.UpliftModel.overlaps function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD cs:CrossSection) -> bool
+prodlift.uplift.UpliftModel.predict function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike | DataFrame) -> NDArray[float64]
+prodlift.uplift.UpliftModel.scores field NDArray[float64]
+prodlift.uplift.UpliftModel.spec field MethodSpec
+prodlift.uplift.gates (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD score:ArrayLike | UpliftModel, POSITIONAL_OR_KEYWORD groups:int=5, KEYWORD_ONLY repeats:int=11, KEYWORD_ONLY seed:int=0) -> EffectTable
+prodlift.uplift.learner (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY kind:str="dr", KEYWORD_ONLY outcome_model:Any=null, KEYWORD_ONLY propensity:Any=null, KEYWORD_ONLY effect_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95) -> UpliftModel
+prodlift.uplift.policy (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD score:UpliftModel | ArrayLike | Callable[[NDArray[float64]],NDArray[float64]], KEYWORD_ONLY value:float=1.0, KEYWORD_ONLY cost:float=0.0, KEYWORD_ONLY budget:float | None=null, KEYWORD_ONLY kind:str="threshold", KEYWORD_ONLY seed:int=0) -> Policy
+prodlift.uplift.qini (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD score:ArrayLike | UpliftModel) -> Curve
+prodlift.uplift.rate (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD score:ArrayLike | UpliftModel, POSITIONAL_OR_KEYWORD kind:str="autoc", KEYWORD_ONLY seed:int=0, KEYWORD_ONLY draws:int=300) -> Interval
+prodlift.uplift.segments (POSITIONAL_OR_KEYWORD data:CrossSection, POSITIONAL_OR_KEYWORD by:str, POSITIONAL_OR_KEYWORD shrink:bool=true, POSITIONAL_OR_KEYWORD adjust:str="bh") -> EffectTable
+prodlift.uplift.select (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD candidates:Sequence[str | UpliftModel], KEYWORD_ONLY outcome_model:Any=null, KEYWORD_ONLY propensity:Any=null, KEYWORD_ONLY folds:int=5, KEYWORD_ONLY repeats:int=1, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY seed:int=0) -> UpliftModel

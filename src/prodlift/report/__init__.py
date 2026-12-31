@@ -230,3 +230,6 @@ def render(s: Study, r: StudyResult, format: str, lang: str) -> str:
 
         return markdown(doc, r)
     raise DataProblem(tr("report.format", lang))
+
+
+__all__ = ["render"]

@@ -1,7 +1,6 @@
 """Causal analysis for product and advertising decisions."""
 
 from importlib import import_module
-from importlib.util import find_spec
 from typing import Any
 
 __version__ = "0.9.0"
@@ -52,13 +51,48 @@ _EXPORTS: dict[str, str] = {
 }
 
 
+_MODULES = [
+    "agent",
+    "bridge",
+    "dag",
+    "data",
+    "decide",
+    "design",
+    "did",
+    "experiment",
+    "explain",
+    "geo",
+    "interference",
+    "iv",
+    "longterm",
+    "mediation",
+    "meta",
+    "obs",
+    "qte",
+    "rdd",
+    "refute",
+    "report",
+    "sens",
+    "series",
+    "sim",
+    "sql",
+    "study",
+    "switchback",
+    "synth",
+    "uplift",
+]
+__all__ = ["__version__"]
+__all__.extend(_EXPORTS)
+__all__.extend(_MODULES)
+
+
 def __getattr__(name: str) -> Any:
     """Resolve public classes and submodules only on first use."""
     if name in _EXPORTS:
         value = getattr(
             import_module(f".{_EXPORTS[name]}", __name__), "lookup" if name == "method" else name
         )
-    elif name.isidentifier() and not name.startswith("_") and find_spec(f"{__name__}.{name}"):
+    elif name in _MODULES or name in {"core", "stats"}:
         value = import_module(f".{name}", __name__)
     else:
         raise AttributeError(name)

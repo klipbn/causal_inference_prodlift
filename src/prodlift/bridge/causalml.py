@@ -47,3 +47,6 @@ def tree(
         return lambda z: np.asarray(model.predict(z), dtype=float).reshape(-1)
 
     return fit_model(cs, "causalml.tree", seed, folds, repeats, fit)
+
+
+__all__ = ["tree"]

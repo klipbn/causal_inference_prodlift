@@ -51,3 +51,6 @@ def bcf(
         return predict
 
     return fit_model(cs, "stochtree.bcf", seed, folds, repeats, fit)
+
+
+__all__ = ["bcf"]

@@ -148,3 +148,6 @@ def synthetic_control(panel: Panel, *, seed: int = 0, level: float = 0.95, **par
         checks=_diagnostics(model, hull, weak),
         meta=metadata("causalpy"),
     )
+
+
+__all__ = ["synthetic_control"]

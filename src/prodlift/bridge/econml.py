@@ -76,3 +76,6 @@ def forest(
     return UpliftModel.from_fit(
         cs, scores, effect, lookup("uplift.learner"), predict, oof_scores=oof
     )
+
+
+__all__ = ["forest"]
