@@ -18,5 +18,5 @@ def test_family_error() -> None:
         frame["Y"] += x
         hits += any(c.status == "fail" for c in graph.test(frame))
     print(runs, errors / runs, hits / runs)
-    assert 0.01 <= errors / runs <= 0.09
+    assert 0.01 <= errors / runs <= (0.065 if runs >= 2000 else 0.085)
     assert hits / runs > 0.95

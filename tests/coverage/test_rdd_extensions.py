@@ -38,3 +38,19 @@ def test_threshold_inference(scenario: str) -> None:
     assert lo <= coverage <= hi and size <= cap
     if scenario == "weak":
         assert unbounded > 0
+
+
+def test_strong_fuzzy() -> None:
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rows = []
+    for seed in range(runs):
+        cs = sim.threshold(n=2000, fuzzy=0.2, effect=0, seed=seed).data
+        e = rdd.fuzzy(cs, h=0.5, b=0.8)
+        assert e.se is not None
+        rows.append(
+            (e.absolute.value, e.se, e.absolute.low <= 0 <= e.absolute.high, e.p_value < 0.05)
+        )
+    bias, se, coverage, size = np.mean(rows, axis=0)
+    print(runs, coverage, size, bias / se)
+    lo, hi, cap, tol = (0.935, 0.965, 0.065, 0.1) if runs >= 2000 else (0.91, 0.985, 0.085, 0.2)
+    assert lo <= coverage <= hi and size <= cap and abs(bias) <= tol * se

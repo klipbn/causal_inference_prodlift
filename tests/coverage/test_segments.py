@@ -40,7 +40,7 @@ def test_homogeneous() -> None:
     assert gate / RUNS <= 0.065
     assert covered / RUNS >= (0.935 if RUNS >= 2000 else 0.91)
     assert special <= family
-    assert family / RUNS <= 0.10
+    assert family / RUNS <= (0.065 if RUNS >= 2000 else 0.085)
     assert shrunk < raw
 
 
@@ -69,7 +69,7 @@ def test_rare_binary() -> None:
         shrunk / (20 * RUNS),
     )
     assert special <= family
-    assert family / RUNS <= 0.10
+    assert family / RUNS <= (0.065 if RUNS >= 2000 else 0.085)
     assert gate / RUNS <= 0.065
     assert shrunk < raw
 
@@ -103,5 +103,30 @@ def test_small_groups() -> None:
     )
     assert gate / RUNS <= 0.065
     assert special <= family
-    assert family / RUNS <= 0.10
+    assert family / RUNS <= (0.065 if RUNS >= 2000 else 0.085)
     assert shrunk < raw
+
+
+def test_segment_intervals() -> None:
+    """Marginal coverage over exchangeable effects, before and after pooling."""
+    rng = np.random.default_rng(1402)
+    g = np.repeat(np.arange(20), 100)
+    d = np.arange(len(g)) % 2
+    results = []
+    for _ in range(RUNS):
+        truth = rng.normal(size=20)
+        y = d * truth[g] + rng.normal(size=len(g))
+        cs = CrossSection(pd.DataFrame({"x": g, "d": d, "y": y}), "y", "d", ("x",))
+        for shrink in (False, True):
+            table = segments(cs, "x", shrink=shrink)
+            results.append(
+                [
+                    (e.absolute.value - t, e.se, e.absolute.low <= t <= e.absolute.high)
+                    for e, t in zip(table, truth, strict=True)
+                ]
+            )
+    bias, se, coverage = np.mean(np.reshape(results, (RUNS, 2, 20, 3)), axis=(0, 2)).T
+    print(RUNS, "Welch and pooled", coverage, 1 - coverage, bias / se)
+    low, high, tol = (0.935, 0.965, 0.1) if RUNS >= 2000 else (0.91, 0.985, 0.2)
+    assert np.all((low <= coverage) & (coverage <= high))
+    assert np.all(abs(bias) <= tol * se)

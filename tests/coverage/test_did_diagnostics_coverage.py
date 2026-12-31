@@ -29,12 +29,13 @@ def test_pretrend_power() -> None:
         np.array([-2, -1]) * slope, cov[:2, :2], size=RUNS * 20
     )
     rate = np.mean(((x @ np.linalg.inv(cov[:2, :2])) * x).sum(axis=1) > chi2.ppf(0.95, 2))
-    print(rate)
+    print(len(x), rate)
     assert 0.47 <= rate <= 0.53
 
 
 def test_bacon() -> None:
     rng = np.random.default_rng(17)
+    worst = 0.0
     for _ in range(RUNS):
         g = rng.integers(2, 7, 12)
         g[:2] = [2, 4]
@@ -50,5 +51,7 @@ def test_bacon() -> None:
             }
         )
         b = lift.did.bacon(lift.Panel(frame, "i", "t", "y", cohort="g"))
+        worst = max(worst, abs(b.weight @ b.estimate - (z * y).sum() / (z * z).sum()))
         assert b.weight.sum() == pytest.approx(1)
         assert b.weight @ b.estimate == pytest.approx((z * y).sum() / (z * z).sum())
+    print(RUNS, worst)

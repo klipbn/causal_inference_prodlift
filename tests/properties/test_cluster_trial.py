@@ -233,3 +233,15 @@ def test_small_cluster_permutations_preserve_exact_contrast() -> None:
         e = lift.experiment.cluster(t, metric="m")
         assert e.absolute.value == 1.0
         assert e.absolute.low <= 1.0 <= e.absolute.high
+
+
+def test_wild_warning() -> None:
+    c = np.repeat(np.arange(8), [2, 4, 8, 16] * 2)
+    df = pd.DataFrame({"c": c, "z": c // 4, "y": np.sin(c)})
+    data = lift.Trial(df, "z", 0, (lift.Mean("m", "y"),), cluster="c")
+    e = lift.experiment.mean(data, metric="m")
+    assert e.inference == "wild_cluster"
+    (warning,) = [check for check in e.checks if check.id == "experiment.wild_unequal"]
+    assert warning.status == "warn"
+    for lang in ("ru", "en"):
+        assert warning.text(lang) in e.summary(lang)

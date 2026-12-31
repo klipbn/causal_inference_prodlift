@@ -42,7 +42,7 @@ def test_monitoring():
             se = np.sqrt(v.sum(axis=0) / (n - 1))
             for k, size in enumerate(n):
                 interval = _interval(m[1, k] - m[0, k], se[k], 2 * int(size), 0.95, 20000)
-                if run == 0 and k in (0, 49, 99):
+                if k == 0 or (run == 0 and k in (49, 99)):
                     frame = pd.DataFrame(
                         {
                             "v": np.repeat([0, 1], size),

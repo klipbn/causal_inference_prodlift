@@ -9,8 +9,10 @@ import subprocess
 import sys
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
+from functools import cache
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 import pytest
@@ -49,6 +51,20 @@ def labels(path: Path) -> dict[int, list[str]]:
     }
 
 
+@cache
+def audit_matrix() -> dict[str, Any]:
+    from tools.coverage_audit import matrix
+
+    return matrix()
+
+
+@cache
+def monitored() -> dict[Any, str]:
+    from tools.coverage_audit import implementations
+
+    return implementations(audit_matrix())
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> Any:
     row: dict[str, Any] = {"scenario": item.nodeid, "metrics": [], "status": "not run"}
@@ -65,7 +81,22 @@ def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> 
     # Scope interception to the test module. Library output is never evidence.
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(item.module, "print", record, raising=False)
-        yield
+        if Path(os.environ["PRODLIFT_EVIDENCE"]).stem != "coverage":
+            yield
+            return
+        from tools.coverage_audit import replications, trace_calls
+
+        runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+        start = perf_counter()
+        with trace_calls(monitored()) as calls:
+            yield
+        row.update(
+            seconds=round(perf_counter() - start, 4),
+            methods=dict(sorted(calls.items())),
+            replications=replications(item.nodeid, runs)
+            if row["status"] in ("passed", "xfail")
+            else None,
+        )
 
 
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
@@ -143,6 +174,25 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         "full": full,
         "tests": list(_rows.values()),
     }
+    if runs:
+        from tools.coverage_audit import gaps
+
+        data["audit"] = audit_matrix()
+        missing = gaps(audit_matrix(), list(_rows.values()), runs)
+        data["gaps"] = missing
+        if full and missing:
+            reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+            if reporter:
+                reporter.write_sep("=", "Missing method evidence")
+                for gap in missing:
+                    reporter.write_line(gap)
+            skipped = {
+                r["scenario"].removeprefix("tests/coverage/")
+                for r in _rows.values()
+                if r["status"] == "skipped"
+            }
+            if any(gap.split(" / ", 1)[1] not in skipped for gap in missing):
+                session.exitstatus = pytest.ExitCode.TESTS_FAILED
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
     temp.write_text(

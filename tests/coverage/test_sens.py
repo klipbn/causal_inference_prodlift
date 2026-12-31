@@ -21,7 +21,11 @@ def test_hidden() -> None:
         results.append((e.absolute.low <= 2 <= e.absolute.high, b.low <= 2 <= b.high, b.bias))
     ordinary, bounded, bias = np.mean(results, axis=0)
     print(len(results), ordinary, bounded, bias)
-    assert ordinary == 0 and bounded >= 0.91 and abs(bias - 0.5) < 0.02
+    assert (
+        ordinary == 0
+        and bounded >= (0.935 if len(results) >= 2000 else 0.91)
+        and abs(bias - 0.5) < 0.02
+    )
 
 
 def test_null_diagnostics() -> None:

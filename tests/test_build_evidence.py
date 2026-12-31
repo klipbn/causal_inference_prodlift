@@ -92,3 +92,71 @@ def test_golden_measurements() -> None:
     for row in rows:
         if row["status"] == "passed":
             assert row["metrics"], row["scenario"]
+
+
+def test_method_witness(tmp_path: Path) -> None:
+    path = tmp_path / "coverage.json"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "tools.collect_evidence",
+            "tests/coverage/test_experiment.py::test_unit_inference[mean]",
+        ],
+        env=dict(os.environ, PRODLIFT_RUNS="300", PRODLIFT_EVIDENCE=str(path)),
+        check=True,
+    )
+    data = json.loads(path.read_text(encoding="utf-8"))
+    (row,) = data["tests"]
+    assert row["methods"] == {"experiment.mean": 300}
+    assert row["replications"] == 300
+    assert row["seconds"] > 0
+    assert data["audit"]["experiment.mean"]["kind"] == "95% CI"
+    assert "experiment.ratio" not in row["methods"]
+    from tools.coverage_audit import gaps
+
+    link = "experiment.mean / test_experiment.py::test_unit_inference[mean]"
+    assert link not in data["gaps"]
+    assert "experiment.ratio / test_experiment.py::test_unit_inference[ratio]" in data["gaps"]
+    for mutation in (
+        {"methods": {"experiment.mean": 299}},
+        {"methods": {"experiment.ratio": 300}},
+        {"replications": 100},
+        {"status": "skipped"},
+        {"metrics": []},
+        {"scenario": row["scenario"].replace("[mean]", "[ratio]")},
+    ):
+        assert link in gaps(data["audit"], [row | mutation], 300)
+
+    report = subprocess.check_output(
+        [
+            sys.executable,
+            "-c",
+            "import json,sys; from build_evidence import render; print(render('coverage',json.load(sys.stdin)))",
+        ],
+        input=json.dumps(data),
+        cwd="tools",
+        encoding="utf-8",
+    )
+    assert "experiment.mean=300" in report and "| 300 |" in report
+    assert (
+        "| `experiment.mean` | certified | 95% CI | `test_experiment.py::test_unit_inference[mean]` | observed |"
+        in report
+    )
+    assert "**GAP**" in report
+
+
+def test_audit_targets_collect() -> None:
+    from tools.coverage_audit import matrix
+
+    output = subprocess.check_output(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "--color=no", "tests/coverage"],
+        encoding="utf-8",
+    )
+    targets = {
+        f"tests/coverage/{target}" for spec in matrix().values() for target in spec["required"]
+    }
+    assert not targets.difference(output.splitlines())

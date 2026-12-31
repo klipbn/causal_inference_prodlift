@@ -14,6 +14,7 @@ def test_iv(method, weak):
     runs = int(os.getenv("PRODLIFT_RUNS", "300"))
     ar = wald = warnings = 0
     estimates = []
+    errors = []
     for _ in range(runs):
         z, u, v = rng.normal(size=(3, 500))
         d = (0.02 if weak else 1) * z + u
@@ -23,12 +24,17 @@ def test_iv(method, weak):
         ar += 1 in iv.IntervalSet(e.meta["ar"])
         wald += abs(e.absolute.value - 1) <= 1.95996398454 * e.se
         estimates.append(e.absolute.value)
+        errors.append((e.absolute.value - 1, e.se, e.absolute.low <= 1 <= e.absolute.high))
         warnings += e.claim == Claim.ASSOCIATION
     print(method.__name__, weak, ar / runs, wald / runs, warnings / runs)
     assert 0.935 <= ar / runs <= 0.965 if runs >= 2000 else 0.91 <= ar / runs <= 0.985
     if weak:
         assert wald / runs < 0.91 and warnings / runs > 0.95
     else:
+        bias, se, coverage = np.mean(errors, axis=0)
+        print(runs, coverage, 1 - coverage, bias / se)
+        assert 0.935 <= coverage <= 0.965 if runs >= 2000 else 0.91 <= coverage <= 0.985
+        assert abs(bias / se) <= (0.1 if runs >= 2000 else 0.2)
         assert warnings == 0
         assert abs(np.mean(estimates) - 1) < (0.1 if runs >= 2000 else 0.2) * np.std(estimates)
 

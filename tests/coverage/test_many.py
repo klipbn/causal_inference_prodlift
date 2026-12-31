@@ -56,10 +56,16 @@ def test_pool() -> None:
     rng = np.random.default_rng(773)
     for method, sd in [("fixed", 0), ("random", 1)]:
         covered = 0
+        rows = []
         for _ in range(RUNS):
             sample = rng.normal(0, sd, 20) + rng.normal(size=20)
-            ci = lift.meta.pool(estimates(sample), method=method).absolute
+            effect = lift.meta.pool(estimates(sample), method=method)
+            ci = effect.absolute
+            rows.append((ci.value, effect.se, effect.p_value < 0.05))
             covered += int(ci.low <= 0 <= ci.high)
-        print(method, covered / RUNS)
+        bias, se, size = np.mean(rows, axis=0)
+        print(method, RUNS, covered / RUNS, bias / se, size)
+        assert abs(bias / se) <= (0.1 if RUNS >= 2000 else 0.2)
+        assert size <= (0.065 if RUNS >= 2000 else 0.085)
         lo, hi = (0.935, 0.965) if RUNS >= 2000 else (0.91, 0.985)
         assert lo <= covered / RUNS <= hi

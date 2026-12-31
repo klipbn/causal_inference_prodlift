@@ -71,7 +71,10 @@ def _result(
     assumptions=_ASSUMPTIONS,
     references=("arXiv:1911.09511", "arXiv:2301.08958"),
     tier="validated",
-    coverage=("test_rdd_extensions.py::test_threshold_inference",),
+    coverage=(
+        "test_rdd_extensions.py::test_threshold_inference",
+        "test_rdd_extensions.py::test_strong_fuzzy",
+    ),
     inference="Anderson-Rubin",
 )
 def fuzzy(

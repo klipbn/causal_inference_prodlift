@@ -42,7 +42,8 @@ def test_control_selection(monkeypatch):
 
     rng = np.random.default_rng(3)
     hits = np.zeros(3)
-    for _ in range(800):
+    runs = max(800, int(os.getenv("PRODLIFT_RUNS", "300")))
+    for _ in range(runs):
         common = 0.3 * rng.normal(size=(2, 60)).cumsum(1)
         noise = rng.normal(size=(31, 60))
         for j in range(1, 60):
@@ -62,8 +63,8 @@ def test_control_selection(monkeypatch):
         stat = score(y[[0, *nearest(y[:, :54], (0,))]])
         random = score(y[[0, 1 + rng.integers(30)]])
         hits += [abs(stat) > critical, abs(random) > critical, b.p_value(stat) <= 0.05]
-    print(hits / 800)
-    assert hits[0] / 800 > 0.4 and 0.03 <= hits[2] / 800 <= 0.07
+    print(runs, hits / runs)
+    assert hits[0] / runs > 0.4 and 0.03 <= hits[2] / runs <= (0.065 if runs >= 2000 else 0.07)
     assert hits[1] < hits[0]
 
 
@@ -81,7 +82,8 @@ def test_sim_panel():
         assert len(e.tables["placebo"]) == 24
         direct.append(e.p_value < 0.05)
     power = np.reshape(direct, (-1, 3)).mean(0)
-    print(b.size, b.power, b.mde, b.coverage)
+    assert len(direct) == 3 * n
+    print(len(direct) // 3, b.size, b.power, b.mde, b.coverage)
     np.testing.assert_allclose([b.power[x] for x in effects], power, atol=0.03)
     assert b.size <= (0.085 if n <= 300 else 0.065)
     assert b.coverage >= (0.91 if n <= 300 else 0.935)

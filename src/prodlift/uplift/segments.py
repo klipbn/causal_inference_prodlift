@@ -120,6 +120,7 @@ def _contrasts(
     tier="validated",
     coverage=(
         "test_segments.py::test_homogeneous",
+        "test_segments.py::test_segment_intervals",
         "test_segments.py::test_rare_binary",
         "test_segments.py::test_small_groups",
     ),

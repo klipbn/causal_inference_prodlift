@@ -44,4 +44,8 @@ def test_diagnostics():
         )
     size, detection, aa_size = np.mean(rejected, axis=0)
     print(runs, size, detection, aa_size)
-    assert 0.015 < size < 0.09 and detection > 0.95 and 0.035 < aa_size < 0.065
+    assert (
+        0.015 < size <= (0.065 if runs >= 2000 else 0.085)
+        and detection > 0.95
+        and 0.035 < aa_size < 0.065
+    )

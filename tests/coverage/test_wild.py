@@ -42,3 +42,5 @@ def test_joint():
         covered += np.all((lo <= 0) & (hi >= 0))
     print(covered, RUNS)
     assert 0.93 <= covered / RUNS <= 0.97
+    if RUNS >= 2000:
+        assert 0.935 <= covered / RUNS <= 0.965

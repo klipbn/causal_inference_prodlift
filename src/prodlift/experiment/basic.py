@@ -41,7 +41,7 @@ def moment_arm(data: Aggregates, label: Hashable, m: Mean | Ratio) -> Arm:
     references=("doi:10.1093/biomet/34.1-2.28", "doi:10.1111/j.2517-6161.1954.tb00159.x"),
     tier="certified",
     golden=("experiments.mean", "experiments.mean_rel_fieller_welch"),
-    coverage=_COVERAGE,
+    coverage=(*_COVERAGE, "test_stress.py::test_stress"),
     inference="welch",
 )
 def mean(

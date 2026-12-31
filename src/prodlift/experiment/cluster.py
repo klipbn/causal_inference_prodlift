@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from ..core._split import InsufficientClusters, cluster_issue
+from ..core.checks import Check
 from ..core.contracts import Ratio, Trial
 from ..core.effect import Effect, Interval
 from ..core.errors import DataProblem
@@ -87,7 +88,12 @@ def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Inte
     references=("arXiv:2205.03285", "arXiv:1710.02926", "arXiv:1803.06336"),
     tier="certified",
     golden=("experiments.mean.effect_size", "experiments.ratio.effect_size"),
-    coverage=("test_factorial.py::test_randomized", "test_factorial.py::test_cluster_ratio"),
+    coverage=(
+        "test_factorial.py::test_randomized",
+        "test_factorial.py::test_cluster_ratio",
+        "test_stress.py::test_stress",
+        "test_stress.py::test_wild_unequal",
+    ),
     inference="cluster",
 )
 def cluster(
@@ -107,6 +113,7 @@ def cluster(
     use t(G-1) from 30 clusters, invert restricted Webb tests for 6 to 29,
     and invert exact permutations under complete cluster randomization and
     constant additive effects below 6. Exact intervals may be unbounded.
+    With 6 to 29 unequally sized clusters the wild bootstrap can overreject.
 
     Examples
     --------
@@ -141,6 +148,9 @@ def cluster(
         y = np.array([float(m - means[0]) for m in means])[c]
         fit = ols(y, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
         p, interval = _wild(fit, e, seed, draws)
+        if min(counts) != max(counts):
+            warning = Check("experiment.wild_unequal", "warn", params={"summary": True})
+            e = replace(e, checks=(*e.checks, warning))
     return replace(
         e, absolute=interval, p_value=p, inference="permutation" if g < 6 else "wild_cluster"
     )

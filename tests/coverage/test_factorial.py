@@ -51,6 +51,7 @@ def test_cluster_ratio():
         df = pd.DataFrame({"c": c, "z": c % 2, "y": y, "d": d})
         t = lift.Trial(df, "z", 0, (lift.Ratio("m", "y", "d"),), cluster="c")
         e = lift.experiment.ratio(t, metric="m")
+        assert e.method == "experiment.cluster" and e.inference == "cluster_delta"
         results.append(
             (e.absolute.value, e.se, e.absolute.low <= 0 <= e.absolute.high, e.p_value < 0.05)
         )

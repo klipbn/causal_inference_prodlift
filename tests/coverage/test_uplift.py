@@ -49,7 +49,8 @@ def test_accuracy(fit):
     rng = np.random.default_rng(83)
     wins = 0
     losses = []
-    for _ in range(100):
+    runs = int(os.getenv("PRODLIFT_RUNS", "300")) if fit is uplift.learner else 100
+    for _ in range(runs):
         x = rng.uniform(-1, 1, (2000, 6))
         a, b, c = x.T[:3]
         p = 0.5 + 0.22 * a * b + 0.18 * c**2 - 0.1
@@ -72,8 +73,8 @@ def test_accuracy(fit):
         t, r, candidate = [np.mean((model.predict(z) - 1 - z[:, 0]) ** 2) for model in candidates]
         losses.append((t, r, candidate))
         wins += max(r, candidate) < t
-    print("wins", wins, "MSE T R", fit.__name__, np.mean(losses, axis=0))
-    assert wins >= 95
+    print(runs, "wins", wins, "MSE T R", fit.__name__, np.mean(losses, axis=0))
+    assert wins >= 0.95 * runs
 
 
 @pytest.mark.parametrize(

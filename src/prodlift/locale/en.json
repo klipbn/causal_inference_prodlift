@@ -173,6 +173,7 @@
   "method.experiment.cluster": "Cluster-randomized difference in means or ratios of sums",
   "method.experiment.cace": "Complier average causal effect",
   "method.experiment.interaction": "Interaction of two assignments",
+  "experiment.wild_unequal": "With few clusters of unequal size, wild bootstrap intervals can be too narrow and false positives too frequent. Add independent clusters or use a randomization test matching the assignment.",
   "experiment.cluster": "Specify a cluster with a single assignment per cluster.",
   "experiment.binary": "Specify a binary 0/1 column. Check {column}.",
   "experiment.first_stage": "Exposure must increase under treatment. Check exposure and assignment.",

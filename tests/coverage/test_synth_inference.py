@@ -25,5 +25,5 @@ def test_split_ar() -> None:
     point, lo, hi = np.array(estimates).T
     coverage = np.mean((lo <= 2) & (2 <= hi))
     print(runs, coverage, np.mean(point) - 2, np.mean(hi - lo))
-    assert np.isfinite(estimates).all() and coverage >= 0.9
+    assert np.isfinite(estimates).all() and coverage >= (0.935 if runs >= 2000 else 0.91)
     assert abs(np.mean(point) - 2) / np.std(point) < (0.2 if runs < 2000 else 0.1)
