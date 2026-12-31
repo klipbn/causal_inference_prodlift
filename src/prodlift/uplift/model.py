@@ -11,6 +11,7 @@ from numpy.typing import ArrayLike, NDArray
 from ..core.contracts import CrossSection
 from ..core.effect import Effect
 from ..core.errors import invalid_field
+from ..core.i18n import tr
 from ..core.registry import MethodSpec
 
 Vector = NDArray[np.float64]
@@ -46,6 +47,10 @@ class UpliftModel:
     covariates: tuple[str, ...]
     _predict: Callable[[Vector], Vector]
     _training: NDArray[np.uint64]
+
+    def summary(self, lang: str | None = None) -> str:
+        """Describe the result in the requested language."""
+        return tr("summary.model", lang, n=len(self.scores)) + " " + self.effect.summary(lang)
 
     @property
     def meta(self) -> Mapping[str, Any]:

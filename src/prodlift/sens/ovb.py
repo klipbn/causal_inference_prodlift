@@ -24,6 +24,10 @@ class OvbResult:
     bounds: pd.DataFrame
     message: str
 
+    def summary(self, lang: str | None = None) -> str:
+        """Describe the result in the requested language."""
+        return tr("sens.rv", lang, rv=self.rv)
+
 
 def _bound(k: float, rd: float, fy: float, b: float, se: float, df: float) -> dict[str, float]:
     dz = k * rd / (1 - rd)

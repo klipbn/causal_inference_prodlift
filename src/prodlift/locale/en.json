@@ -1,4 +1,12 @@
 {
+  "stats.set": "Confidence set",
+  "summary.missing": "unavailable",
+  "summary.break": "The smallest M on the grid whose interval includes zero is {m:g}.",
+  "summary.no_break": "No interval on the tested grid includes zero.",
+  "summary.model": "Training sample of {n} observations. Evaluate rankings on independent data.",
+  "summary.qini": "Normalized Qini area above random ranking is {area:.4g}. Check performance on independent data.",
+  "summary.switch": "Schedule with {n} blocks, nominal block length {block}. MDE {mde}, floor {floor} in outcome units.",
+  "summary.geo": "Regions in test and control groups — {test} and {control}. Cost {cost} region-periods. Holdout relative MDE {mde}, false positive rate {size}.",
   "agent.serve": "Serve MCP over stdio using existing data and report directories",
   "agent.extra": "Install MCP support with pip install 'prodlift[mcp]'",
   "agent.platform": "Secure file access is unavailable. Use Windows or a system with dir_fd and no-follow support.",

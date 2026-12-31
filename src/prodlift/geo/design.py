@@ -25,6 +25,19 @@ class GeoDesign:
     cost: int
     horizon: int
 
+    def summary(self, lang: str | None = None) -> str:
+        """Describe the result in the requested language."""
+        missing = tr("summary.missing", lang)
+        return tr(
+            "summary.geo",
+            lang,
+            test=len(self.test),
+            control=len(self.control),
+            cost=self.cost,
+            mde=missing if self.mde is None else f"{self.mde:.2%}",
+            size=missing if self.size is None else f"{self.size:.2%}",
+        )
+
 
 def _select(
     p: Panel,

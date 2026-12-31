@@ -50,25 +50,27 @@ creates a fresh default.
 
 | Design lines | Snapshot lines | Call and result differences |
 | --- | --- | --- |
-| 286–297 | 587–604 | All 15 DiD functions retain the named inputs. Imputation also accepts bands and balance horizon. Bacon, honest and pretrend power omit the common inference arguments. |
-| 298–303 | 899–909 | All 11 synthetic methods retain their tuning parameters. Multi-outcome returns EffectTable. SC adds an AR bound, SDID adds weight switches and draws, factor adds draws. |
-| 304–306 | 743–745 | ITS and counterfactual follow the outline. Structural uses level for the model and confidence for interval coverage. |
-| 307–312 | 606–620 | Analyze accepts positional adjustment and sequential flags plus primary outcomes. Per-metric estimators add variant selection where applicable, cluster and quantile add draws, sequential adds monitoring controls and budget split accepts spend. Shrinkage takes effects alone. |
-| 313–317 | 581–585 | Power functions expose history and distribution settings. SRM adds alpha, AA accepts positional draws and backtest adds parameters, jobs, history and unit controls. |
-| 318–325 | 895–897, 641–648 | Switchback adds assignment and schedule controls. Geo design adds search limits, lift accepts method parameters, trimmed match accepts trim. Exposure adds contrast and draws. Two-stage returns EffectTable. |
-| 326–332 | 681–690, 737–741 | Entropy balance defaults to ATT. Match can return a design DataFrame. AIPW preserves five folds and repeats. DML uses clip where applicable. Negative control adds estimator and reference. OVB and E-value keep their named results. DML OVB, Rosenbaum and tipping point return DmlBound, Rosenbaum and TippingPoint. |
-| 333–338 | 698–703, 653–659 | Sharp and fuzzy default to order one, kink to two. Local randomization allows automatic window choice and uses reps. Density and placebo cutoffs accept h and donut respectively. IV adds robustness, exclusion and model controls where applicable. |
-| 339–344 | 936–942 | Learner and select expose repeats and trim. Gates adds repeats and rate adds draws. Qini, policy and segments retain the named inputs. Learner uses propensity, observational estimators use propensity_model. |
-| 345–353 | 670–677, 695–696, 629–632 | Both maturity forms, PPI and surrogate index keep the stated names. Mediation adds fitting and resampling controls. QTE returns EffectTable for multiple quantiles. All four explanations return Contributions, with permutations and alpha for segments. Pool takes effects and method. |
-| 354–358 | 518–531 | Graph supports latent and isolated nodes, all six listed methods, check_adjustment and a module-level test. |
+| 286–297 | 593–611 | All 15 DiD functions retain the named inputs. Imputation also accepts bands and balance horizon. Bacon, honest and pretrend power omit the common inference arguments. |
+| 298–303 | 911–921 | All 11 synthetic methods retain their tuning parameters. Multi-outcome returns EffectTable. SC adds an AR bound, SDID adds weight switches and draws, factor adds draws. |
+| 304–306 | 754–756 | ITS and counterfactual follow the outline. Structural uses level for the model and confidence for interval coverage. |
+| 307–312 | 613–627 | Analyze accepts positional adjustment and sequential flags plus primary outcomes. Per-metric estimators add variant selection where applicable, cluster and quantile add draws, sequential adds monitoring controls and budget split accepts spend. Shrinkage takes effects alone. |
+| 313–317 | 587–591 | Power functions expose history and distribution settings. SRM adds alpha, AA accepts positional draws and backtest adds parameters, jobs, history and unit controls. |
+| 318–325 | 907–909, 649–656 | Switchback adds assignment and schedule controls. Geo design adds search limits, lift accepts method parameters, trimmed match accepts trim. Exposure adds contrast and draws. Two-stage returns EffectTable. |
+| 326–332 | 690–699, 748–752 | Entropy balance defaults to ATT. Match can return a design DataFrame. AIPW preserves five folds and repeats. DML uses clip where applicable. Negative control adds estimator and reference. OVB and E-value keep their named results. DML OVB, Rosenbaum and tipping point return DmlBound, Rosenbaum and TippingPoint. |
+| 333–338 | 707–712, 662–668 | Sharp and fuzzy default to order one, kink to two. Local randomization allows automatic window choice and uses reps. Density and placebo cutoffs accept h and donut respectively. IV adds robustness, exclusion and model controls where applicable. |
+| 339–344 | 953–959 | Learner and select expose repeats and trim. Gates adds repeats and rate adds draws. Qini, policy and segments retain the named inputs. Learner uses propensity, observational estimators use propensity_model. |
+| 345–353 | 679–686, 704–705, 636–639 | Both maturity forms, PPI and surrogate index keep the stated names. Mediation adds fitting and resampling controls. QTE returns EffectTable for multiple quantiles. All four explanations return Contributions, with permutations and alpha for segments. Pool takes effects and method. |
+| 354–358 | 524–537 | Graph supports latent and isolated nodes, all six listed methods, check_adjustment and a module-level test. |
 
-For the small results in design lines 360–374, use `summary(lang)` on
-Policy, Maturity and Contributions. HonestResult, OvbResult, EValue,
-IntervalSet, Curve, UpliftModel, SwitchbackDesign and GeoDesign expose data
-directly without that common method. Curve exposes `n`, `qini`, `uplift`,
-`qini_auc`, `uplift_auc` and `auuc` in place of generic x, y and area
-(snapshot lines 45–51). The other listed fields and predict/assign methods
-are present.
+All eleven small results in design lines 360–374 support
+`summary(lang=None)`. See snapshot lines 28, 51, 111, 190, 252, 286,
+595, 647, 661, 731 and 740. The listed fields and prediction and assignment
+methods are present. For Curve (lines 45–55), `x` is the prefix count
+(`n`) and `y` is incremental responses (`qini`). Both the observed
+and perfect curves use counts on the horizontal axis. The dimensionless
+`area` (`qini_auc`) divides their areas above random ranking, observed
+over perfect. Use `uplift` and `uplift_auc` (also `auuc`) for the
+separate uplift curve.
 
 ## Reviewing a change
 

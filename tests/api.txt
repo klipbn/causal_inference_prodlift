@@ -43,12 +43,16 @@ prodlift.CrossSection.running field str | None
 prodlift.CrossSection.treatment field str | None
 prodlift.CrossSection.weight field str | None
 prodlift.Curve class(POSITIONAL_OR_KEYWORD n:NDArray[float64], POSITIONAL_OR_KEYWORD qini:NDArray[float64], POSITIONAL_OR_KEYWORD uplift:NDArray[float64], POSITIONAL_OR_KEYWORD qini_auc:float, POSITIONAL_OR_KEYWORD uplift_auc:float) -> None
+prodlift.Curve.area property (POSITIONAL_OR_KEYWORD self) -> float
 prodlift.Curve.auuc property (POSITIONAL_OR_KEYWORD self) -> float
 prodlift.Curve.n field NDArray[float64]
 prodlift.Curve.qini field NDArray[float64]
 prodlift.Curve.qini_auc field float
+prodlift.Curve.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.Curve.uplift field NDArray[float64]
 prodlift.Curve.uplift_auc field float
+prodlift.Curve.x property (POSITIONAL_OR_KEYWORD self) -> NDArray[float64]
+prodlift.Curve.y property (POSITIONAL_OR_KEYWORD self) -> NDArray[float64]
 prodlift.DataProblem class(*args)
 prodlift.Decision class(POSITIONAL_OR_KEYWORD unit_value:float | Normal | Uniform | Triangular, POSITIONAL_OR_KEYWORD scale:float | Normal | Uniform | Triangular, POSITIONAL_OR_KEYWORD cost:float | Normal | Uniform | Triangular=0.0, POSITIONAL_OR_KEYWORD horizon:int=1, POSITIONAL_OR_KEYWORD half_life:float | None=null, POSITIONAL_OR_KEYWORD min_effect:float=0.0, POSITIONAL_OR_KEYWORD max_loss:float | None=null, POSITIONAL_OR_KEYWORD currency:str="RUB") -> None
 prodlift.Decision.cost field float | Normal | Uniform | Triangular
@@ -245,6 +249,7 @@ prodlift.SwitchbackDesign.n_blocks field int
 prodlift.SwitchbackDesign.reason field str | None
 prodlift.SwitchbackDesign.schedule field NDArray[bool]
 prodlift.SwitchbackDesign.starts field tuple[int,...]
+prodlift.SwitchbackDesign.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.Trial class(POSITIONAL_OR_KEYWORD data:DataFrame | Aggregates, POSITIONAL_OR_KEYWORD variant:str, POSITIONAL_OR_KEYWORD control:Hashable, POSITIONAL_OR_KEYWORD metrics:tuple[Mean | Ratio | Quantile,...], POSITIONAL_OR_KEYWORD unit:str | None=null, POSITIONAL_OR_KEYWORD cluster:str | None=null, POSITIONAL_OR_KEYWORD strata:str | None=null, POSITIONAL_OR_KEYWORD exposed:str | None=null, POSITIONAL_OR_KEYWORD time:str | None=null, POSITIONAL_OR_KEYWORD expected_split:Mapping[Hashable,float] | None=null, KEYWORD_ONLY on_bad_rows:Literal[raise,drop]="raise") -> None
 prodlift.Trial.aggregates function(POSITIONAL_OR_KEYWORD self) -> Aggregates
 prodlift.Trial.cluster field str | None
@@ -278,6 +283,7 @@ prodlift.UpliftModel.overlaps function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR
 prodlift.UpliftModel.predict function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike | DataFrame) -> NDArray[float64]
 prodlift.UpliftModel.scores field NDArray[float64]
 prodlift.UpliftModel.spec field MethodSpec
+prodlift.UpliftModel.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.Verdict class(POSITIONAL_OR_KEYWORD code:str, POSITIONAL_OR_KEYWORD required_n:int | None=null, POSITIONAL_OR_KEYWORD basis:str="units") -> None
 prodlift.Verdict.basis field str
 prodlift.Verdict.code field str
@@ -586,6 +592,7 @@ prodlift.design.srm (POSITIONAL_OR_KEYWORD trial:Trial, KEYWORD_ONLY alpha:float
 prodlift.did module
 prodlift.did.HonestResult class(POSITIONAL_OR_KEYWORD table:DataFrame, POSITIONAL_OR_KEYWORD breakdown:float | None) -> None
 prodlift.did.HonestResult.breakdown field float | None
+prodlift.did.HonestResult.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.did.HonestResult.table field DataFrame
 prodlift.did.att_gt (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY control:str="not_yet", KEYWORD_ONLY method:str="dr", KEYWORD_ONLY base:str="varying", KEYWORD_ONLY anticipation:int=0, KEYWORD_ONLY aggregate:str="simple", KEYWORD_ONLY bands:str="pointwise", KEYWORD_ONLY balance_horizon:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
 prodlift.did.bacon (POSITIONAL_OR_KEYWORD panel:Panel) -> DataFrame
@@ -637,6 +644,7 @@ prodlift.geo.GeoDesign.cost field int
 prodlift.geo.GeoDesign.horizon field int
 prodlift.geo.GeoDesign.mde field float | None
 prodlift.geo.GeoDesign.size field float | None
+prodlift.geo.GeoDesign.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.geo.GeoDesign.test field tuple[Any,...]
 prodlift.geo.design (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD n_test:int, POSITIONAL_OR_KEYWORD horizon:int | Sequence[int], POSITIONAL_OR_KEYWORD method:str="synth.sdid", POSITIONAL_OR_KEYWORD candidates:int=500, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY params:Mapping[str,Any] | None=null, KEYWORD_ONLY effects:Sequence[float]=(0.005,0.01,0.02,0.03,0.05,0.1,0.2,0.5), KEYWORD_ONLY max_runs:int=50) -> GeoDesign
 prodlift.geo.lift (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD spend:float | Sequence[float] | None=null, POSITIONAL_OR_KEYWORD method:str="synth.sdid", KEYWORD_ONLY params:Mapping[str,Any] | None=null) -> Effect
@@ -650,6 +658,7 @@ prodlift.iv module
 prodlift.iv.IntervalSet class(POSITIONAL_OR_KEYWORD parts:tuple[tuple[float,float],...]) -> None
 prodlift.iv.IntervalSet.__contains__ function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD value:float) -> bool
 prodlift.iv.IntervalSet.parts field tuple[tuple[float,float],...]
+prodlift.iv.IntervalSet.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.iv.anderson_rubin (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY robust:bool=true, KEYWORD_ONLY f_df:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> IntervalSet
 prodlift.iv.dml_iivm (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD outcome_model:Any=null, POSITIONAL_OR_KEYWORD treatment_model:Any=null, POSITIONAL_OR_KEYWORD instrument_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=1, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY clip:float=0.01, KEYWORD_ONLY assume_exclusion:bool=false, KEYWORD_ONLY exclusion:str | None=null) -> Effect
 prodlift.iv.dml_pliv (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD outcome_model:Any=null, POSITIONAL_OR_KEYWORD treatment_model:Any=null, POSITIONAL_OR_KEYWORD instrument_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=1, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY assume_exclusion:bool=false, KEYWORD_ONLY exclusion:str | None=null) -> Effect
@@ -719,6 +728,7 @@ prodlift.sens.EValue class(POSITIONAL_OR_KEYWORD point:float, POSITIONAL_OR_KEYW
 prodlift.sens.EValue.limit field float
 prodlift.sens.EValue.message field str
 prodlift.sens.EValue.point field float
+prodlift.sens.EValue.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.sens.OvbResult class(POSITIONAL_OR_KEYWORD estimate:float, POSITIONAL_OR_KEYWORD se:float, POSITIONAL_OR_KEYWORD rv:float, POSITIONAL_OR_KEYWORD rv_alpha:float, POSITIONAL_OR_KEYWORD partial_r2:float, POSITIONAL_OR_KEYWORD bounds:DataFrame, POSITIONAL_OR_KEYWORD message:str) -> None
 prodlift.sens.OvbResult.bounds field DataFrame
 prodlift.sens.OvbResult.estimate field float
@@ -727,6 +737,7 @@ prodlift.sens.OvbResult.partial_r2 field float
 prodlift.sens.OvbResult.rv field float
 prodlift.sens.OvbResult.rv_alpha field float
 prodlift.sens.OvbResult.se field float
+prodlift.sens.OvbResult.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.sens.Rosenbaum class(POSITIONAL_OR_KEYWORD gamma:float, POSITIONAL_OR_KEYWORD p_value:float, POSITIONAL_OR_KEYWORD message:str) -> None
 prodlift.sens.Rosenbaum.gamma field float
 prodlift.sens.Rosenbaum.message field str
@@ -892,6 +903,7 @@ prodlift.switchback.SwitchbackDesign.n_blocks field int
 prodlift.switchback.SwitchbackDesign.reason field str | None
 prodlift.switchback.SwitchbackDesign.schedule field NDArray[bool]
 prodlift.switchback.SwitchbackDesign.starts field tuple[int,...]
+prodlift.switchback.SwitchbackDesign.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.switchback.design (POSITIONAL_OR_KEYWORD periods:int, POSITIONAL_OR_KEYWORD clusters:int, POSITIONAL_OR_KEYWORD carryover:int, POSITIONAL_OR_KEYWORD history:Panel | None=null, KEYWORD_ONLY assignment:Literal[balanced,random]="balanced", KEYWORD_ONLY n_blocks:int | None=null, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY lang:str | None=null) -> SwitchbackDesign
 prodlift.switchback.effect (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD carryover:int=0, POSITIONAL_OR_KEYWORD method:str="auto", KEYWORD_ONLY covariates:bool=true, KEYWORD_ONLY starts:tuple[int,...] | None=null, KEYWORD_ONLY assignment:str="random", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY draws:int=1999, KEYWORD_ONLY seed:int=0) -> Effect
 prodlift.switchback.randomization_test (POSITIONAL_OR_KEYWORD panel:Panel, POSITIONAL_OR_KEYWORD design:SwitchbackDesign, POSITIONAL_OR_KEYWORD carryover:int=0, POSITIONAL_OR_KEYWORD draws:int=2000, KEYWORD_ONLY null:Literal[effect,carryover,anticipation]="effect", KEYWORD_ONLY seed:int=0, KEYWORD_ONLY lang:str | None=null) -> Check
@@ -909,12 +921,16 @@ prodlift.synth.staggered (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY poolin
 prodlift.synth.trop (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
 prodlift.uplift module
 prodlift.uplift.Curve class(POSITIONAL_OR_KEYWORD n:NDArray[float64], POSITIONAL_OR_KEYWORD qini:NDArray[float64], POSITIONAL_OR_KEYWORD uplift:NDArray[float64], POSITIONAL_OR_KEYWORD qini_auc:float, POSITIONAL_OR_KEYWORD uplift_auc:float) -> None
+prodlift.uplift.Curve.area property (POSITIONAL_OR_KEYWORD self) -> float
 prodlift.uplift.Curve.auuc property (POSITIONAL_OR_KEYWORD self) -> float
 prodlift.uplift.Curve.n field NDArray[float64]
 prodlift.uplift.Curve.qini field NDArray[float64]
 prodlift.uplift.Curve.qini_auc field float
+prodlift.uplift.Curve.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.uplift.Curve.uplift field NDArray[float64]
 prodlift.uplift.Curve.uplift_auc field float
+prodlift.uplift.Curve.x property (POSITIONAL_OR_KEYWORD self) -> NDArray[float64]
+prodlift.uplift.Curve.y property (POSITIONAL_OR_KEYWORD self) -> NDArray[float64]
 prodlift.uplift.Policy class(POSITIONAL_OR_KEYWORD value:dict[str,Interval], POSITIONAL_OR_KEYWORD share:float, POSITIONAL_OR_KEYWORD cost:float, POSITIONAL_OR_KEYWORD evaluation_rows:NDArray[int64], POSITIONAL_OR_KEYWORD _names:tuple[str,...], POSITIONAL_OR_KEYWORD _predict:Callable[[NDArray[float64]],NDArray[float64]], POSITIONAL_OR_KEYWORD _limit:int | None, POSITIONAL_OR_KEYWORD _tree:_Node | None, POSITIONAL_OR_KEYWORD _overlap:bool, POSITIONAL_OR_KEYWORD _unit:float, POSITIONAL_OR_KEYWORD _price:float, POSITIONAL_OR_KEYWORD _ranking:Callable[[NDArray[float64]],NDArray[float64]] | _Replay | None) -> None
 prodlift.uplift.Policy.assign function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike | DataFrame, KEYWORD_ONLY score:ArrayLike | None=null) -> NDArray[bool]
 prodlift.uplift.Policy.cost field float
@@ -933,6 +949,7 @@ prodlift.uplift.UpliftModel.overlaps function(POSITIONAL_OR_KEYWORD self, POSITI
 prodlift.uplift.UpliftModel.predict function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD X:ArrayLike | DataFrame) -> NDArray[float64]
 prodlift.uplift.UpliftModel.scores field NDArray[float64]
 prodlift.uplift.UpliftModel.spec field MethodSpec
+prodlift.uplift.UpliftModel.summary function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD lang:str | None=null) -> str
 prodlift.uplift.gates (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD score:ArrayLike | UpliftModel, POSITIONAL_OR_KEYWORD groups:int=5, KEYWORD_ONLY repeats:int=11, KEYWORD_ONLY seed:int=0) -> EffectTable
 prodlift.uplift.learner (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY kind:str="dr", KEYWORD_ONLY outcome_model:Any=null, KEYWORD_ONLY propensity:Any=null, KEYWORD_ONLY effect_model:Any=null, KEYWORD_ONLY folds:ArrayLike=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95) -> UpliftModel
 prodlift.uplift.policy (POSITIONAL_OR_KEYWORD cs:CrossSection, POSITIONAL_OR_KEYWORD score:UpliftModel | ArrayLike | Callable[[NDArray[float64]],NDArray[float64]], KEYWORD_ONLY value:float=1.0, KEYWORD_ONLY cost:float=0.0, KEYWORD_ONLY budget:float | None=null, KEYWORD_ONLY kind:str="threshold", KEYWORD_ONLY seed:int=0) -> Policy

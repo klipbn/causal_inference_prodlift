@@ -20,6 +20,12 @@ class HonestResult:
     table: pd.DataFrame
     breakdown: float | None
 
+    def summary(self, lang: str | None = None) -> str:
+        """Describe the result in the requested language."""
+        if self.breakdown is None:
+            return tr("summary.no_break", lang)
+        return tr("summary.break", lang, m=self.breakdown)
+
 
 @method(
     id="did.honest",

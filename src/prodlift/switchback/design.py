@@ -40,6 +40,18 @@ class SwitchbackDesign:
     assignment: Literal["balanced", "random"]
     reason: str | None
 
+    def summary(self, lang: str | None = None) -> str:
+        """Describe the result in the requested language."""
+        missing = tr("summary.missing", lang)
+        return tr(
+            "summary.switch",
+            lang,
+            n=self.n_blocks,
+            block=self.block,
+            mde=missing if self.mde is None else f"{self.mde:.4g}",
+            floor=missing if self.floor is None else f"{self.floor:.4g}",
+        )
+
 
 def _starts(
     periods: int, clusters: int, m: int, count: int | None, lang: str | None

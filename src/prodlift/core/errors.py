@@ -62,9 +62,13 @@ def invalid_field(field: str) -> DataProblem:
 
 def stats_message(key: str) -> str:
     """Resolve engine diagnostics without importing higher layers in stats."""
+    return _stats_message(key)
+
+
+def _stats_message(key: str, lang: str | None = None) -> str:
     from .i18n import tr
 
-    return tr("stats." + key)
+    return tr("stats." + key, lang)
 
 
 def invalid_data(field: str) -> DataProblem:

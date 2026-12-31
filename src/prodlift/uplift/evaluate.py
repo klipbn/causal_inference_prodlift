@@ -25,6 +25,28 @@ class Curve:
     qini_auc: float
     uplift_auc: float
 
+    def summary(self, lang: str | None = None) -> str:
+        """Describe the result in the requested language."""
+        return tr("summary.qini", lang, area=self.area)
+
+    @property
+    def x(self) -> Vector:
+        """Prefix sizes in observations, including zero, at tied score boundaries."""
+        return self.n
+
+    @property
+    def y(self) -> Vector:
+        """Incremental responses on the Qini curve at each prefix size."""
+        return self.qini
+
+    @property
+    def area(self) -> float:
+        """Dimensionless Qini area above random relative to perfect ranking.
+
+        Both excess areas integrate response counts over observation counts.
+        """
+        return self.qini_auc
+
     @property
     def auuc(self) -> float:
         """Normalized area under the uplift curve."""

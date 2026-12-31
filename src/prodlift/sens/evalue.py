@@ -15,6 +15,10 @@ class EValue:
     limit: float
     message: str
 
+    def summary(self, lang: str | None = None) -> str:
+        """Describe the result in the requested language."""
+        return tr("sens.ev", lang, point=self.point, limit=self.limit)
+
 
 def _ev(rr: float) -> float:
     r = max(rr, 1 / rr)
