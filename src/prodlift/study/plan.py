@@ -13,7 +13,7 @@ from ..core._split import market_rows
 from ..core._tables import Table
 from ..core.checks import Check
 from ..core.contracts import CrossSection, Panel, Series, Trial
-from ..core.errors import NotIdentified
+from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..stats import logit
 from ._delay import delay_checks
@@ -32,6 +32,23 @@ def _context(data: Table, budget: bool, assignment: str = "") -> _Context:
     if isinstance(c.data, Series):
         _series_context(c.data, c)
     return c
+
+
+def _aggregate_series(data: Panel, a: PanelArrays, c: _Context, dates: list[Any]) -> None:
+    # A cross-unit mean has no independent control series.
+    # Contract weights include the denominator for ratio outcomes.
+    valid = np.isfinite(a.Y) & np.isfinite(a.weights)
+    weights = np.where(valid, a.weights, 0.0)
+    mean = np.sum(np.where(valid, a.Y, 0.0) * weights, axis=0) / weights.sum(axis=0)
+    frame = pd.DataFrame({data.time: dates, data.outcome: mean})
+    # Preserve the actual launch date in the protocol, but fit only
+    # complete periods, including for staggered partial launches.
+    frame = frame.loc[~a.launch.any(axis=0)]
+    post = frame.loc[frame[data.time] >= c.start, data.time]
+    if post.empty:
+        c.flags.add("none")
+        return
+    c.data = Series(frame, data.time, data.outcome, post.iloc[0])
 
 
 def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
@@ -90,20 +107,7 @@ def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
         if c.post > 1 and donors:
             c.checks.append(Check("study.first", "warn"))
     if not donors and c.pre and "correction" not in c.flags:
-        # A cross-unit mean has no independent control series.
-        # Contract weights include the denominator for ratio outcomes.
-        valid = np.isfinite(a.Y) & np.isfinite(a.weights)
-        weights = np.where(valid, a.weights, 0.0)
-        mean = np.sum(np.where(valid, a.Y, 0.0) * weights, axis=0) / weights.sum(axis=0)
-        frame = pd.DataFrame({data.time: dates, data.outcome: mean})
-        # Preserve the actual launch date in the protocol, but fit only
-        # complete periods, including for staggered partial launches.
-        frame = frame.loc[~a.launch.any(axis=0)]
-        post = frame.loc[frame[data.time] >= c.start, data.time]
-        if post.empty:
-            c.flags.add("none")
-            return
-        c.data = Series(frame, data.time, data.outcome, post.iloc[0])
+        _aggregate_series(data, a, c, dates)
 
 
 def _did_support(a: PanelArrays, c: _Context, end: int) -> None:
@@ -276,6 +280,24 @@ def _input(name: str, c: _Context, original: Table) -> Table:
     if name == "did.two_by_two" and isinstance(data, Panel) and c.pre == 1:
         return data.window(data.data[data.time].min(), c.start)
     return data
+
+
+def _estimation_input(
+    name: str, c: _Context, original: Table, plan: PlanReport, lang: str
+) -> tuple[Table, pd.Series]:
+    spec = registry.lookup(name)
+    if spec.kind != "estimator":
+        raise DataProblem(tr("registry.replay", lang, id=name))
+    row = plan.table.set_index("method").loc[name]
+    data = _input(name, c, original)
+    if not isinstance(data, spec.needs):
+        raise DataProblem(tr("study.input", lang))
+    if row.reason_key == "graph":
+        raise DataProblem(row.reason)
+    blocked = {"cutoff", "instrument", "input", "design"}
+    if name.startswith(("rdd.", "iv.")) and row.reason_key in blocked:
+        raise DataProblem(row.reason)
+    return data, row
 
 
 def _screen(

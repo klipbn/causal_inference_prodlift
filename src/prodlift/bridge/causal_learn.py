@@ -68,6 +68,20 @@ def _extension(matrix: np.ndarray, names: list[str]) -> Hypothesis:
     return graph
 
 
+def _pc_data(data: pd.DataFrame) -> tuple[list[str], np.ndarray]:
+    if not isinstance(data, pd.DataFrame) or not data.columns.is_unique or data.shape[1] < 2:
+        raise invalid_field("data")
+    names = list(data.columns)
+    Graph([], nodes=names)
+    try:
+        values = data.to_numpy(dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise invalid_field("data") from exc
+    if len(values) <= 3 or not np.isfinite(values).all() or np.any(np.ptp(values, axis=0) == 0):
+        raise invalid_field("data")
+    return names, values
+
+
 @method(
     id="bridge.causal_learn.pc",
     needs=pd.DataFrame,
@@ -100,16 +114,7 @@ def pc(
         raise MissingExtra(tr("other.missing", package="causal-learn")) from exc
     if not 0 < alpha < 1 or not isinstance(bootstrap, int) or bootstrap < 1:
         raise invalid_field("alpha, bootstrap")
-    if not isinstance(data, pd.DataFrame) or not data.columns.is_unique or data.shape[1] < 2:
-        raise invalid_field("data")
-    names = list(data.columns)
-    Graph([], nodes=names)
-    try:
-        values = data.to_numpy(dtype=float)
-    except (TypeError, ValueError) as exc:
-        raise invalid_field("data") from exc
-    if len(values) <= 3 or not np.isfinite(values).all() or np.any(np.ptp(values, axis=0) == 0):
-        raise invalid_field("data")
+    names, values = _pc_data(data)
     # Count potential tests before adaptive pruning by PC.
     remaining = len(names) - 2
     depth = params.get("max_k")

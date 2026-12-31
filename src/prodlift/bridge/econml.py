@@ -14,6 +14,15 @@ from ..uplift.learner import _shared
 from ..uplift.model import UpliftModel, Vector
 
 
+def _validate_forest(cs: CrossSection, folds: int, params: dict[str, Any]) -> None:
+    if not cs.covariates or {cs.treatment, cs.outcome}.intersection(cs.covariates):
+        raise invalid_field("covariates")
+    if not isinstance(folds, (int, np.integer)) or folds < 2:
+        raise invalid_field("folds")
+    if "random_state" in params or not params.get("honest", True):
+        raise invalid_field("seed, honest")
+
+
 def forest(
     cs: CrossSection,
     *,
@@ -44,12 +53,7 @@ def forest(
         forest_class = import_module("econml.grf").CausalForest
     except ImportError as exc:
         raise MissingExtra(tr("forest.missing")) from exc
-    if not cs.covariates or {cs.treatment, cs.outcome}.intersection(cs.covariates):
-        raise invalid_field("covariates")
-    if not isinstance(folds, (int, np.integer)) or folds < 2:
-        raise invalid_field("folds")
-    if "random_state" in params or not params.get("honest", True):
-        raise invalid_field("seed, honest")
+    _validate_forest(cs, folds, params)
     ate, (p, m0, m1), scores, oof = _shared(
         cs, outcome_model, propensity, folds, repeats, trim, seed, level
     )

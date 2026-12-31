@@ -21,7 +21,16 @@ from ..decide import Decision, Money, Verdict
 from ..refute import RefutationReport
 from ._observational import diagnostics
 from .neighbours import _neighbours
-from .plan import PlanReport, _Context, _history, _input, _options, _recommend, build
+from .plan import (
+    PlanReport,
+    _Context,
+    _estimation_input,
+    _history,
+    _input,
+    _options,
+    _recommend,
+    build,
+)
 
 
 @dataclass(frozen=True)
@@ -217,22 +226,7 @@ class Study:
         plan: PlanReport,
         components: list[Effect] | None = None,
     ) -> Effect:
-        spec = registry.lookup(name)
-        if spec.kind != "estimator":
-            raise DataProblem(tr("registry.replay", self.lang, id=name))
-        row = plan.table.set_index("method").loc[name]
-        data = _input(name, self._context, self.data)
-        if not isinstance(data, spec.needs):
-            raise DataProblem(tr("study.input", self.lang))
-        if row.reason_key == "graph":
-            raise DataProblem(row.reason)
-        if name.startswith(("rdd.", "iv.")) and row.reason_key in {
-            "cutoff",
-            "instrument",
-            "input",
-            "design",
-        }:
-            raise DataProblem(row.reason)
+        data, row = _estimation_input(name, self._context, self.data, plan, self.lang)
         options = dict(params)
         obs = name.startswith("obs.")
         control = options.pop("negative_control", None) if obs else None
@@ -281,6 +275,19 @@ class Study:
         money = registry._functions["decide.money"](effect, self.decision)
         return money, registry._functions["decide.verdict"](effect, money, self.decision)
 
+    def _unidentified(self, plan: PlanReport, name: str, exc: NotIdentified) -> PlanReport:
+        detail = exc.check.text(self.lang) if isinstance(exc, _ZeroFirstStage) else str(exc)
+        reason = f"{name} — {tr('study.unidentified', self.lang)} {detail}"
+        plan.table.loc[plan.table.method == name, ["status", "reason", "reason_key"]] = [
+            "excluded",
+            reason,
+            "unidentified",
+        ]
+        missing = () if isinstance(exc, _ZeroFirstStage) else (reason,)
+        plan = replace(plan, recommended=None, missing=missing)
+        self._plan = deepcopy(plan)
+        return plan
+
     def run(self) -> StudyResult:
         """Execute the declaration or record an exploratory specification."""
         plan = self.plan()
@@ -305,16 +312,7 @@ class Study:
                     plan = replace(plan, checks=(*plan.checks, exc.check))
             elif d or self.primary:
                 raise
-            detail = exc.check.text(self.lang) if isinstance(exc, _ZeroFirstStage) else str(exc)
-            reason = f"{name} — {tr('study.unidentified', self.lang)} {detail}"
-            plan.table.loc[plan.table.method == name, ["status", "reason", "reason_key"]] = [
-                "excluded",
-                reason,
-                "unidentified",
-            ]
-            missing = () if isinstance(exc, _ZeroFirstStage) else (reason,)
-            plan = replace(plan, recommended=None, missing=missing)
-            self._plan = deepcopy(plan)
+            plan = self._unidentified(plan, name, exc)
             self.journal.append(
                 "run",
                 self.data,
@@ -325,7 +323,8 @@ class Study:
                 None, EffectTable([]), None, Verdict("no_claim"), None, True, plan
             )
             return deepcopy(self._result)
-        if not d or not d.before_run:
+        exploratory = not d or not d.before_run
+        if exploratory:
             effect = effect.with_checks(Check("study.exploratory", "warn"))
         neighbours = _neighbours(self.data, effect, options)
         if components:
@@ -337,14 +336,7 @@ class Study:
         money, verdict = self._decision(effect)
         self._result_key = self._key
         self._result = StudyResult(
-            effect,
-            alternatives,
-            money,
-            verdict,
-            self._protocol,
-            not d or not d.before_run,
-            plan,
-            neighbours,
+            effect, alternatives, money, verdict, self._protocol, exploratory, plan, neighbours
         )
         return deepcopy(self._result)
 

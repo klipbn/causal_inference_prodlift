@@ -1,6 +1,7 @@
 """Optional in-memory plots. Only draw bands supplied by the estimator."""
 
 from base64 import b64encode
+from collections.abc import Callable
 from importlib import import_module
 from io import BytesIO
 from typing import Any
@@ -9,6 +10,15 @@ import numpy as np
 
 from ..core.i18n import tr
 from ..study import StudyResult
+
+
+def _axes(figure: Any, t: Callable[[str], str]) -> Any:
+    fig = figure(figsize=(6, 3), layout="constrained")
+    ax = fig.subplots()
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", alpha=0.18)
+    ax.set_xlabel(t("time"))
+    return ax
 
 
 def charts(r: StudyResult, lang: str) -> dict[str, list[tuple[str, str]]]:
@@ -26,12 +36,7 @@ def charts(r: StudyResult, lang: str) -> dict[str, list[tuple[str, str]]]:
     result: dict[str, list[tuple[str, str]]] = {}
 
     def axes() -> Any:
-        fig = Figure(figsize=(6, 3), layout="constrained")
-        ax = fig.subplots()
-        ax.spines[["top", "right"]].set_visible(False)
-        ax.grid(axis="y", alpha=0.18)
-        ax.set_xlabel(t("time"))
-        return ax
+        return _axes(Figure, t)
 
     def save(ax: Any, key: str) -> None:
         buf = BytesIO()

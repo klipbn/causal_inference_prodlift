@@ -56,17 +56,7 @@ def encode(value: Any) -> Any:
             "shape": list(value.shape),
         }
     if isinstance(value, pd.DataFrame):
-        frame = value.to_dict("tight")
-        # pandas converts object-dtype NA to None in to_dict.
-        frame["data"] = [list(row) for row in value.itertuples(index=False, name=None)]
-        return {
-            "$frame": encode(frame),
-            "types": [
-                encode(t) if isinstance(t, pd.CategoricalDtype) else str(t) for t in value.dtypes
-            ],
-            "index": encode(value.index),
-            "columns": encode(value.columns),
-        }
+        return _encode_frame(value)
     if isinstance(value, tuple):
         return {"$tuple": [encode(x) for x in value]}
     if isinstance(value, list):
@@ -76,6 +66,20 @@ def encode(value: Any) -> Any:
             return {"$items": [[encode(k), encode(v)] for k, v in value.items()]}
         return {k: encode(v) for k, v in value.items()}
     return value
+
+
+def _encode_frame(value: pd.DataFrame) -> dict[str, Any]:
+    frame = value.to_dict("tight")
+    # pandas converts object-dtype NA to None in to_dict.
+    frame["data"] = [list(row) for row in value.itertuples(index=False, name=None)]
+    return {
+        "$frame": encode(frame),
+        "types": [
+            encode(t) if isinstance(t, pd.CategoricalDtype) else str(t) for t in value.dtypes
+        ],
+        "index": encode(value.index),
+        "columns": encode(value.columns),
+    }
 
 
 def _encode_index(value: pd.Index) -> dict[str, Any]:
