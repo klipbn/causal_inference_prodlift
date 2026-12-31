@@ -75,14 +75,7 @@ def surrogate_index(
     2.0
     """
     x, a, names = _sample(trial, surrogates, level)
-    _require(isinstance(history, pd.DataFrame) and outcome not in names)
-    h = _values(history, names)
-    y = _values(history, [outcome])[:, 0]
-    design = np.column_stack((np.ones(len(h)), h))
-    _require(len(h) > design.shape[1] and np.linalg.matrix_rank(design) == design.shape[1])
-    inv = np.linalg.pinv(design)
-    beta = inv @ y
-    residual = y - design @ beta
+    y, inv, beta, residual = _historical_fit(history, names, outcome)
     arms = (~a, a)
     means = np.array([[1.0, *x[arm].mean(0)] for arm in arms])
     predictions = means @ beta
@@ -108,3 +101,17 @@ def surrogate_index(
         {"sensitivity": table},
         "longterm.surrogacy",
     )
+
+
+def _historical_fit(
+    history: pd.DataFrame, names: Sequence[str], outcome: str
+) -> tuple[Array, Array, Array, Array]:
+    _require(isinstance(history, pd.DataFrame) and outcome not in names)
+    h = _values(history, names)
+    y = _values(history, [outcome])[:, 0]
+    design = np.column_stack((np.ones(len(h)), h))
+    _require(len(h) > design.shape[1] and np.linalg.matrix_rank(design) == design.shape[1])
+    inv = np.linalg.pinv(design)
+    beta = inv @ y
+    residual = y - design @ beta
+    return y, inv, beta, residual

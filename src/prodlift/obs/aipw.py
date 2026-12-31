@@ -111,16 +111,7 @@ def _estimate(
 ) -> Effect:
     if not cs.treatment or set(cs.data[cs.treatment]) != {0, 1}:
         raise invalid_field("treatment")
-    if (
-        estimand not in _TARGETS
-        or not isinstance(repeats, int)
-        or repeats < 1
-        or not 0 <= trim < 0.5
-    ):
-        raise invalid_field("estimand, repeats, trim")
-    for name, model in (("outcome_model", outcome_model), ("propensity_model", propensity_model)):
-        if model is not None and not hasattr(model, "fit"):
-            raise invalid_field(name)
+    _validate_options(estimand, repeats, trim, outcome_model, propensity_model)
     params = {
         "estimand": estimand,
         "repeats": repeats,
@@ -244,3 +235,18 @@ def aipw(
     return _estimate(
         cs, outcome_model, propensity_model, folds, repeats, trim, estimand, seed, level
     )
+
+
+def _validate_options(
+    estimand: str, repeats: int, trim: float, outcome_model: Any, propensity_model: Any
+) -> None:
+    if (
+        estimand not in _TARGETS
+        or not isinstance(repeats, int)
+        or repeats < 1
+        or not 0 <= trim < 0.5
+    ):
+        raise invalid_field("estimand, repeats, trim")
+    for name, model in (("outcome_model", outcome_model), ("propensity_model", propensity_model)):
+        if model is not None and not hasattr(model, "fit"):
+            raise invalid_field(name)

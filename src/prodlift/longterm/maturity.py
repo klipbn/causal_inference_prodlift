@@ -261,19 +261,28 @@ def maturity_from_table(
             out[codes[keep], k[keep].astype(int)] = _numbers(frame.loc[keep, col])
             return out
 
-        y = matrix(value)
-        sq = None
-        if "sum_sq" in frame:
-            sq = matrix("sum_sq")
-            minimum = y * y / n[:, None]
-            # Allow rounding of both aggregates, squaring and division in squared units.
-            error = 4 * np.finfo(float).eps * np.maximum(np.abs(sq), np.abs(minimum))
-            _require(
-                (sq >= 0).all() and np.isfinite(minimum).all() and (minimum - sq <= error).all()
-            )
-        elif (y >= 0).all() and (y == np.floor(y)).all() and (y.sum(axis=1) <= n).all():
-            result = _estimate(pd.Index(labels), n, ages, y, y)
-            return replace(result, checks=result.checks + (Check("maturity.binary", "warn"),))
-        return _estimate(pd.Index(labels), n, ages, y, sq)
+        return _table_estimate(frame, value, labels, n, ages, matrix)
 
     return _arms(table, [cohort, lag, exposed, value], variant, horizon, compute)
+
+
+def _table_estimate(
+    frame: pd.DataFrame,
+    value: str,
+    labels: pd.Index,
+    n: np.ndarray[Any, Any],
+    ages: np.ndarray[Any, Any],
+    matrix: Callable[[str], np.ndarray[Any, Any]],
+) -> Maturity:
+    y = matrix(value)
+    sq = None
+    if "sum_sq" in frame:
+        sq = matrix("sum_sq")
+        minimum = y * y / n[:, None]
+        # Allow rounding of both aggregates, squaring and division in squared units.
+        error = 4 * np.finfo(float).eps * np.maximum(np.abs(sq), np.abs(minimum))
+        _require((sq >= 0).all() and np.isfinite(minimum).all() and (minimum - sq <= error).all())
+    elif (y >= 0).all() and (y == np.floor(y)).all() and (y.sum(axis=1) <= n).all():
+        result = _estimate(pd.Index(labels), n, ages, y, y)
+        return replace(result, checks=result.checks + (Check("maturity.binary", "warn"),))
+    return _estimate(pd.Index(labels), n, ages, y, sq)

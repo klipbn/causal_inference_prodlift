@@ -88,24 +88,7 @@ def shift_share(
         raise DataProblem(tr("iv.exposure"))
     mass, g, yd = _aggregate(cs, shares, shocks)
     w = mass / mass.sum()
-    z = g - w @ g
-    zz = w @ z**2
-    if zz <= 0:
-        raise unidentified()
-    leverage = w * (1 + z**2 / zz)
-    if max(leverage) >= 1:
-        raise unidentified()
-    centered = yd - w @ yd
-    score = w * z
-    fitted = score @ centered
-    a, b = fitted
-    if abs(b) <= np.finfo(float).eps * np.linalg.norm(score) * np.linalg.norm(centered[:, 1]):
-        raise unidentified()
-    beta = a / b
-    errors = (score / (1 - leverage))[:, None] * (centered - np.outer(z, fitted / zz))
-    se = np.linalg.norm(errors[:, 0] - beta * errors[:, 1]) / abs(b)
-    variance = errors[:, 1] @ errors[:, 1]
-    strength = strength_check(b * b / variance if variance else np.inf)
+    fitted, beta, errors, se, strength = _shock_scores(w, g, yd)
     ar = _region(fitted[None, :], errors, t.ppf((1 + level) / 2, len(g) - 2) ** 2)
     bounds = ar.parts[0] if len(ar.parts) == 1 else (np.nan, np.nan)
     checks = [strength, _exclusion(exclusion, assume_exclusion), *cs.issues()]
@@ -129,3 +112,25 @@ def shift_share(
             "first_stage_f": strength.statistic,
         },
     )
+
+
+def _shock_scores(w: Array, g: Array, yd: Array) -> tuple[Array, float, Array, float, Check]:
+    z = g - w @ g
+    zz = w @ z**2
+    if zz <= 0:
+        raise unidentified()
+    leverage = w * (1 + z**2 / zz)
+    if max(leverage) >= 1:
+        raise unidentified()
+    centered = yd - w @ yd
+    score = w * z
+    fitted = score @ centered
+    a, b = fitted
+    if abs(b) <= np.finfo(float).eps * np.linalg.norm(score) * np.linalg.norm(centered[:, 1]):
+        raise unidentified()
+    beta = a / b
+    errors = (score / (1 - leverage))[:, None] * (centered - np.outer(z, fitted / zz))
+    se = np.linalg.norm(errors[:, 0] - beta * errors[:, 1]) / abs(b)
+    variance = errors[:, 1] @ errors[:, 1]
+    strength = strength_check(b * b / variance if variance else np.inf)
+    return fitted, beta, errors, se, strength

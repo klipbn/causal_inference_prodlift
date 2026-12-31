@@ -118,19 +118,7 @@ def design(
     registry.lookup("design.backtest")
     horizons = (horizon,) if isinstance(horizon, int) else tuple(horizon)
     history = panel.history()
-    n, t = history.arrays().Y.shape
-    if (
-        not horizons
-        or any(type(x) is not int or x < 1 for x in (*horizons, n_test, candidates, max_runs))
-        or n_test >= n
-        or type(seed) is not int
-        or seed < 0
-    ):
-        raise invalid_field("horizon / n_test / candidates / max_runs / seed")
-    times = history.data[history.time].drop_duplicates().sort_values().tolist()
-    mid = t // 2
-    if mid - max(2, mid // 2) < max(horizons):
-        raise NotIdentified(tr("backtest.support"))
+    times, mid = _split_dates(history, horizons, n_test, candidates, max_runs, seed)
     train = history.window(times[0], times[mid - 1])
     h, ids = _select(train, method, n_test, horizons, candidates, seed, params)
     holdout = history.window(times[mid], times[-1])
@@ -157,3 +145,27 @@ def design(
         h * n_test,
         h,
     )
+
+
+def _split_dates(
+    history: Panel,
+    horizons: tuple[int, ...],
+    n_test: int,
+    candidates: int,
+    max_runs: int,
+    seed: int,
+) -> tuple[list[Any], int]:
+    n, t = history.arrays().Y.shape
+    if (
+        not horizons
+        or any(type(x) is not int or x < 1 for x in (*horizons, n_test, candidates, max_runs))
+        or n_test >= n
+        or type(seed) is not int
+        or seed < 0
+    ):
+        raise invalid_field("horizon / n_test / candidates / max_runs / seed")
+    times = history.data[history.time].drop_duplicates().sort_values().tolist()
+    mid = t // 2
+    if mid - max(2, mid // 2) < max(horizons):
+        raise NotIdentified(tr("backtest.support"))
+    return times, mid

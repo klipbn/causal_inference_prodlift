@@ -70,12 +70,7 @@ def smoothness(
     post = len(beta) - pre
     target = np.eye(post)[horizon]
     time = np.r_[np.arange(-pre, 0), np.arange(1, post + 1)].astype(float)
-    ts = np.arange(-pre, post + 1)
-    kinks = [
-        np.where(ts > s, ts - s, 0) if s >= 0 else np.where(ts < s, s - ts, 0)
-        for s in range(-pre + 1, post)
-    ]
-    k = np.delete(np.array(kinks, float), pre, axis=1)
+    k = _kink_matrix(pre, post)
     scale = 1 / sigma.diagonal().mean()
 
     # Extrapolate the last pre-period slope for a feasible start.
@@ -129,3 +124,13 @@ def smoothness(
 
 def _critical(t: float, alpha: float) -> float:
     return float(np.sqrt(stats.ncx2.ppf(1 - alpha, 1, t * t)))
+
+
+def _kink_matrix(pre: int, post: int) -> Float:
+    ts = np.arange(-pre, post + 1)
+    kinks = [
+        np.where(ts > s, ts - s, 0) if s >= 0 else np.where(ts < s, s - ts, 0)
+        for s in range(-pre + 1, post)
+    ]
+    k = np.delete(np.array(kinks, float), pre, axis=1)
+    return k

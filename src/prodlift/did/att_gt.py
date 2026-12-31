@@ -84,56 +84,9 @@ def att_gt(
     """
     _validate(control, method, base, anticipation, level, aggregate, bands, balance_horizon)
     advise_memory(panel.data, "did.att_gt")
-    a = panel.arrays()
-    table, phi = cells(panel, a, control, method, base, anticipation)
-    clusters, labels = pd.factorize(a.clusters)
-    if len(labels) < 2:
-        raise NotIdentified(tr("did.support"))
-    assert a.cohort is not None
-    fitted = len(np.unique(a.cohort)) if len(labels) == len(clusters) else 1
-    if fitted >= len(labels):
-        raise NotIdentified(tr("did.support"))
-    rng = np.random.default_rng(seed) if bands == "uniform" else None
-    first_post = int(panel.cohort_meaning == "includes_launch")
-    extra = None
-    if panel._adjustment is not None:
-        extra = _delay_scores(
-            panel,
-            a,
-            control,
-            method,
-            base,
-            anticipation,
-            clusters,
-            aggregate,
-            balance_horizon,
-            first_post,
-            level,
-            fitted,
-        )
-    intervals(
-        table,
-        phi,
-        clusters,
-        level,
-        rng if aggregate == "simple" else None,
-        fitted=fitted,
-        extra=extra["group_time"] if extra else None,
+    return _estimate(
+        panel, control, method, base, anticipation, aggregate, bands, balance_horizon, level, seed
     )
-    summary = summarize(
-        a,
-        table,
-        phi,
-        clusters,
-        aggregate,
-        balance_horizon,
-        first_post,
-        level,
-        rng,
-        fitted=fitted,
-        extra=extra,
-    )
-    return _result(panel, a, len(labels), summary, level, base, anticipation, fitted)
 
 
 def _delay_scores(
@@ -239,3 +192,72 @@ def _validate(
         )
     ):
         raise DataProblem(tr("did.options"))
+
+
+def _estimate(
+    panel: Panel,
+    control: str,
+    method: str,
+    base: str,
+    anticipation: int,
+    aggregate: str,
+    bands: str,
+    balance_horizon: int | None,
+    level: float,
+    seed: int,
+) -> Effect:
+    a = panel.arrays()
+    table, phi = cells(panel, a, control, method, base, anticipation)
+    clusters, count, fitted = _cluster_support(a)
+    rng = np.random.default_rng(seed) if bands == "uniform" else None
+    first_post = int(panel.cohort_meaning == "includes_launch")
+    extra = None
+    if panel._adjustment is not None:
+        extra = _delay_scores(
+            panel,
+            a,
+            control,
+            method,
+            base,
+            anticipation,
+            clusters,
+            aggregate,
+            balance_horizon,
+            first_post,
+            level,
+            fitted,
+        )
+    intervals(
+        table,
+        phi,
+        clusters,
+        level,
+        rng if aggregate == "simple" else None,
+        fitted=fitted,
+        extra=extra["group_time"] if extra else None,
+    )
+    summary = summarize(
+        a,
+        table,
+        phi,
+        clusters,
+        aggregate,
+        balance_horizon,
+        first_post,
+        level,
+        rng,
+        fitted=fitted,
+        extra=extra,
+    )
+    return _result(panel, a, count, summary, level, base, anticipation, fitted)
+
+
+def _cluster_support(a: PanelArrays) -> tuple[np.ndarray, int, int]:
+    clusters, labels = pd.factorize(a.clusters)
+    if len(labels) < 2:
+        raise NotIdentified(tr("did.support"))
+    assert a.cohort is not None
+    fitted = len(np.unique(a.cohort)) if len(labels) == len(clusters) else 1
+    if fitted >= len(labels):
+        raise NotIdentified(tr("did.support"))
+    return clusters, len(labels), fitted

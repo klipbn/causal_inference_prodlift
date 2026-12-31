@@ -229,6 +229,28 @@ def backtest(
     8
     """
     options, seeded = _estimator(method, params)
+    grid = _effect_grid(effects, horizon, n_treated, max_runs, jobs, min_pre, step, seed)
+    h = panel.history()
+    a = h.arrays()
+    n, t = a.Y.shape
+    starts = range(min_pre, t - horizon + 1, step)
+    if not starts or n <= n_treated or not np.isfinite(a.Y).all():
+        raise NotIdentified(tr("backtest.support"))
+    proc = _Procedure(h, a, horizon, grid, method, options, select, seeded)
+    tasks = _tasks(n, n_treated, starts, max_runs, seed, fixed_units)
+    return _run(proc, tasks, jobs)
+
+
+def _effect_grid(
+    effects: Sequence[float],
+    horizon: int,
+    n_treated: int,
+    max_runs: int,
+    jobs: int,
+    min_pre: int,
+    step: int,
+    seed: int,
+) -> tuple[float, ...]:
     if (
         any(
             type(v) is not int or v < 1 for v in (horizon, n_treated, max_runs, jobs, min_pre, step)
@@ -240,13 +262,12 @@ def backtest(
     grid = tuple(dict.fromkeys([0.0, *map(float, effects)]))
     if not np.isfinite(grid).all() or min(grid) < -1:
         raise invalid_field("effects")
-    h = panel.history()
-    a = h.arrays()
-    n, t = a.Y.shape
-    starts = range(min_pre, t - horizon + 1, step)
-    if not starts or n <= n_treated or not np.isfinite(a.Y).all():
-        raise NotIdentified(tr("backtest.support"))
-    proc = _Procedure(h, a, horizon, grid, method, options, select, seeded)
+    return grid
+
+
+def _tasks(
+    n: int, n_treated: int, starts: range, max_runs: int, seed: int, fixed_units: Units | None
+) -> list[Job]:
     if fixed_units is None:
         tasks = _schedule(n, n_treated, starts, max_runs, seed)
     else:
@@ -260,4 +281,4 @@ def backtest(
             (pre, fixed_units, draw)
             for pre, _, draw in _schedule(n_treated, n_treated, starts, max_runs, seed)
         ]
-    return _run(proc, tasks, jobs)
+    return tasks

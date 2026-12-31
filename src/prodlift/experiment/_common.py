@@ -88,20 +88,7 @@ def contrast(
     a, b = treated, control
     check_size(a.n)
     check_size(b.n)
-    value = a.value - b.value
-    v = a.variance + b.variance
-    cross = -b.variance
-    if paired is not None:
-        # Work with pair differences directly when the common baseline is large.
-        value, v, cross = paired
-        df = a.n - 1
-    se = math.sqrt(v)
-    if df is None:
-        df = (
-            1 / ((a.variance / v) ** 2 / (a.n - 1) + (b.variance / v) ** 2 / (b.n - 1))
-            if v
-            else math.inf
-        )
+    value, v, cross, se, df = _contrast_stats(a, b, paired, df)
     width = -float(stdtrit(df, (1 - level) / 2)) * se
     cov = [[v, cross], [cross, b.variance]]
     with warnings.catch_warnings():
@@ -140,3 +127,23 @@ def contrast(
         },
     )
     return point_only(effect) if trial.cluster else effect
+
+
+def _contrast_stats(
+    a: Arm, b: Arm, paired: tuple[float, float, float] | None, df: float | None
+) -> tuple[float, float, float, float, float]:
+    value = a.value - b.value
+    v = a.variance + b.variance
+    cross = -b.variance
+    if paired is not None:
+        # Work with pair differences directly when the common baseline is large.
+        value, v, cross = paired
+        df = a.n - 1
+    se = math.sqrt(v)
+    if df is None:
+        df = (
+            1 / ((a.variance / v) ** 2 / (a.n - 1) + (b.variance / v) ** 2 / (b.n - 1))
+            if v
+            else math.inf
+        )
+    return value, v, cross, se, df

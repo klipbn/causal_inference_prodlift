@@ -143,21 +143,7 @@ def cluster(
     e = replace(e, n={**e.n, "clusters": g})
     if g >= 30:
         return e
-    if g < 6:
-        p, interval = _exact(y, z, c, level)
-    else:
-        # Repeating centered cluster means preserves scores for Webb weights.
-        sums, counts = _totals(y, np.ones_like(y), c)
-        means = [Fraction(a, b) for a, b in zip(sums, counts, strict=True)]
-        centered = np.array([float(m - means[0]) for m in means])[c]
-        fit = ols(centered, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
-        p, interval = _wild(fit, e, seed, draws)
-        if min(counts) != max(counts):
-            wild = replace(e, absolute=interval, p_value=p, inference="wild_cluster")
-            return _guard(wild, y, z, c, g)
-    return replace(
-        e, absolute=interval, p_value=p, inference="permutation" if g < 6 else "wild_cluster"
-    )
+    return _small_sample(e, y, z, c, g, level, seed, draws)
 
 
 def _guard(wild: Effect, y: np.ndarray, z: np.ndarray, c: np.ndarray, g: int) -> Effect:
@@ -275,3 +261,30 @@ def _ratio_arm(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[Fraction, f
     scale = den * den
     scores = ((a * den - b * num) / scale for a, b in zip(ys, ds, strict=True))
     return Fraction(num, den), fsum(score * score for score in scores)
+
+
+def _small_sample(
+    e: Effect,
+    y: np.ndarray,
+    z: np.ndarray,
+    c: np.ndarray,
+    g: int,
+    level: float,
+    seed: int,
+    draws: int,
+) -> Effect:
+    if g < 6:
+        p, interval = _exact(y, z, c, level)
+    else:
+        # Repeating centered cluster means preserves scores for Webb weights.
+        sums, counts = _totals(y, np.ones_like(y), c)
+        means = [Fraction(a, b) for a, b in zip(sums, counts, strict=True)]
+        centered = np.array([float(m - means[0]) for m in means])[c]
+        fit = ols(centered, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
+        p, interval = _wild(fit, e, seed, draws)
+        if min(counts) != max(counts):
+            wild = replace(e, absolute=interval, p_value=p, inference="wild_cluster")
+            return _guard(wild, y, z, c, g)
+    return replace(
+        e, absolute=interval, p_value=p, inference="permutation" if g < 6 else "wild_cluster"
+    )
