@@ -8,8 +8,9 @@ from contextlib import contextmanager, redirect_stdout
 from functools import wraps
 from importlib import import_module
 from io import StringIO
+from math import isfinite
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias
 
 import pandas as pd
 
@@ -19,6 +20,7 @@ from prodlift.core.errors import DataProblem, MissingExtra, ProdliftError
 from prodlift.core.i18n import tr
 from prodlift.core.journal import Journal
 from prodlift.core.registry import methods
+from prodlift.decide import Decision
 from prodlift.study import Study
 
 from .guide import guide
@@ -95,9 +97,31 @@ def _read(root: int, path: str) -> pd.DataFrame:
         return pd.DataFrame(table.to_pydict())
 
 
-def _checks(items: tuple[Check, ...]) -> list[dict[str, Any]]:
+class _Inputs(Protocol):
+    def model_dump(self) -> dict[str, Any]: ...
+
+
+def _decision_type() -> Any:
+    """Build the MCP schema only when the optional SDK is available."""
+    model = import_module("pydantic")
+    return model.create_model(
+        "DecisionInputs",
+        __config__=model.ConfigDict(strict=True, extra="forbid", allow_inf_nan=False),
+        unit_value=(float, ...),
+        scale=(float, ...),
+        cost=(float, 0.0),
+        horizon=(int, model.Field(default=1, ge=1)),
+        half_life=(float | None, None),
+        min_effect=(float, 0.0),
+        max_loss=(float | None, None),
+        currency=(str, "RUB"),
+    )
+
+
+def _checks(items: tuple[Check, ...], lang: str | None) -> list[dict[str, Any]]:
     return [
-        {"id": c.id, "status": c.status, "critical": c.critical, "text": c.text()} for c in items
+        {"id": c.id, "status": c.status, "critical": c.critical, "text": c.text(lang)}
+        for c in items
     ]
 
 
@@ -114,51 +138,73 @@ class _Session:
             raise DataProblem(tr("agent.load"))
         return self.current
 
-    def load_table(
+    def loader(self) -> Callable[..., Any]:
+        if TYPE_CHECKING:
+            Inputs: TypeAlias = _Inputs
+        else:
+            Inputs = _decision_type()
+
+        def load_table(
+            path: str,
+            question: str,
+            assignment: str,
+            kind: Literal["trial", "panel", "series", "cross_section"],
+            outcome: str,
+            unit: str | None = None,
+            time: str | None = None,
+            cohort: str | None = None,
+            treated: str | None = None,
+            variant: str | None = None,
+            control: str | int = 0,
+            start: str | int | None = None,
+            treatment: str | None = None,
+            covariates: list[str] | None = None,
+            shared_budget: bool | None = None,
+            cluster: str | None = None,
+            decision: Inputs | None = None,
+            lang: Literal["en", "ru"] | None = None,
+        ) -> dict[str, Any]:
+            """Start a study from a relative CSV or Parquet path and optional economics."""
+            economics = Decision(**decision.model_dump()) if decision else None
+            frame = _read(self.data, path)
+            table: Trial | Panel | Series | CrossSection
+            if kind == "trial" and variant:
+                table = Trial(
+                    frame, variant, control, (Mean(outcome, outcome),), unit=unit, cluster=cluster
+                )
+            elif kind == "panel" and unit and time:
+                table = Panel(
+                    frame,
+                    unit,
+                    time,
+                    outcome,
+                    cohort=cohort,
+                    treated=treated,
+                    cluster=cluster,
+                    covariates=tuple(covariates or ()),
+                )
+            elif kind == "series" and time and start is not None:
+                table = Series(frame, time, outcome, start, controls=tuple(covariates or ()))
+            elif kind == "cross_section":
+                table = CrossSection(
+                    frame, outcome, treatment=treatment, covariates=tuple(covariates or ())
+                )
+            else:
+                raise DataProblem(tr("agent.columns"))
+            fingerprint = self._start(table, question, assignment, shared_budget, economics, lang)
+            return {"rows": len(frame), "fingerprint": fingerprint}
+
+        return load_table
+
+    def _start(
         self,
-        path: str,
+        table: Trial | Panel | Series | CrossSection,
         question: str,
         assignment: str,
-        kind: Literal["trial", "panel", "series", "cross_section"],
-        outcome: str,
-        unit: str | None = None,
-        time: str | None = None,
-        cohort: str | None = None,
-        treated: str | None = None,
-        variant: str | None = None,
-        control: str | int = 0,
-        start: str | int | None = None,
-        treatment: str | None = None,
-        covariates: list[str] | None = None,
-        shared_budget: bool | None = None,
-        cluster: str | None = None,
-    ) -> dict[str, Any]:
-        """Start a new study from a relative CSV or Parquet path."""
-        frame = _read(self.data, path)
-        table: Trial | Panel | Series | CrossSection
-        if kind == "trial" and variant:
-            table = Trial(
-                frame, variant, control, (Mean(outcome, outcome),), unit=unit, cluster=cluster
-            )
-        elif kind == "panel" and unit and time:
-            table = Panel(
-                frame,
-                unit,
-                time,
-                outcome,
-                cohort=cohort,
-                treated=treated,
-                cluster=cluster,
-                covariates=tuple(covariates or ()),
-            )
-        elif kind == "series" and time and start is not None:
-            table = Series(frame, time, outcome, start, controls=tuple(covariates or ()))
-        elif kind == "cross_section":
-            table = CrossSection(
-                frame, outcome, treatment=treatment, covariates=tuple(covariates or ())
-            )
-        else:
-            raise DataProblem(tr("agent.columns"))
+        shared_budget: bool | None,
+        economics: Decision | None,
+        lang: str | None,
+    ) -> str:
         fingerprint = table.fingerprint()
         journal = self.journals.setdefault(fingerprint, Journal())
         self.current = Study(
@@ -167,8 +213,10 @@ class _Session:
             assignment=assignment,
             shared_budget=shared_budget,
             journal=journal,
+            decision=economics,
+            lang=lang,
         )
-        return {"rows": len(frame), "fingerprint": fingerprint}
+        return fingerprint
 
     def plan(self) -> dict[str, Any]:
         """Screen available methods and explain exclusions."""
@@ -176,23 +224,33 @@ class _Session:
         return {
             "recommended": p.recommended,
             "missing": p.missing,
-            "checks": _checks(p.checks),
+            "checks": _checks(p.checks, self.study.lang),
             "methods": json.loads(p.table.to_json(orient="records")),
         }
 
-    def declare(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Declare an eligible method with optional integer seed."""
+    def declare(
+        self, method: str, params: dict[str, Any] | None = None, robustness: list[str] | None = None
+    ) -> dict[str, Any]:
+        """Declare an eligible method and eligible alternatives with optional seed and confidence level."""
         opts = params or {}
-        eligible = self.study.plan().table
+        level = opts.get("level", 0.95)
+        if type(level) not in (int, float) or not 0 < level < 1:
+            raise DataProblem(tr("stats.level"))
+        plan = self.study.plan().table
+        eligible = set(plan.loc[plan.status == "eligible", "method"])
+        alternatives = robustness or []
         if (
-            method not in set(eligible.loc[eligible.status == "eligible", "method"])
-            or opts.keys() - {"seed"}
+            not {method, *alternatives} <= eligible
+            or len(set(alternatives)) != len(alternatives)
+            or method in alternatives
+            or opts.keys() - {"seed", "level"}
             or ("seed" in opts and (type(opts["seed"]) is not int or opts["seed"] < 0))
         ):
-            raise DataProblem(tr("agent.declare"))
-        protocol = self.study.declare(method, **opts)
+            raise DataProblem(tr("registry.replay", self.study.lang, id=method))
+        protocol = self.study.declare(method, robustness=alternatives, **opts)
         return {
             "method": protocol.method,
+            "robustness": list(protocol.robustness),
             "before_run": protocol.before_run,
             "fingerprint": protocol.fingerprint,
         }
@@ -200,7 +258,13 @@ class _Session:
     def run(self) -> dict[str, Any]:
         """Run the study and preserve its exploratory flag."""
         result = self.study.run()
+        money = None
+        if result.money is not None:
+            money = {key: value for key, value in vars(result.money).items() if key != "draws"}
+            money = {k: v if isfinite(v) else None for k, v in money.items()}
         return {
+            "money": money,
+            "robustness": [e.to_dict() for e in result.robustness],
             "exploratory": result.exploratory,
             "effect": result.effect.to_dict() if result.effect else None,
             "verdict": result.verdict.code if result.verdict else None,
@@ -209,7 +273,7 @@ class _Session:
 
     def refute(self, tests: list[str] | None = None) -> dict[str, Any]:
         """Check the last estimate against alternative explanations."""
-        return {"checks": _checks(self.study.refute(tests).checks)}
+        return {"checks": _checks(self.study.refute(tests).checks, self.study.lang)}
 
     def report(self, path: str | None = None) -> dict[str, Any]:
         """Return Markdown or save a new relative .md or .html file."""
@@ -257,7 +321,7 @@ def serve(data_dir: Path, report_dir: Path) -> None:
     ):
         session = _Session(data, reports)
         for tool in (
-            session.load_table,
+            session.loader(),
             session.plan,
             session.declare,
             session.run,

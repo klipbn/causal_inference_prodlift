@@ -17,6 +17,22 @@ def test_missing_extra(monkeypatch, tmp_path):
         serve(tmp_path, tmp_path)
 
 
+def _server(mcp, data, reports):
+    return mcp.StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "-I",
+            "-m",
+            "prodlift.agent",
+            "serve",
+            "--data-dir",
+            str(data),
+            "--report-dir",
+            str(reports),
+        ],
+    )
+
+
 def test_stdio(tmp_path):
     mcp = pytest.importorskip("mcp")
     data, reports = tmp_path / "data", tmp_path / "reports"
@@ -45,22 +61,9 @@ def test_stdio(tmp_path):
         assignment="random",
         shared_budget=False,
     )
-    server = mcp.StdioServerParameters(
-        command=sys.executable,
-        args=[
-            "-I",
-            "-m",
-            "prodlift.agent",
-            "serve",
-            "--data-dir",
-            str(data),
-            "--report-dir",
-            str(reports),
-        ],
-    )
 
     async def scenario():
-        async with mcp.Client(server) as client:
+        async with mcp.Client(_server(mcp, data, reports)) as client:
             await _workflow(client, tmp_path, args, direct, reports, frame, data)
 
     asyncio.run(scenario())
@@ -83,12 +86,17 @@ async def _parquet(client, call, frame, data, args, name):
     assert not (await call("run"))["exploratory"]
 
 
-async def _workflow(client, tmp_path, args, direct, reports, frame, data):
+def _caller(client):
     async def call(name, **kwargs):
         reply = await client.call_tool(name, kwargs)
         assert not reply.is_error, reply.content
         return reply.structured_content
 
+    return call
+
+
+async def _workflow(client, tmp_path, args, direct, reports, frame, data):
+    call = _caller(client)
     assert {t.name for t in (await client.list_tools()).tools} == {
         "load_table",
         "plan",
@@ -179,3 +187,90 @@ if os.name != "nt" and find_spec("mcp"):
         raise AssertionError
 """
     subprocess.run([sys.executable, "-I", "-c", script, str(tmp_path)], check=True)
+
+
+@pytest.mark.parametrize("adjusted", [True, False], ids=["notebook", "unadjusted"])
+def test_tutorial(tmp_path, adjusted):
+    mcp = pytest.importorskip("mcp")
+    data, reports = tmp_path / "data", tmp_path / "reports"
+    data.mkdir()
+    reports.mkdir()
+    panel = lift.sim.panel(40, 20, start=12, effect=8, seed=42).data
+    if not adjusted:
+        panel = lift.Panel(panel.data, "unit", "t", "y", cohort="g")
+
+    async def scenario():
+        async with mcp.Client(_server(mcp, data, reports)) as client:
+            await _tutorial(client, _caller(client), data, panel)
+
+    asyncio.run(scenario())
+
+
+async def _tutorial(client, call, data, panel):
+    panel.data.to_parquet(data / "panel.parquet", index=False)
+    decision = {"unit_value": 120, "scale": 300, "cost": 9_000_000, "horizon": 26, "min_effect": 5}
+    context = {
+        "question": "Стало ли больше заказов после запуска доставки?",
+        "assignment": "staged",
+        "lang": "ru",
+    }
+    args = dict(
+        path="panel.parquet",
+        kind="panel",
+        unit="unit",
+        time="t",
+        outcome="y",
+        cohort="g",
+        covariates=list(panel.covariates),
+        decision=decision,
+        **context,
+    )
+    direct = lift.Study(panel, decision=lift.Decision(**decision), **context)
+    await call("load_table", **args)
+    for bad in (
+        {"scale": True},
+        {"horizon": 1.5},
+        {"cost": "NaN"},
+        {"cost": "9000000"},
+        {"unit_value": None},
+        {"path": "../x"},
+        {"horizon": 0},
+    ):
+        assert (await client.call_tool("load_table", dict(args, decision=decision | bad))).is_error
+    method = "did.att_gt"
+    for bad in (
+        {"robustness": ["../x"]},
+        {"robustness": ["experiment.mean"]},
+        {"params": {"level": True}},
+        {"params": {"level": 1}},
+        {"params": {"level": "0.9"}},
+    ):
+        assert (await client.call_tool("declare", dict(method=method, **bad))).is_error
+    alternatives = ["did.imputation", "synth.sdid"]
+    direct.declare(method, robustness=alternatives)
+    await call("declare", method=method, robustness=alternatives)
+    expected = direct.run()
+    actual = await call("run")
+    assert actual["verdict"] == expected.verdict.code == "stop"
+    assert not actual["exploratory"]
+    assert actual["effect"] == json.loads(expected.effect.to_json())
+    assert actual["robustness"] == [json.loads(e.to_json()) for e in expected.robustness]
+    assert actual["money"] == {k: v for k, v in vars(expected.money).items() if k != "draws"}
+    checks = direct.refute().checks
+    assert (await call("refute"))["checks"] == [
+        {"id": c.id, "status": c.status, "critical": c.critical, "text": c.text("ru")}
+        for c in checks
+    ]
+    await call("declare", method=method, params={"level": 0.9})
+    assert (await call("run"))["effect"]["level"] == 0.9
+
+
+@pytest.mark.parametrize("bad", [float("inf"), float("-inf"), float("nan")])
+def test_nonfinite_inputs(bad):
+    pytest.importorskip("mcp")
+    from prodlift.agent.server import _decision_type
+
+    inputs = _decision_type()
+    for field in ("unit_value", "scale", "cost", "half_life", "min_effect", "max_loss", "horizon"):
+        with pytest.raises(ValueError):
+            inputs.model_validate({"unit_value": 1, "scale": 1, field: bad})
