@@ -30,6 +30,7 @@ html_title = project
 html_context = {"default_mode": "auto"}
 html_favicon = "_static/mark.svg"
 html_static_path = ["_static"]
+html_extra_path = ["llms.txt", "../src/prodlift/agent/SKILL.md"]
 html_css_files = ["guide.css"]
 html_theme_options = {"navigation_with_keys": False, "show_nav_level": 1}
 html_search_language = "en"

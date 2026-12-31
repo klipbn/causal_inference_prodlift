@@ -34,4 +34,5 @@ public:
 docs:
 	uv sync --locked --python 3.14 --group docs --group reference --group sql
 	.venv/bin/sphinx-build -W --keep-going -E -b html -d build/docs/cache docs build/docs/html
+	.venv/bin/python -m pytest -q tests/check_docs_map.py
 	.venv/bin/sphinx-build -W --keep-going -b linkcheck -d build/docs/cache docs build/docs/links

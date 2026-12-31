@@ -4,16 +4,16 @@
 
 ## Start here
 
-- [Quick start](../README.md) — installation, examples and method tiers
-- [Russian quick start](../README.ru.md) — installation and examples in Russian
-- [Agent workflow](../src/prodlift/agent/SKILL.md) — identification checks and claim wording
+- [Quick start](install.html) — installation and first report
+- [Russian quick start](ru/install.html) — installation and examples in Russian
+- [Agent workflow](SKILL.md) — identification checks and claim wording
 
 Use `import prodlift as lift` and `lift.guide()` offline. For one step use `lift.guide("data")`.
 Install into a fresh skill directory with `python -m prodlift.agent install --target skills/prodlift`.
 
 ## Design and evidence
 
-- [Shared budgets](recipes/shared_budget.md) — interference between arms
-- [Long-term outcomes](recipes/longterm.md) — delayed measurement
-- [Cross-checks](evidence/crosscheck.md) — estimator comparisons
-- [Bridges](evidence/bridges.md) — optional integrations
+- [Shared budgets](recipes/shared_budget.html) — interference between arms
+- [Long-term outcomes](recipes/longterm.html) — delayed measurement
+- [Cross-checks](evidence/crosscheck.html) — estimator comparisons
+- [Bridges](evidence/bridges.html) — optional integrations
