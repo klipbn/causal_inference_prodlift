@@ -138,6 +138,7 @@ def test_method_witness(tmp_path: Path) -> None:
             "import json,sys; from build_evidence import render; print(render('coverage',json.load(sys.stdin)))",
         ],
         input=json.dumps(data),
+        env=dict(os.environ, PYTHONIOENCODING="utf-8"),
         cwd="tools",
         encoding="utf-8",
     )
