@@ -22,3 +22,12 @@ def test_comparison_sources() -> None:
         assert f"https://github.com/{repository}/" in row
         assert version in row.split("|")[3]
         date.fromisoformat(row.split("|")[2].strip())
+
+
+def test_causalpy_recommendations() -> None:
+    """Keep both recommendations tied to the experiment named in the release."""
+    lines = Path("docs/comparison.md").read_text(encoding="utf-8").splitlines()
+    for prefix in ("| [CausalPy ", "- **CausalPy**"):
+        (entry,) = (line for line in lines if line.startswith(prefix))
+        assert "PanelRegression" in entry
+        assert "pipeline" not in entry.lower()

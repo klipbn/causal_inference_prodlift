@@ -12,7 +12,7 @@ capabilities, with no head-to-head accuracy or speed measurements.
 | --- | --- | --- | --- |
 | [StatsPAI 1.68.0](https://pypi.org/project/StatsPAI/1.68.0/) | 2026-12-31 | [1.68.0 changelog](https://github.com/brycewang-stanford/StatsPAI/blob/b99b7b2daba9b530760627728b65ba6b49e12707/CHANGELOG.md) reports fixes to IV estimation with poorly scaled controls, including timestamps, across estimators including JIVE. | If your replication calls for jackknife IV, use StatsPAI. The prodlift IV API offers 2SLS and LIML but no JIVE. |
 | [diff-diff 4.5.0](https://pypi.org/project/diff-diff/4.5.0/) | 2026-12-31 | [Release notes](https://github.com/igerber/diff-diff/releases/tag/v4.5.0) describe when WooldridgeDiD withholds standard errors for a single cluster on one side and an exception for certainty survey units. | For survey DiD, check how the sampling design treats those units. The prodlift DiD interface has no certainty-unit setting. |
-| [CausalPy 0.9.0](https://pypi.org/project/CausalPy/0.9.0/) | 2026-12-31 | [Release notes](https://github.com/pymc-labs/CausalPy/releases/tag/0.9.0) introduce PanelRegression and an experimental Pipeline for sensitivity checks and reports. | Use CausalPy directly to run that pipeline on panel regressions. The prodlift CausalPy bridge covers synthetic control. |
+| [CausalPy 0.9.0](https://pypi.org/project/CausalPy/0.9.0/) | 2026-12-31 | [Release notes](https://github.com/pymc-labs/CausalPy/releases/tag/0.9.0) introduce the `PanelRegression` experiment for fixed effects estimation. | For panel regressions with fixed effects in CausalPy, use `PanelRegression` directly. The prodlift CausalPy bridge covers synthetic control. |
 | [DoWhy 0.14](https://pypi.org/project/DoWhy/0.14/) | 2026-12-31 | [Release notes](https://github.com/py-why/dowhy/releases/tag/v0.14) add a decision tree option to the GOOD set of graphical causal model classifiers. | Use DoWhy directly to tune classifier selection. The prodlift bridge exposes refutation and shift attribution with a narrower set of controls. |
 | [GeoLift 1.0.1](https://pypi.org/project/GeoLift/1.0.1/) | 2026-12-31 | The [first Python release](https://github.com/facebookincubator/GeoLift/releases/tag/v1.0.1) supports declaring a geographic holdout through Meta’s Study Declaration API and analysing daily geographic outcomes. | Use GeoLift to register the holdout on Meta. The prodlift geo tools design and analyse experiments locally. |
 
@@ -22,6 +22,6 @@ capabilities, with no head-to-head accuracy or speed measurements.
 
 - **StatsPAI** пригодится для воспроизведения оценки JIVE. В prodlift есть 2SLS и LIML.
 - **diff-diff** стоит проверить для DiD на данных опросов, если часть единиц попадает в выборку с вероятностью один. В prodlift это условие не задаётся.
-- **CausalPy** позволяет попробовать экспериментальный Pipeline для панельной регрессии. Мост prodlift работает с синтетическим контролем.
+- **CausalPy** предлагает `PanelRegression` для панельной регрессии с фиксированными эффектами. Мост prodlift работает с синтетическим контролем.
 - **DoWhy** даёт больше контроля над выбором классификатора при анализе причин сдвига распределения.
 - **GeoLift** нужен для регистрации географической контрольной группы в Meta. В prodlift планирование и анализ выполняются локально.
