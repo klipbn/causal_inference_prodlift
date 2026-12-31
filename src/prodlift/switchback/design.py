@@ -214,6 +214,22 @@ def design(
     >>> design(24, 4, 2).n_blocks
     10
     """
+    starts, parts, sensitivity = _block_plan(periods, clusters, carryover, history, n_blocks, lang)
+    k = len(starts)
+    schedule = _schedule(periods, clusters, starts, assignment, level, seed, lang)
+    power = _design_power(parts, schedule, starts, carryover, level, lang, sensitivity)
+    block = (periods - 2 * carryover) // k
+    return SwitchbackDesign(schedule, block, power[0], power[1], k, starts, assignment, power[2])
+
+
+def _block_plan(
+    periods: int,
+    clusters: int,
+    carryover: int,
+    history: Panel | None,
+    n_blocks: int | None,
+    lang: str | None,
+) -> tuple[tuple[int, ...], tuple[Float, Float, Float] | None, bool]:
     starts = _starts(periods, clusters, carryover, n_blocks, lang)
     components = None if history is None else _components(history, clusters, lang)
     sensitivity = False
@@ -224,6 +240,18 @@ def design(
             count = 2 * min(pairs, len(starts) // 2)
             starts = _starts(periods, clusters, carryover, count, lang)
             sensitivity = True
+    return starts, components, sensitivity
+
+
+def _schedule(
+    periods: int,
+    clusters: int,
+    starts: tuple[int, ...],
+    assignment: str,
+    level: float,
+    seed: int,
+    lang: str | None,
+) -> Schedule:
     k = len(starts)
     if assignment not in ("balanced", "random") or not 0 < level < 1:
         raise DataProblem(tr("switchback.options", lang))
@@ -233,11 +261,21 @@ def design(
         draws = rng.permuted(np.arange(k) < counts, axis=1)
     else:
         draws = rng.random((clusters, k)) < 0.5
-    schedule = np.repeat(draws, np.diff((*starts, periods)), axis=1)
+    return np.repeat(draws, np.diff((*starts, periods)), axis=1)
+
+
+def _design_power(
+    components: tuple[Float, Float, Float] | None,
+    schedule: Schedule,
+    starts: tuple[int, ...],
+    carryover: int,
+    level: float,
+    lang: str | None,
+    sensitivity: bool,
+) -> tuple[float | None, float | None, str | None]:
     power: tuple[float | None, float | None, str | None] = (None, None, None)
     if components is not None:
         power = _power(components, schedule, starts, carryover, level, lang)
         if sensitivity and power[0] is not None:
             power = power[0], power[1], tr("switchback.budget", lang)
-    block = (periods - 2 * carryover) // k
-    return SwitchbackDesign(schedule, block, power[0], power[1], k, starts, assignment, power[2])
+    return power

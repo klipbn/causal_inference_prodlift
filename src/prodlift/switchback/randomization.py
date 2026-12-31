@@ -183,20 +183,7 @@ def randomization_test(
     >>> switchback.randomization_test(Panel(df,"i","t","y",treated="d"),plan).statistic
     1.0
     """
-    if (
-        not isinstance(panel, Panel)
-        or not isinstance(design, SwitchbackDesign)
-        or null not in ("effect", "carryover", "anticipation")
-        or any(
-            isinstance(v, bool) or not isinstance(v, (int, np.integer))
-            for v in (carryover, draws, seed)
-        )
-        or carryover < 0
-        or draws < 1
-        or seed < 0
-        or design.assignment not in ("random", "balanced")
-    ):
-        raise DataProblem(tr("switchback.test_input", lang))
+    _validate_test(panel, design, null, carryover, draws, seed, lang)
     y, z = _inputs(panel, design, carryover, lang)
     starts = design.starts
     balanced = design.assignment == "balanced"
@@ -216,3 +203,28 @@ def randomization_test(
         threshold=0.05,
         params={"p_value": p, "carryover": carryover, "min_p": min_p},
     )
+
+
+def _validate_test(
+    panel: Panel,
+    design: SwitchbackDesign,
+    null: str,
+    carryover: int,
+    draws: int,
+    seed: int,
+    lang: str | None,
+) -> None:
+    if (
+        not isinstance(panel, Panel)
+        or not isinstance(design, SwitchbackDesign)
+        or null not in ("effect", "carryover", "anticipation")
+        or any(
+            isinstance(v, bool) or not isinstance(v, (int, np.integer))
+            for v in (carryover, draws, seed)
+        )
+        or carryover < 0
+        or draws < 1
+        or seed < 0
+        or design.assignment not in ("random", "balanced")
+    ):
+        raise DataProblem(tr("switchback.test_input", lang))

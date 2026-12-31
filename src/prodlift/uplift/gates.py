@@ -112,13 +112,7 @@ def gates(
         index=["lowest", "highest"],
     )
     x, v, df = _splits(cells, repeats, seed, bool(cs.data[cs.outcome].isin([0, 1]).all()))
-    overall = min(
-        1.0,
-        2 * float(np.median([_heterogeneity(a, b, c) for a, b, c in zip(x, v, df, strict=True)])),
-    )
-    p = np.minimum(1, 2 * np.median(_p(x, v, df), axis=0))
-    width = -stdtrit(df, 0.0125) * np.sqrt(v)
-    bounds = np.median([x, x - width, x + width], axis=1).T
+    overall, p, bounds = _median_inference(x, v, df)
     return EffectTable(
         Effect(
             "uplift.gates",
@@ -135,3 +129,14 @@ def gates(
         )
         for i, row in enumerate(bounds)
     )
+
+
+def _median_inference(x: Vector, v: Vector, df: Vector) -> tuple[float, Vector, Vector]:
+    overall = min(
+        1.0,
+        2 * float(np.median([_heterogeneity(a, b, c) for a, b, c in zip(x, v, df, strict=True)])),
+    )
+    p = np.minimum(1, 2 * np.median(_p(x, v, df), axis=0))
+    width = -stdtrit(df, 0.0125) * np.sqrt(v)
+    bounds = np.median([x, x - width, x + width], axis=1).T
+    return overall, p, bounds

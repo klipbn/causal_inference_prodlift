@@ -5,7 +5,7 @@ from prodlift.core.contracts import Series
 from prodlift.core.effect import Effect
 from prodlift.core.errors import invalid_data
 from prodlift.core.registry import method
-from prodlift.stats.linear import ols
+from prodlift.stats.linear import LinearFit, ols
 
 from ._common import estimate, flat_history, result
 
@@ -58,24 +58,7 @@ def its(
         )
         a = np.array([0, 0, 1, (h - 1) / 2])
         se = float(np.sqrt(max(0, a @ fit.cov @ a)))
-        df = np.inf
-        if control:
-            # Post mean minus the pre line evaluated at the post midpoint.
-            # The two midpoints are (n+h)/2 apart and pre Sxx = n(n²-1)/12.
-            df = len(y) - 4
-            leverage = 1 / h + 1 / n + 3 * (n + h) ** 2 / (n * (n**2 - 1))
-            se = max(se, float(np.sqrt(leverage * (fit.resid @ fit.resid) / df)))
-        if control and n > 2:
-            # Fitting both post coefficients can exhaust a short segment.
-            # Estimate the noise of an h-period mean from pre residuals too.
-            r = fit.resid[:n]
-            variance = float(r @ r)
-            for j in range(1, min(n, h, lag + 1)):
-                variance += 2 * (1 - j / (lag + 1)) * (1 - j / h) * float(r[j:] @ r[:-j])
-            # Include uncertainty in the extrapolated pre-period trend.
-            trend = np.array([1, n + (h - 1) / 2])
-            variance = variance / ((n - 2) * h) + float(trend @ fit.cov[:2, :2] @ trend)
-            se = max(se, float(np.sqrt(max(0.0, variance))))
+        se, df = _contrast_error(fit, y, n, h, lag, control, se)
         table = pd.DataFrame(
             {"term": ["const", "t", "level_change", "slope_change"], "coef": fit.coef, "se": fit.se}
         )
@@ -96,3 +79,27 @@ def its(
         )
 
     return estimate(series, run)
+
+
+def _contrast_error(
+    fit: LinearFit, y: np.ndarray, n: int, h: int, lag: int, control: bool, se: float
+) -> tuple[float, float]:
+    df = np.inf
+    if control:
+        # Post mean minus the pre line evaluated at the post midpoint.
+        # The two midpoints are (n+h)/2 apart and pre Sxx = n(n²-1)/12.
+        df = len(y) - 4
+        leverage = 1 / h + 1 / n + 3 * (n + h) ** 2 / (n * (n**2 - 1))
+        se = max(se, float(np.sqrt(leverage * (fit.resid @ fit.resid) / df)))
+    if control and n > 2:
+        # Fitting both post coefficients can exhaust a short segment.
+        # Estimate the noise of an h-period mean from pre residuals too.
+        r = fit.resid[:n]
+        variance = float(r @ r)
+        for j in range(1, min(n, h, lag + 1)):
+            variance += 2 * (1 - j / (lag + 1)) * (1 - j / h) * float(r[j:] @ r[:-j])
+        # Include uncertainty in the extrapolated pre-period trend.
+        trend = np.array([1, n + (h - 1) / 2])
+        variance = variance / ((n - 2) * h) + float(trend @ fit.cov[:2, :2] @ trend)
+        se = max(se, float(np.sqrt(max(0.0, variance))))
+    return se, df

@@ -123,25 +123,7 @@ def structural(
         h = len(y) - n
         x = varying(x, n)
         if flat_history(y, n):
-            # With no innovations the likelihood has no positive variance maximum.
-            season = series.season
-            if level not in ("local", "trend", "fixed"):
-                raise invalid_data("level")
-            if season is not None and (not isinstance(season, (int, np.integer)) or season < 2):
-                raise invalid_data("season")
-            if n <= (season or 1) + int(level == "trend") + x.shape[1]:
-                raise invalid_data("y, X, season")
-            e = result(
-                series,
-                "structural",
-                y,
-                np.full(h, y[n - 1]),
-                0.0,
-                "constant",
-                confidence=confidence,
-            )
-            e.tables["forecast"]["se"] = 0.0
-            return e
+            return _constant(series, y, x, n, h, level, confidence)
         fit = kalman.fit(y[:n], x[:n], level=level, season=series.season)
         pred, scale = fit.forecast(h, x[n:])
         fixed = level == "fixed" and series.season is None
@@ -170,3 +152,27 @@ def structural(
         return e
 
     return estimate(series, run)
+
+
+def _constant(
+    series: Series, y: np.ndarray, x: np.ndarray, n: int, h: int, level: str, confidence: float
+) -> Effect:
+    # With no innovations the likelihood has no positive variance maximum.
+    season = series.season
+    if level not in ("local", "trend", "fixed"):
+        raise invalid_data("level")
+    if season is not None and (not isinstance(season, (int, np.integer)) or season < 2):
+        raise invalid_data("season")
+    if n <= (season or 1) + int(level == "trend") + x.shape[1]:
+        raise invalid_data("y, X, season")
+    e = result(
+        series,
+        "structural",
+        y,
+        np.full(h, y[n - 1]),
+        0.0,
+        "constant",
+        confidence=confidence,
+    )
+    e.tables["forecast"]["se"] = 0.0
+    return e

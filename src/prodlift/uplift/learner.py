@@ -224,14 +224,7 @@ def learner(
     >>> learner(CrossSection(df,"y","d",("x",))).predict(df).shape
     (40,)
     """
-    if kind not in ("s", "t", "x", "r", "dr") or not cs.covariates:
-        raise invalid_field("kind, covariates")
-    if {cs.treatment, cs.outcome}.intersection(cs.covariates):
-        raise invalid_field("covariates")
-    if np.unique(folds).size < 2 and (not isinstance(folds, (int, np.integer)) or folds < 2):
-        raise invalid_field("folds")
-    if effect_model is not None and not hasattr(effect_model, "fit"):
-        raise invalid_field("effect_model")
+    _validate_learner(cs, kind, folds, effect_model)
     ate, nuisance, scores, oof_scores = _shared(
         cs, outcome_model, propensity, folds, repeats, trim, seed, level
     )
@@ -252,3 +245,14 @@ def learner(
         predict,
         oof_scores=oof_scores,
     )
+
+
+def _validate_learner(cs: CrossSection, kind: str, folds: ArrayLike, effect_model: Any) -> None:
+    if kind not in ("s", "t", "x", "r", "dr") or not cs.covariates:
+        raise invalid_field("kind, covariates")
+    if {cs.treatment, cs.outcome}.intersection(cs.covariates):
+        raise invalid_field("covariates")
+    if np.unique(folds).size < 2 and (not isinstance(folds, (int, np.integer)) or folds < 2):
+        raise invalid_field("folds")
+    if effect_model is not None and not hasattr(effect_model, "fit"):
+        raise invalid_field("effect_model")

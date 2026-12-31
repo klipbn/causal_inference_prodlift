@@ -9,7 +9,7 @@ from ..core.contracts import Panel
 from ..core.effect import Effect, decide_claim
 from ..core.errors import invalid_field
 from ..core.registry import method
-from ._fit import prepare
+from ._fit import Fit, prepare
 from ._inference import Result, infer
 
 _ASSUMPTIONS = ("sc.support", "sc.stability")
@@ -20,17 +20,7 @@ def _effect(
 ) -> Effect:
     f = result.model
     a, i = f.arrays, f.target
-    path = pd.DataFrame(
-        {
-            "time": panel.data[panel.time].drop_duplicates().sort_values().to_numpy(),
-            "observed": a.Y[i],
-            "counterfactual": f.counterfactual,
-            "gap": f.gap,
-            "pre": f.pre,
-            "post": f.post,
-            "launch": a.launch[i],
-        }
-    )
+    path = _path(panel, f)
     weights = pd.DataFrame({"unit": a.units[f.donors], "weight": f.weights})
     checks: tuple[Check, ...] = (
         Check("sc.hull", "pass" if hull else "warn", params={"inside": int(hull)}),
@@ -145,3 +135,19 @@ def sc(
         raise invalid_field("level / inference")
     f, hull = prepare(panel, match, predictors, v)
     return _effect(panel, infer(f, inference, level, ar_bound), hull, level, inference, ar_bound)
+
+
+def _path(panel: Panel, f: Fit) -> pd.DataFrame:
+    a, i = f.arrays, f.target
+    path = pd.DataFrame(
+        {
+            "time": panel.data[panel.time].drop_duplicates().sort_values().to_numpy(),
+            "observed": a.Y[i],
+            "counterfactual": f.counterfactual,
+            "gap": f.gap,
+            "pre": f.pre,
+            "post": f.post,
+            "launch": a.launch[i],
+        }
+    )
+    return path

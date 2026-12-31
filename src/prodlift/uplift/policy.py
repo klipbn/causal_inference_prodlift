@@ -343,42 +343,54 @@ def policy(
     ranking: Ranking = None
     rows = np.arange(len(x))
     if kind == "tree":
-        train, rows = np.array_split(np.random.default_rng(seed).permutation(rows), 2)
-        if len(rows) < 2:
-            raise invalid_field("rows")
-        # Preserve ranking at both evaluation and deployment capacities.
-        hurdle = np.zeros(1)
-        if limit != 0:
-            # A future batch can exceed capacity even when development fits.
-            ranking = (
-                predict
-                if isinstance(score, UpliftModel) or callable(score)
-                else _Replay(x.copy(), net, rows.copy())
-            )
-            if limit is not None and limit < len(x):
-                q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
-                hurdle = _hurdles(net[train], q)
-        tree = _tree(x[train], net[train], hurdle)
+        tree, ranking, rows = _fit_tree(x, net, score, predict, limit, seed, rows)
         predict = tree.predict
         net = predict(x[rows])
         cs = CrossSection(cs.data.iloc[rows], cs.outcome, cs.treatment, cs.covariates)
     mask = _assign(net, limit, x[rows], ranking)
+    contrasts = _contrasts(cs, mask, value, cost, seed)
+    rate = float(mask.mean())
+    spent = float(mask.sum() * cost)
+    names = cs.covariates
+    return Policy(
+        contrasts, rate, spent, rows, names, predict, limit, tree, overlap, value, cost, ranking
+    )
+
+
+def _fit_tree(
+    x: Vector,
+    net: Vector,
+    score: UpliftModel | ArrayLike | Predict,
+    predict: Predict,
+    limit: int | None,
+    seed: int,
+    rows: NDArray[np.intp],
+) -> tuple[_Node, Ranking, NDArray[np.intp]]:
+    ranking: Ranking = None
+    train, rows = np.array_split(np.random.default_rng(seed).permutation(rows), 2)
+    if len(rows) < 2:
+        raise invalid_field("rows")
+    # Preserve ranking at both evaluation and deployment capacities.
+    hurdle = np.zeros(1)
+    if limit != 0:
+        # A future batch can exceed capacity even when development fits.
+        ranking = (
+            predict
+            if isinstance(score, UpliftModel) or callable(score)
+            else _Replay(x.copy(), net, rows.copy())
+        )
+        if limit is not None and limit < len(x):
+            q = [max(0.0, 1 - limit / n) for n in (len(rows), len(x))]
+            hurdle = _hurdles(net[train], q)
+    tree = _tree(x[train], net[train], hurdle)
+    return tree, ranking, rows
+
+
+def _contrasts(
+    cs: CrossSection, mask: NDArray[np.bool_], value: float, cost: float, seed: int
+) -> dict[str, Interval]:
     pseudo = learner(cs, folds=2, repeats=1, seed=seed).oof_scores
     if not np.isfinite(pseudo).all():
         raise invalid_field("overlap")
     gain = value * pseudo - cost
-    contrasts = {"none": _interval(mask * gain), "all": _interval((mask.astype(float) - 1) * gain)}
-    return Policy(
-        contrasts,
-        float(mask.mean()),
-        float(mask.sum() * cost),
-        rows,
-        cs.covariates,
-        predict,
-        limit,
-        tree,
-        overlap,
-        value,
-        cost,
-        ranking,
-    )
+    return {"none": _interval(mask * gain), "all": _interval((mask.astype(float) - 1) * gain)}

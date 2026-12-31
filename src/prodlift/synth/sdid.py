@@ -256,37 +256,7 @@ def sdid(
         if inference == "jackknife"
         else _resample(y, d, groups, inference, draws, seed, unit_weights, time_weights)
     )
-    resolution = np.finfo(float).eps * max(a.Y.shape) * np.max(abs(a.Y[~a.launch]))
-    interval, se, p, minimum = _inference(att, values, inference, level, resolution)
-    checks: tuple[Check, ...] = (
-        Check("sdid." + inference, "pass", statistic=minimum, params={"summary": True}),
-    )
-    if minimum >= 0.05:
-        checks += (Check("sc.coarse", "warn", params={"summary": True}),)
-    tables = _tables(panel, a, d, groups, fits)
-    tables[inference] = pd.DataFrame({"att": values})
-    if inference == "placebo" and len(y) - len(d) == 1:
-        tables[inference]["unit"] = a.units[d]
-    elif inference == "jackknife":
-        tables[inference]["omitted"] = a.units
-    return Effect(
-        "synth.sdid",
-        panel.outcome,
-        "ATT",
-        interval,
-        se=se,
-        p_value=p,
-        level=level,
-        observed=observed,
-        counterfactual=observed - att,
-        inference=inference,
-        checks=checks,
-        claim=decide_claim("synth.sdid", "staged" if len(groups) > 1 else "single_event", checks),
-        assumptions=_ASSUMPTIONS,
-        n={"treated": len(y) - len(d), "donors": len(d), "cells": cells},
-        tables=tables,
-        meta={"min_p_value": minimum},
-    )
+    return _effect(panel, a, d, groups, fits, cells, att, observed, values, inference, level)
 
 
 def _tables(
@@ -306,3 +276,49 @@ def _tables(
         "time_weights": pd.concat(history, ignore_index=True),
         "cohorts": pd.DataFrame(rows),
     }
+
+
+def _effect(
+    panel: Panel,
+    a: PanelArrays,
+    d: Index,
+    groups: list[_Group],
+    fits: list[_Fit],
+    cells: int,
+    att: float,
+    observed: float,
+    values: Float,
+    inference: str,
+    level: float,
+) -> Effect:
+    resolution = np.finfo(float).eps * max(a.Y.shape) * np.max(abs(a.Y[~a.launch]))
+    interval, se, p, minimum = _inference(att, values, inference, level, resolution)
+    checks: tuple[Check, ...] = (
+        Check("sdid." + inference, "pass", statistic=minimum, params={"summary": True}),
+    )
+    if minimum >= 0.05:
+        checks += (Check("sc.coarse", "warn", params={"summary": True}),)
+    tables = _tables(panel, a, d, groups, fits)
+    tables[inference] = pd.DataFrame({"att": values})
+    if inference == "placebo" and len(a.Y) - len(d) == 1:
+        tables[inference]["unit"] = a.units[d]
+    elif inference == "jackknife":
+        tables[inference]["omitted"] = a.units
+    return Effect(
+        "synth.sdid",
+        panel.outcome,
+        "ATT",
+        interval,
+        se=se,
+        p_value=p,
+        level=level,
+        observed=observed,
+        counterfactual=observed - att,
+        inference=inference,
+        checks=checks,
+        claim=decide_claim("synth.sdid", "staged" if len(groups) > 1 else "single_event", checks),
+        assumptions=_ASSUMPTIONS,
+        n={"treated": len(a.Y) - len(d), "donors": len(d), "cells": cells},
+        tables=tables,
+        meta={"min_p_value": minimum},
+    )

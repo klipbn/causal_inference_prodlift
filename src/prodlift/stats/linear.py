@@ -207,16 +207,7 @@ def ols(
     root = np.sqrt(w[:, None])
     precision_risk = False
     if fe:
-        values = np.column_stack((b, x))
-        # anchor can mutate values. Compare within variation with the original resolution.
-        threshold = np.sqrt(np.finfo(float).eps) * np.max(np.abs(values), axis=0)
-        spread = np.ptp(values, axis=0)
-        within = demean(anchor(values, fe), fe, w)
-        # Ignore exactly absorbed effects unless even the input spans less than half the significand.
-        amplitude = np.max(np.abs(within), axis=0)
-        signal = np.where(amplitude > 0, amplitude, spread)
-        precision_risk = bool(np.any((signal > 0) & (signal <= threshold)))
-        b, x = within[:, 0], within[:, 1:]
+        b, x, precision_risk = _within(b, x, fe, w)
     scale = np.linalg.norm(x * root, axis=0)
     keep = _independent(x * root, scale)
     if not keep:
@@ -280,15 +271,7 @@ def tsls(
     labels = tuple(f"x{i}" for i in range(x.shape[1]))
     x = x[:, keep]
     t = x * root
-    controls = [i for i in keep if i < a.shape[1]]
-    z = np.column_stack((a[:, controls], z)) * root
-    instruments_kept = _independent(z, np.linalg.norm(z, axis=0))
-    dropped.extend(
-        f"z{i - len(controls)}"
-        for i in range(len(controls), z.shape[1])
-        if i not in instruments_kept
-    )
-    q = np.linalg.qr(z[:, instruments_kept])[0]
+    q = _instrument_basis(a, z, root, keep, dropped)
     projected = (1 - kappa) * t + kappa * q @ (q.T @ t)
     gram = projected.T @ t
     if len(_independent(projected, np.linalg.norm(t, axis=0))) < len(gram) or np.linalg.matrix_rank(
@@ -362,3 +345,32 @@ class Ridge:
         return np.asarray(
             np.sum(np.ascontiguousarray(x) * self.coef_, axis=1) + self.intercept_, float
         )
+
+
+def _instrument_basis(
+    a: Array, z: Array, root: Array, keep: list[int], dropped: list[str]
+) -> Array:
+    controls = [i for i in keep if i < a.shape[1]]
+    z = np.column_stack((a[:, controls], z)) * root
+    instruments_kept = _independent(z, np.linalg.norm(z, axis=0))
+    dropped.extend(
+        f"z{i - len(controls)}"
+        for i in range(len(controls), z.shape[1])
+        if i not in instruments_kept
+    )
+    q = np.linalg.qr(z[:, instruments_kept])[0]
+    return q
+
+
+def _within(b: Array, x: Array, fe: tuple[Codes, ...], w: Array) -> tuple[Array, Array, bool]:
+    values = np.column_stack((b, x))
+    # anchor can mutate values. Compare within variation with the original resolution.
+    threshold = np.sqrt(np.finfo(float).eps) * np.max(np.abs(values), axis=0)
+    spread = np.ptp(values, axis=0)
+    within = demean(anchor(values, fe), fe, w)
+    # Ignore exactly absorbed effects unless even the input spans less than half the significand.
+    amplitude = np.max(np.abs(within), axis=0)
+    signal = np.where(amplitude > 0, amplitude, spread)
+    precision_risk = bool(np.any((signal > 0) & (signal <= threshold)))
+    b, x = within[:, 0], within[:, 1:]
+    return b, x, precision_risk

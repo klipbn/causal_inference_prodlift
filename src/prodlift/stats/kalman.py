@@ -200,6 +200,21 @@ def fit(
     d = base + (season or 1) - 1
     if np.isfinite(values).sum() <= d + x.shape[1]:
         raise invalid_data("y, X, season")
+    t, z, names, indices = _state_matrices(d, base, level, season)
+    model = _Model(t, z, np.column_stack((values, x)), indices)
+    v = np.array([1.0, 0.0]) if level == "fixed" and not season else model.estimate()
+    loss, scale, beta = model.profile(v)
+    _, _, a, p = model.filter(v)
+    params = {k: float(s) for k, s in zip(names, v * scale, strict=True)}
+    params.update({f"beta.x{i}": float(b) for i, b in enumerate(beta, 1)})
+    return StateSpaceFit(
+        -loss, params, a[:, 0] - a[:, 1:] @ beta, p * scale, t, model.noise(v * scale), z, beta
+    )
+
+
+def _state_matrices(
+    d: int, base: int, level: str, season: int | None
+) -> tuple[_Array, _Array, list[str], list[int]]:
     t = np.eye(d)
     z = np.zeros(d)
     z[0] = 1
@@ -217,12 +232,4 @@ def fit(
     if level == "fixed" and season:
         indices.remove(0)
         names.remove("sigma2.level")
-    model = _Model(t, z, np.column_stack((values, x)), indices)
-    v = np.array([1.0, 0.0]) if level == "fixed" and not season else model.estimate()
-    loss, scale, beta = model.profile(v)
-    _, _, a, p = model.filter(v)
-    params = {k: float(s) for k, s in zip(names, v * scale, strict=True)}
-    params.update({f"beta.x{i}": float(b) for i, b in enumerate(beta, 1)})
-    return StateSpaceFit(
-        -loss, params, a[:, 0] - a[:, 1:] @ beta, p * scale, t, model.noise(v * scale), z, beta
-    )
+    return t, z, names, indices

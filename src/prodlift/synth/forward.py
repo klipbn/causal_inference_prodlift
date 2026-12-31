@@ -115,11 +115,7 @@ def forward(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
     selected, r2, pred = _select(a.Y, i, pre, a.weights[i])
     gap = a.Y[i] - pred
     scores, p = _placebos(a.Y, a.weights, i, pre, post, pred)
-    checks: tuple[Check, ...] = (
-        Check("sc.placebo", "pass", statistic=1 / n, params={"summary": True}),
-    )
-    if n <= 20:
-        checks += (Check("sc.coarse", "warn", params={"summary": True}),)
+    checks = _placebo_checks(n)
     path = pd.DataFrame(
         {
             "time": panel.data[panel.time].drop_duplicates().sort_values().to_numpy(),
@@ -156,3 +152,12 @@ def forward(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
         },
         meta={"min_p_value": 1 / n},
     )
+
+
+def _placebo_checks(n: int) -> tuple[Check, ...]:
+    checks: tuple[Check, ...] = (
+        Check("sc.placebo", "pass", statistic=1 / n, params={"summary": True}),
+    )
+    if n <= 20:
+        checks += (Check("sc.coarse", "warn", params={"summary": True}),)
+    return checks
