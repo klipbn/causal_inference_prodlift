@@ -190,7 +190,7 @@ def _features(
                     params={"feature": name},
                 )
             )
-        if name in post:
+        if name in post or name == cs.mediator:
             checks.append(Check("obs.post_treatment", "warn", params={"feature": name}))
     return float(outside.mean()), checks
 

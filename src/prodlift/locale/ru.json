@@ -191,7 +191,7 @@
   "method.experiment.cuped": "Снижение дисперсии CUPED",
   "method.experiment.cupac": "CUPAC с кросс-фиттингом",
   "method.experiment.stratified": "Сравнение с постстратификацией",
-  "experiment.features": "Укажите числовые ковариаты до назначения, отличные от результата и варианта.",
+  "experiment.features": "Укажите числовые ковариаты до назначения, отличные от результата, варианта и фактической экспозиции.",
   "experiment.strata": "Укажите Trial.strata с обеими группами в каждой страте.",
   "experiment.balance": "Баланс признака {feature} даёт p={statistic:.4g}. При p ниже {threshold:.4g} проверьте, могло ли назначение повлиять на признак.",
   "experiment.metric": "Укажите метрику типа {kind} из Trial вместо {name}.",

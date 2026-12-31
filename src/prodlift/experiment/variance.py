@@ -165,7 +165,7 @@ def cuped(
     label = treatment(trial, variant, level)
     features = tuple(dict.fromkeys(m.covariates))
     outcomes = [m.column] if isinstance(m, Mean) else [m.numerator, m.denominator]
-    if not features or set(features).intersection([trial.variant, *outcomes]):
+    if not features or set(features).intersection([trial.variant, trial.exposed, *outcomes]):
         raise DataProblem(tr("experiment.features"))
     return _adjust(
         trial, m, label, level, trial.aggregates(), features, features, "experiment.cuped"

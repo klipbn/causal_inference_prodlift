@@ -191,7 +191,7 @@
   "method.experiment.cuped": "CUPED adjustment",
   "method.experiment.cupac": "Cross-fitted CUPAC",
   "method.experiment.stratified": "Post-stratified comparison",
-  "experiment.features": "Specify numeric pre-assignment covariates distinct from the outcome and assignment.",
+  "experiment.features": "Specify numeric pre-assignment covariates distinct from the outcome, assignment and actual exposure.",
   "experiment.strata": "Specify Trial.strata with both arms represented in each stratum.",
   "experiment.balance": "Balance test for {feature} gives p={statistic:.4g}. Below {threshold:.4g}, verify that assignment could not affect this feature.",
   "experiment.metric": "Choose a {kind} metric defined in Trial instead of {name}.",
