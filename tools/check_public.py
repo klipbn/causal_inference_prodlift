@@ -9,7 +9,7 @@ from pathlib import Path
 PATTERNS = {
     "home path": r"(?:/(?:home|Users)/[^/\s]+|[A-Z]:[\\/]Users[\\/][^\\/\s]+)",
     "email": r"\w[\w.+%-]*@[\w.-]+\.[a-z]{2,}\b",
-    "token": r"(?<!\w)(?:pypi-|ghp_|sk-|github_pat_)[\w-]{8,}",
+    "token": r"(?<!\w)(?:pypi-|gh[pours]_|sk-|github_pat_)[\w-]{8,}",
     "internal domain": r"\b[\w.-]+\.(?:internal|intranet|corp|local|lan)\b",
 }
 
@@ -59,7 +59,15 @@ def main() -> int:
                 label = "[redacted]" if private else ascii(name)[1:-1]
                 failed |= scan(label, data.decode("utf-8", errors="replace"), patterns)
         failed |= scan("index", git("diff", "--cached", "--no-ext-diff", "-U0"), patterns)
-        history = git("log", "--format=%B", "-p", "-U0", "--no-ext-diff", "--root")
+        history = git(
+            "log",
+            "--format=%B",
+            "--diff-merges=first-parent",
+            "-p",
+            "-U0",
+            "--no-ext-diff",
+            "--root",
+        )
         failed |= scan("history", history, patterns)
         for line in git("log", "--format=%h %ae").splitlines():
             commit, _, email = line.partition(" ")

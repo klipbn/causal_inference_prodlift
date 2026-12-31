@@ -16,7 +16,7 @@ import pandas as pd
 
 from prodlift.core.checks import Check
 from prodlift.core.contracts import CrossSection, Mean, Panel, Series, Trial
-from prodlift.core.errors import DataProblem, MissingExtra, ProdliftError
+from prodlift.core.errors import DataProblem, MissingExtra
 from prodlift.core.i18n import tr
 from prodlift.core.journal import Journal
 from prodlift.core.registry import methods
@@ -52,6 +52,19 @@ def _directory(root: Path | int, parts: tuple[str, ...]) -> Iterator[int]:
         os.close(fd)
 
 
+def _root(path: Path, handle: int) -> int:
+    """Reject moved roots while retaining the original directory capability."""
+    if os.name != "nt":
+        # Windows holds each root without FILE_SHARE_DELETE for the session.
+        try:
+            with _directory(path, path.parts[int(path.is_absolute()) :]) as current:
+                if not os.path.sameopenfile(handle, current):
+                    raise DataProblem(tr("agent.path"))
+        except OSError as error:
+            raise DataProblem(tr("agent.path")) from error
+    return handle
+
+
 def _open(root: int, name: str, *, write: bool = False) -> int:
     path = Path(name)
     allowed = (".md", ".html") if write else (".csv", ".parquet")
@@ -68,7 +81,8 @@ def _open(root: int, name: str, *, write: bool = False) -> int:
                     os.O_WRONLY | os.O_CREAT | os.O_EXCL if write else os.O_RDONLY | os.O_NONBLOCK
                 )
                 fd = os.open(path.name, flags | os.O_NOFOLLOW, 0o600, dir_fd=parent)
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             os.close(fd)
             raise DataProblem(tr("agent.path"))
         return fd
@@ -126,7 +140,7 @@ def _checks(items: tuple[Check, ...], lang: str | None) -> list[dict[str, Any]]:
 
 
 class _Session:
-    def __init__(self, data: int, reports: int) -> None:
+    def __init__(self, data: tuple[Path, int], reports: tuple[Path, int]) -> None:
         self.data = data
         self.reports = reports
         self.journals: dict[str, Journal] = {}
@@ -166,7 +180,7 @@ class _Session:
         ) -> dict[str, Any]:
             """Start a study from a relative CSV or Parquet path and optional economics."""
             economics = Decision(**decision.model_dump()) if decision else None
-            frame = _read(self.data, path)
+            frame = _read(_root(*self.data), path)
             table: Trial | Panel | Series | CrossSection
             if kind == "trial" and variant:
                 table = Trial(
@@ -279,7 +293,9 @@ class _Session:
         """Return Markdown or save a new relative .md or .html file."""
         text = self.study.report(format="html" if path and path.lower().endswith(".html") else "md")
         if path is not None:
-            with os.fdopen(_open(self.reports, path, write=True), "w", encoding="utf-8") as stream:
+            with os.fdopen(
+                _open(_root(*self.reports), path, write=True), "w", encoding="utf-8"
+            ) as stream:
                 stream.write(text)
         return {"text": text}
 
@@ -303,8 +319,11 @@ def _checked(tool: Callable[..., Any]) -> Callable[..., Any]:
     def invoke(*args: Any, **kwargs: Any) -> Any:
         try:
             return tool(*args, **kwargs)
-        except ProdliftError as error:
-            raise tool_error(str(error)) from error
+        except MissingExtra as error:
+            raise tool_error(str(error)) from None
+        except Exception:  # noqa: BLE001 - keep all tool failures inside the stdio boundary
+            # Parser and contract diagnostics can include raw cells or paths.
+            raise tool_error(tr("agent.failure")) from None
 
     return invoke
 
@@ -319,7 +338,7 @@ def serve(data_dir: Path, report_dir: Path) -> None:
         _directory(data_dir, data_dir.parts[int(data_dir.is_absolute()) :]) as data,
         _directory(report_dir, report_dir.parts[int(report_dir.is_absolute()) :]) as reports,
     ):
-        session = _Session(data, reports)
+        session = _Session((data_dir, data), (report_dir, reports))
         for tool in (
             session.loader(),
             session.plan,
