@@ -20,3 +20,4 @@
 - Train S, T, X, R and DR learners. Evaluate uplift rankings and compare constrained targeting with contacting everyone or nobody. A depth-two policy tree may miss narrow segments. The optional forest bridge supports EconML.
 - Estimate delayed outcomes, account for incomplete follow-up, study mediation and compare outcome quantiles. Break down changes into arithmetic contributions with LMDI, Kitagawa and Shapley decompositions.
 - Check adjustment sets, graph implications and collider bias. Added optional integrations for model validation, causal forests, synthetic controls, graph discovery and marketing mix calibration. Independent comparisons cover five public datasets.
+- Shipped a searchable bilingual guide, eight executable tutorials, method pages generated from the registry, reproducible evidence tables, a local analysis skill and a directory-scoped stdio MCP server.
