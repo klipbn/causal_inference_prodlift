@@ -18,10 +18,14 @@ The CI data job runs this command separately. A missing dataset fails the run.
 The first run needs access to ten public datasets unless the verified cache
 is populated. The ordinary fast suite checks the method list offline.
 
-Ten separate sessions received study definitions and tables without access to
-prodlift estimates or implementation. Two first drafts answered different
-statistical questions. Fresh sessions repeated those studies without the
-earlier answers. Only the final protocols and transcripts enter the counts.
+Ten groups of calculations were completed in separate working directories.
+Each final session received study definitions and input tables without the
+library, production source, reference answers or scoring code. Four groups
+were run again in fresh sessions. One search had exposed a published example,
+one group needed accessible sources, and two analyses required more precise
+specifications of the density variance and the CR1 degrees of freedom.
+The replacement sessions received no previous answers. Only the final
+calculations enter the counts.
 
 Each directory under `tests/audit/blind/` contains the question in `study.txt`,
 source notes in `references.json` and `formulas.md`, a standalone calculation in
@@ -53,7 +57,7 @@ study. The test applies the tolerance to each unrounded element separately.
 | `did.att_gt` | mpdta, exposed-cell ATT | -0.039763626 | 0 | 0 |
 | `did.bacon` | castle, 3 weights, 3 contrasts and total | 0.89880884 | 8.33e-17 | — |
 | `did.etwfe` | mpdta, Gaussian ATT | -0.047709918 | 3.92e-15 | — |
-| `did.honest` | ehec, 4 bounds, 7 slopes and SEs | 0.025997774 | 0.000132 | — |
+| `did.honest` | ehec, 4 bounds, 7 slopes and SEs | 0.025971429 | 0.000135 | — |
 | `did.imputation` | mpdta, imputed ATT | -0.047709918 | 8.24e-15 | 8.88e-16 |
 | `did.interaction_weighted` | mpdta, 7 slopes and post mean | 0.0033063567 | 2.3e-15 | — |
 | `did.stacked` | mpdta, 2 slopes and pooled post | -0.0095205259 | 9.44e-16 | — |
@@ -93,14 +97,13 @@ The extra Honest DiD slopes and SEs use the exact class.
 
 ## Differences in definitions
 
-- **Honest DiD.** After demeaning 43 states over eight years the independent
-  design counts seven time contrasts and seven event coefficients. Public
-  TWFE counts eight time effects and seven event coefficients. The first
-  raw SEs differ (0.00864048 versus 0.00865360). For the independent CR1
-  convention the adapter multiplies the public covariance by
-  (344 − 15)/(344 − 14) and the SEs by its square root before comparing.
-  The two fixed-length intervals target event zero with curvature bounds
-  0 and 0.01. Their largest endpoint difference is 0.000133 or less.
+- **Honest DiD.** The first independent fit used seven time contrasts
+  after demeaning, with seven event coefficients. The library counts
+  all eight time effects in CR1. A new independent calculation used
+  that same specification (K = 15, N = 344) and the contrast of changes
+  since 2013. The test passes the original event covariance to the
+  public estimator. At horizon zero and curvature bounds of 0 and 0.01,
+  the maximum endpoint difference was 0.000135.
 - **AIPW.** The default ridge outcome learner gave 3.395786 on NHEFS.
   The study requires separate OLS fits and an unpenalized logistic propensity,
   one full sample and no trimming. With these explicit learners the public

@@ -1,7 +1,6 @@
 """Public estimands in the order specified by the blind study protocols."""
 
 import math
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -68,19 +67,12 @@ def honest(root: Path) -> Results:
     d["g"] = np.where(d.yexp2 == 2014, 2014, 0)
     e = pl.did.twfe(pl.Panel(d, "stfips", "year", "dins", cohort="g"), event=True)
     path = e.tables["event"]
-    # State demeaning leaves T-1 time contrasts. TWFE counts T in CR1.
-    n = len(d)
-    k = d.year.nunique() + len(path)
-    scale = (n - k) / (n - k + 1)
-    cov = e.tables["event_cov"] * scale
-    aligned = replace(e, tables={**e.tables, "event_cov": cov})
-    print("CR1", n, k, path.se.iloc[0], path.se.iloc[0] * np.sqrt(scale))
-    bounds = pl.did.honest(aligned, kind="smoothness", m=(0.0, 0.01)).table
+    bounds = pl.did.honest(e, kind="smoothness", m=(0.0, 0.01)).table
     return {
         "did.honest": [
             *bounds[["low", "high"]].to_numpy().ravel(),
             *path.att,
-            *(path.se * np.sqrt(scale)),
+            *path.se,
         ]
     }
 
