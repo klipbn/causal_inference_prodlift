@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def test_scenario_snapshot(tmp_path: Path) -> None:
-    path = tmp_path / "coverage.json"
+    path = tmp_path / "new" / "coverage.json"
     subprocess.run(
         [
             sys.executable,
@@ -64,7 +64,7 @@ def test_known_failures_keep_measurements() -> None:
 
 
 def test_filtered_collection_is_partial(tmp_path: Path) -> None:
-    path = tmp_path / "coverage.json"
+    path = tmp_path / "new" / "coverage.json"
     subprocess.run(
         [
             sys.executable,

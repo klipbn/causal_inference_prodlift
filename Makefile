@@ -1,4 +1,5 @@
 TEST_JOBS ?= 4
+EVIDENCE_DIR ?= build/evidence
 
 .PHONY: check golden coverage-quick coverage build public
 
@@ -9,13 +10,13 @@ check:
 	uv run --locked --group reference pytest -q -n $(TEST_JOBS) --dist loadfile --ignore=tests/golden --ignore=tests/coverage -m "not slow and not sql"
 
 golden:
-	PRODLIFT_EVIDENCE=tools/evidence/golden.json uv run --locked --group reference python -m pytest -p tools.collect_evidence -q tests/golden
+	PRODLIFT_EVIDENCE=$(EVIDENCE_DIR)/golden.json uv run --locked --group reference python -m pytest -p tools.collect_evidence -q tests/golden
 
 coverage-quick:
 	PRODLIFT_RUNS=300 uv run --locked pytest -q tests/sim/test_coverage.py $(wildcard tests/coverage)
 
 coverage:
-	PRODLIFT_RUNS=2000 PRODLIFT_EVIDENCE=tools/evidence/coverage.json uv run --locked --group reference python -m pytest -p tools.collect_evidence -q tests/sim/test_coverage.py tests/coverage
+	PRODLIFT_RUNS=2000 PRODLIFT_EVIDENCE=$(EVIDENCE_DIR)/coverage.json uv run --locked --group reference python -m pytest -p tools.collect_evidence -q tests/sim/test_coverage.py tests/coverage
 
 .PHONY: evidence
 evidence:

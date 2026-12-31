@@ -2,7 +2,7 @@
 
 2026-12-30 UTC · Full suite · Python 3.13.15, prodlift 0.1.0.dev0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, econml absent, causalml absent, stochtree absent, causalpy absent, pyfixest absent, causal-learn absent, linearmodels 7.1, statsmodels 0.15.0.
 
-Refresh with `make golden`, then run `make evidence` to render the saved results.
+Refresh with `make golden EVIDENCE_DIR=tools/evidence`, then run `make evidence` to render the saved results.
 See `tools/evidence/golden.json` for the recorded values and full test IDs.
 Each status applies to the entire test. A dash means no numeric diagnostic was recorded.
 Skipped checks provide no evidence.

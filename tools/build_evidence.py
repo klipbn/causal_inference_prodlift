@@ -67,7 +67,7 @@ def render(kind: str, data: dict[str, Any]) -> str:
         "",
         f"{data['date']} UTC · {scope} · {versions}.",
         "",
-        f"Refresh with `make {kind}`, then run `make evidence` to render the saved results.",
+        f"Refresh with `make {kind} EVIDENCE_DIR=tools/evidence`, then run `make evidence` to render the saved results.",
         f"See `tools/evidence/{kind}.json` for the recorded values and full test IDs.",
         "Each status applies to the entire test. A dash means no numeric diagnostic was recorded.",
         "Skipped checks provide no evidence.",
