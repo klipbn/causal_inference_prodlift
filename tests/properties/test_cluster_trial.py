@@ -240,8 +240,30 @@ def test_wild_warning() -> None:
     df = pd.DataFrame({"c": c, "z": c // 4, "y": np.sin(c)})
     data = lift.Trial(df, "z", 0, (lift.Mean("m", "y"),), cluster="c")
     e = lift.experiment.mean(data, metric="m")
-    assert e.inference == "wild_cluster"
+    assert e.inference == "wild_cluster_permutation"
+    assert e.meta["min_p_value"] == 2 / 70
+    assert {"complete_cluster_randomization", "constant_additive_effect"} <= set(e.assumptions)
+    assert lift.rerun(e, data).to_json() == e.to_json()
     (warning,) = [check for check in e.checks if check.id == "experiment.wild_unequal"]
     assert warning.status == "warn"
     for lang in ("ru", "en"):
         assert warning.text(lang) in e.summary(lang)
+
+
+@pytest.mark.parametrize("g", [6, 8, 16, 29, 30])
+def test_unequal_resolution(g: int) -> None:
+    c = np.repeat(np.arange(g), 1 + np.arange(g) % 3)
+    z = c % 2
+    df = pd.DataFrame({"c": c, "z": z, "y": c + 1000 * z})
+    t = lift.Trial(df, "z", 0, (lift.Mean("m", "y"),), cluster="c")
+    e = lift.experiment.cluster(t, metric="m", draws=399)
+    if g == 30:
+        assert e.inference == "cluster" and e.claim == "causal"
+    elif g >= 16:
+        assert e.claim != "causal" and "min_p_value" not in e.meta
+        assert any(k.critical and k.status == "fail" for k in e.checks)
+    else:
+        assert e.p_value == (2 / 20 if g == 6 else 2 / 70)
+        assert e.absolute.low <= e.meta["wild_low"] <= e.meta["wild_high"] <= e.absolute.high
+        if g == 6:
+            assert e.absolute.low == -np.inf and e.absolute.high == np.inf

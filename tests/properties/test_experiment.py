@@ -57,12 +57,19 @@ def test_unbounded():
 
 
 @pytest.mark.parametrize(
-    "g,mode", [(4, "permutation"), (6, "wild_cluster"), (29, "wild_cluster"), (30, "cluster")]
+    "g,mode",
+    [
+        (4, "permutation"),
+        (6, "wild_cluster_permutation"),
+        (8, "wild_cluster"),
+        (29, "wild_cluster"),
+        (30, "cluster"),
+    ],
 )
 def test_cluster_switch(g, mode):
     from prodlift.stats.linear import ols
 
-    c = np.repeat(np.arange(g), np.arange(g) % 4 + 2)
+    c = np.repeat(np.arange(g), 3 if g == 8 else np.arange(g) % 4 + 2)
     z = c % 2
     y = np.random.default_rng(42).normal(size=len(z)) + z
     t = lift.Trial(

@@ -68,6 +68,7 @@ def test_wild_unequal() -> None:
     rng = np.random.default_rng(1403)
     c = np.repeat(np.arange(8), [20, 40, 80, 160] * 2)
     values = []
+    control = []
     warnings = 0
     for seed in range(runs):
         y = rng.normal(size=8)[c] + rng.normal(size=len(c))
@@ -75,13 +76,16 @@ def test_wild_unequal() -> None:
             pd.DataFrame({"c": c, "z": c // 4, "y": y}), "z", 0, (lift.Mean("y", "y"),), cluster="c"
         )
         e = lift.experiment.cluster(trial, metric="y", seed=seed, draws=399)
+        control.append((e.meta["wild_low"] <= 0 <= e.meta["wild_high"], e.meta["wild_p"] <= 0.05))
         warnings += any(c.id == "experiment.wild_unequal" and c.status == "warn" for c in e.checks)
         values.append(
             (e.absolute.value, e.se, e.absolute.low <= 0 <= e.absolute.high, e.p_value <= 0.05)
         )
     bias, se, coverage, size = np.mean(values, axis=0)
-    print(runs, coverage, size, bias / se, warnings)
+    old_cov, old_size = np.mean(control, axis=0)
+    print("wild only", runs, old_cov, old_size, bias / se)
+    print("wild + exact", runs, coverage, size, bias / se, warnings)
     lo, _, cap, tol = (0.935, 0.965, 0.065, 0.1) if runs >= 2000 else (0.91, 0.985, 0.085, 0.2)
-    # Negative control: keep the failed calibration visible until the method changes.
-    assert coverage < lo and size > cap and abs(bias) <= tol * se
+    assert old_cov < lo and old_size > cap
+    assert coverage >= lo and size <= cap and abs(bias) <= tol * se
     assert warnings == runs

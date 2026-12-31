@@ -152,7 +152,7 @@ low_rank::low_rank[robust] synth.robust
     "Bias only": "rate::constant uplift.qini",
     "Sensitivity bound": "sens::hidden sens.dml_ovb",
     "Simulator calibration": "sim::gaussian_series sim.coverage",
-    "Calibration failure / warning": "stress::wild_unequal experiment.cluster",
+    "Conservative Webb + exact (Webb alone fails)": "stress::wild_unequal experiment.cluster",
     "Anytime size": "sequential::monitoring experiment.sequential",
 }
 

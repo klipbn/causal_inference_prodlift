@@ -174,6 +174,8 @@
   "method.experiment.cace": "Complier average causal effect",
   "method.experiment.interaction": "Interaction of two assignments",
   "experiment.wild_unequal": "With few clusters of unequal size, wild bootstrap intervals can be too narrow and false positives too frequent. Add independent clusters or use a randomization test matching the assignment.",
+  "experiment.wild_exact": "Rejection requires both Webb and exact permutation tests. The interval spans both intervals. Verify complete cluster randomization and a constant additive effect. Minimum p = {min_p:.6g}.",
+  "experiment.wild_limit": "More than 10,000 assignments. Webb alone is exploratory. Use a test matching the assignment design.",
   "experiment.cluster": "Specify a cluster with a single assignment per cluster.",
   "experiment.binary": "Specify a binary 0/1 column. Check {column}.",
   "experiment.first_stage": "Exposure must increase under treatment. Check exposure and assignment.",

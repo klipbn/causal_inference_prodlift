@@ -4,7 +4,7 @@ from collections.abc import Hashable
 from dataclasses import replace
 from fractions import Fraction
 from itertools import combinations
-from math import fsum
+from math import comb, fsum
 
 import numpy as np
 import pandas as pd
@@ -113,7 +113,11 @@ def cluster(
     use t(G-1) from 30 clusters, invert restricted Webb tests for 6 to 29,
     and invert exact permutations under complete cluster randomization and
     constant additive effects below 6. Exact intervals may be unbounded.
-    With 6 to 29 unequally sized clusters the wild bootstrap can overreject.
+    For 6 to 29 unequal clusters Webb alone can overreject. With at most
+    10,000 assignments, also require rejection by the exact test under
+    complete cluster randomization and constant additive effects. Return
+    the larger p-value and interval hull. Above this limit the Webb
+    result is exploratory only.
 
     Examples
     --------
@@ -145,14 +149,48 @@ def cluster(
         # Repeating centered cluster means preserves scores for Webb weights.
         sums, counts = _totals(y, np.ones_like(y), c)
         means = [Fraction(a, b) for a, b in zip(sums, counts, strict=True)]
-        y = np.array([float(m - means[0]) for m in means])[c]
-        fit = ols(y, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
+        centered = np.array([float(m - means[0]) for m in means])[c]
+        fit = ols(centered, np.column_stack([np.ones(len(z)), z]), cluster=c, vcov="cluster")
         p, interval = _wild(fit, e, seed, draws)
         if min(counts) != max(counts):
-            warning = Check("experiment.wild_unequal", "warn", params={"summary": True})
-            e = replace(e, checks=(*e.checks, warning))
+            wild = replace(e, absolute=interval, p_value=p, inference="wild_cluster")
+            return _guard(wild, y, z, c, g)
     return replace(
         e, absolute=interval, p_value=p, inference="permutation" if g < 6 else "wild_cluster"
+    )
+
+
+def _guard(wild: Effect, y: np.ndarray, z: np.ndarray, c: np.ndarray, g: int) -> Effect:
+    treated = len(np.unique(c[z == 1]))
+    total = comb(g, treated)
+    checks = (*wild.checks, Check("experiment.wild_unequal", "warn", params={"summary": True}))
+    if total > 10_000:
+        failure = Check("experiment.wild_limit", "fail", critical=True, params={"summary": True})
+        return replace(wild, checks=(*checks, failure))
+    # Complementary assignments always tie in a balanced two-sided test.
+    floor = (2 if 2 * treated == g else 1) / total
+    p, exact = _exact(y, z, c, wild.level)
+    w = wild.absolute
+    assert wild.p_value is not None
+    note = Check("experiment.wild_exact", "warn", params={"summary": True, "min_p": floor})
+    return replace(
+        wild,
+        absolute=Interval(w.value, min(w.low, exact.low), max(w.high, exact.high)),
+        p_value=max(wild.p_value, p),
+        inference="wild_cluster_permutation",
+        checks=(*checks, note),
+        assumptions=(
+            *wild.assumptions,
+            "complete_cluster_randomization",
+            "constant_additive_effect",
+        ),
+        meta={
+            **wild.meta,
+            "min_p_value": floor,
+            "wild_low": w.low,
+            "wild_high": w.high,
+            "wild_p": wild.p_value,
+        },
     )
 
 

@@ -98,7 +98,7 @@ def coverage_index(data: dict[str, Any]) -> list[str]:
 
 def limitation(name: str) -> str:
     for key, note in {
-        "test_wild_unequal": "**FAIL calibration** · size exceeds limit with eight unequal clusters. Warning required.",
+        "test_wild_unequal": "Eight unequal clusters, fixed assignment. **FAIL calibration** for Webb alone. Webb + exact uses conservative bounds.",
         "test_stress[four_clusters]": "No resolution at 5%, unbounded exact intervals",
         "test_robustness[True-True": "Both nuisance models wrong, undercoverage expected",
         "test_iv[True-": "Weak instrument, Wald undercoverage expected, use AR",
