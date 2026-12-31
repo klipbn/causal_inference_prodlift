@@ -16,90 +16,2379 @@
     "linearmodels": "7.1",
     "statsmodels": "0.15.0"
   },
-  "runs": 300,
-  "full": false,
+  "runs": 2000,
+  "full": true,
   "tests": [
     {
-      "scenario": "tests/coverage/test_switchback_randomization.py::test_switchback_randomization[random]",
+      "scenario": "tests/sim/test_coverage.py::test_calibration",
       "metrics": [
         {
-          "assignment": "random",
-          "runs": 300,
-          "rates": [
-            0.02666666666666667,
-            0.03333333333333333,
-            0.0,
-            0.6466666666666666
+          "n": 2000,
+          "good": {
+            "bias": -0.0021150441854063933,
+            "rmse": 0.09027455491474032,
+            "coverage": 0.947,
+            "size": 0.053,
+            "power": null,
+            "width": 0.3504454065130335,
+            "failures": 0,
+            "mean_se": 0.08939933839618203,
+            "runs": 2000
+          },
+          "bad": {
+            "bias": -0.0021150441854063933,
+            "rmse": 0.09027455491474032,
+            "coverage": 0.7995,
+            "size": 0.2005,
+            "power": null,
+            "width": 0.23363027100868902,
+            "failures": 0,
+            "mean_se": 0.05959955893078801,
+            "runs": 2000
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/sim/test_coverage.py::test_parallel",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/sim/test_coverage.py::test_failures",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/sim/test_coverage.py::test_seed_streams",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_aggregates.py::test_merged_mean",
+      "metrics": [
+        {
+          "runs": 2000,
+          "coverage": 0.9505,
+          "1 - coverage": 0.04949999999999999,
+          "bias": -0.011696799862773914
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_aipw.py::test_robustness[False-True-aipw]",
+      "metrics": [
+        {
+          "method": "aipw",
+          "bad_y": false,
+          "bad_p": true,
+          "cov": 0.947,
+          "1 - cov": 0.05300000000000005,
+          "bias / se": -0.05528923275802153
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_aipw.py::test_robustness[False-True-tmle]",
+      "metrics": [
+        {
+          "method": "tmle",
+          "bad_y": false,
+          "bad_p": true,
+          "cov": 0.947,
+          "1 - cov": 0.05300000000000005,
+          "bias / se": -0.05529010489880907
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_aipw.py::test_robustness[True-False-aipw]",
+      "metrics": [
+        {
+          "method": "aipw",
+          "bad_y": true,
+          "bad_p": false,
+          "cov": 0.9545,
+          "1 - cov": 0.045499999999999985,
+          "bias / se": -0.05875867956393852
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_aipw.py::test_robustness[True-False-tmle]",
+      "metrics": [
+        {
+          "method": "tmle",
+          "bad_y": true,
+          "bad_p": false,
+          "cov": 0.954,
+          "1 - cov": 0.04600000000000004,
+          "bias / se": -0.05693928468277415
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_aipw.py::test_robustness[True-True-aipw]",
+      "metrics": [
+        {
+          "method": "aipw",
+          "bad_y": true,
+          "bad_p": true,
+          "cov": 0.6575,
+          "1 - cov": 0.3425,
+          "bias / se": 1.5674964199036314
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_aipw.py::test_robustness[True-True-tmle]",
+      "metrics": [
+        {
+          "method": "tmle",
+          "bad_y": true,
+          "bad_p": true,
+          "cov": 0.6575,
+          "1 - cov": 0.3425,
+          "bias / se": 1.5674964198680312
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_backtest.py::test_control_selection",
+      "metrics": [
+        {
+          "hits / 800": [
+            0.515,
+            0.26,
+            0.0525
           ]
         }
       ],
       "status": "passed"
     },
     {
-      "scenario": "tests/coverage/test_switchback_randomization.py::test_switchback_randomization[balanced]",
+      "scenario": "tests/coverage/test_backtest.py::test_sim_panel",
       "metrics": [
         {
-          "assignment": "balanced",
-          "runs": 300,
-          "rates": [
-            0.05,
-            0.043333333333333335,
-            0.0,
-            0.66
+          "b.size": 0.0495,
+          "b.power": {
+            "0.0": 0.0495,
+            "0.05": 0.17,
+            "0.5": 1.0
+          },
+          "b.mde": 0.5,
+          "b.coverage": 0.9505
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_balance.py::test_balance_inference[ATT-entropy_balance]",
+      "metrics": [
+        {
+          "name": "entropy_balance",
+          "target": "ATT",
+          "runs": 2000,
+          "coverage": 0.9515,
+          "size": 0.0485,
+          "bias / se": 0.037902863616959305
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_balance.py::test_balance_inference[ATT-cbps]",
+      "metrics": [
+        {
+          "name": "cbps",
+          "target": "ATT",
+          "runs": 2000,
+          "coverage": 0.9515,
+          "size": 0.0485,
+          "bias / se": 0.037902863616959305
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_balance.py::test_balance_inference[ATE-entropy_balance]",
+      "metrics": [
+        {
+          "name": "entropy_balance",
+          "target": "ATE",
+          "runs": 2000,
+          "coverage": 0.9545,
+          "size": 0.0455,
+          "bias / se": 0.01752292009370067
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_balance.py::test_balance_inference[ATE-cbps]",
+      "metrics": [
+        {
+          "name": "cbps",
+          "target": "ATE",
+          "runs": 2000,
+          "coverage": 0.9555,
+          "size": 0.0445,
+          "bias / se": 0.01861398189348065
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_balance.py::test_balance_inference[ATO-entropy_balance]",
+      "metrics": [
+        {
+          "name": "entropy_balance",
+          "target": "ATO",
+          "runs": 2000,
+          "coverage": 0.9545,
+          "size": 0.0455,
+          "bias / se": 0.01645677370701086
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_balance.py::test_balance_inference[ATO-cbps]",
+      "metrics": [
+        {
+          "name": "cbps",
+          "target": "ATO",
+          "runs": 2000,
+          "coverage": 0.9545,
+          "size": 0.0455,
+          "bias / se": 0.01645677370701086
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_bridge.py::test_predictive",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: requires bayes extra"
+    },
+    {
+      "scenario": "tests/coverage/test_budget.py::test_budget_inference[budget_split]",
+      "metrics": [
+        {
+          "method": "budget_split",
+          "runs": 2000,
+          "cov": 0.9565,
+          "size": 0.0435,
+          "bias / se": -0.0434978604394527
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_budget.py::test_budget_inference[holdout]",
+      "metrics": [
+        {
+          "method": "holdout",
+          "runs": 2000,
+          "cov": 0.9495,
+          "size": 0.0505,
+          "bias / se": 0.015463060622069834
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_budget.py::test_budget_inference[cannibalization]",
+      "metrics": [
+        {
+          "method": "cannibalization",
+          "runs": 2000,
+          "cov": 0.9555,
+          "size": 0.0445,
+          "bias / se": 0.026172335783317114
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_budget.py::test_market_lift",
+      "metrics": [
+        {
+          "'market +10%'": "market +10%",
+          "runs": 2000,
+          "truth": 0.017658919438986318,
+          "lift_mean": 0.017607301976874965,
+          "cov": 0.9455,
+          "bias / se": -0.03225505968787014
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_contract_ratio.py::test_denominator_weighted_ratio",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_dag.py::test_family_error",
+      "metrics": [
+        {
+          "runs": 2000,
+          "errors / runs": 0.054,
+          "hits / runs": 1.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_decide.py::test_net_interval",
+      "metrics": [
+        {
+          "runs": 2000,
+          "hits / runs": 0.7885
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_decide.py::test_boundary_actions",
+      "metrics": [
+        {
+          "code": "ship",
+          "runs": 2000,
+          "actions.count(code) / runs": 0.093
+        },
+        {
+          "code": "stop",
+          "runs": 2000,
+          "actions.count(code) / runs": 0.114
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_delayed_panel.py::test_delayed_panel",
+      "metrics": [
+        {
+          "runs": 2000,
+          "raw": 2.9766374999999927,
+          "est": 3.973642580252125,
+          "se": 0.6129351871291553,
+          "coverage": 0.956
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_density.py::test_density_size_power",
+      "metrics": [
+        {
+          "runs": 2000,
+          "size": 0.0505,
+          "power": 1.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_density.py::test_placebo_size_power",
+      "metrics": [
+        {
+          "'placebo'": "placebo",
+          "runs": 2000,
+          "size": 0.049,
+          "power": 1.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_design.py::test_power",
+      "metrics": [
+        {
+          "distribution": "normal",
+          "n": 1570,
+          "len(hits)": 20000,
+          "np.mean(hits)": 0.80115
+        },
+        {
+          "distribution": "t",
+          "n": 1571,
+          "len(hits)": 20000,
+          "np.mean(hits)": 0.79635
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_design.py::test_diagnostics",
+      "metrics": [
+        {
+          "runs": 2000,
+          "size": 0.055,
+          "detection": 0.9815,
+          "aa_size": 0.050296666666666635
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did.py::test_did[single]",
+      "metrics": [
+        {
+          "scenario": "single",
+          "stats": {
+            "hit": {
+              "did.att_gt": 0.948,
+              "did.continuous": 0.9515,
+              "did.etwfe": 0.949,
+              "did.imputation": 0.9475,
+              "did.interaction_weighted": 0.948,
+              "did.lp": 0.9535,
+              "did.stacked": 0.9485,
+              "did.switchers": 0.9515,
+              "did.triple": 0.9395,
+              "did.twfe": 0.949,
+              "did.two_by_two": 0.9515
+            },
+            "reject": {
+              "did.att_gt": 0.052,
+              "did.continuous": 0.0485,
+              "did.etwfe": 0.051,
+              "did.imputation": 0.0525,
+              "did.interaction_weighted": 0.052,
+              "did.lp": 0.0465,
+              "did.stacked": 0.0515,
+              "did.switchers": 0.0485,
+              "did.triple": 0.0605,
+              "did.twfe": 0.051,
+              "did.two_by_two": 0.0485
+            },
+            "error": {
+              "did.att_gt": -0.0011857143777824128,
+              "did.continuous": -0.001151667087281353,
+              "did.etwfe": -0.0005631518951691864,
+              "did.imputation": -0.0005631518951705014,
+              "did.interaction_weighted": -0.0011857143777824117,
+              "did.lp": -0.002085721272960351,
+              "did.stacked": -0.0014631587903535391,
+              "did.switchers": -0.001151667087281353,
+              "did.triple": -0.0034450989399563248,
+              "did.twfe": -0.0005631518951691758,
+              "did.two_by_two": -0.0011516670872813541
+            },
+            "se": {
+              "did.att_gt": 0.15206241252059063,
+              "did.continuous": 0.1922451214455723,
+              "did.etwfe": 0.11839509698508104,
+              "did.imputation": 0.11777813390317621,
+              "did.interaction_weighted": 0.15291244389162018,
+              "did.lp": 0.16712566155596856,
+              "did.stacked": 0.13636006135806536,
+              "did.switchers": 0.192646888072816,
+              "did.triple": 0.3864145413205163,
+              "did.twfe": 0.11827110138780283,
+              "did.two_by_two": 0.1922451214455723
+            },
+            "bias": {
+              "did.att_gt": -0.007797550743329528,
+              "did.continuous": -0.0059906180121580286,
+              "did.etwfe": -0.004756547437434417,
+              "did.imputation": -0.0047814638974791445,
+              "did.interaction_weighted": -0.007754204612822819,
+              "did.lp": -0.012479958215524344,
+              "did.stacked": -0.010730112437478725,
+              "did.switchers": -0.005978124530337858,
+              "did.triple": -0.008915552008429065,
+              "did.twfe": -0.004761534208789004,
+              "did.two_by_two": -0.005990618012158034
+            }
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did.py::test_did[staged]",
+      "metrics": [
+        {
+          "scenario": "staged",
+          "stats": {
+            "hit": {
+              "did.att_gt": 0.9465,
+              "did.continuous": 0.944,
+              "did.etwfe": 0.9395,
+              "did.imputation": 0.938,
+              "did.interaction_weighted": 0.9465,
+              "did.lp": 0.9475,
+              "did.stacked": 0.9465,
+              "did.switchers": 0.9445,
+              "did.triple": 0.9455,
+              "did.twfe": 0.949,
+              "did.two_by_two": 0.944
+            },
+            "reject": {
+              "did.att_gt": 0.0535,
+              "did.continuous": 0.056,
+              "did.etwfe": 0.0605,
+              "did.imputation": 0.062,
+              "did.interaction_weighted": 0.0535,
+              "did.lp": 0.0525,
+              "did.stacked": 0.0535,
+              "did.switchers": 0.0555,
+              "did.triple": 0.0545,
+              "did.twfe": 0.051,
+              "did.two_by_two": 0.056
+            },
+            "error": {
+              "did.att_gt": -0.0003220832554615524,
+              "did.continuous": -0.0024697450867026084,
+              "did.etwfe": 7.943738299474873e-05,
+              "did.imputation": 7.943738299397383e-05,
+              "did.interaction_weighted": -0.0004966388333973494,
+              "did.lp": 9.358181265815882e-05,
+              "did.stacked": 0.0006308177594557604,
+              "did.switchers": -0.0010569774362608854,
+              "did.triple": -0.00031512584442298464,
+              "did.twfe": 0.0003540489006015019,
+              "did.two_by_two": -0.002469745086702608
+            },
+            "se": {
+              "did.att_gt": 0.1299468098596594,
+              "did.continuous": 0.19239011793886643,
+              "did.etwfe": 0.10458239076879185,
+              "did.imputation": 0.10396462753885323,
+              "did.interaction_weighted": 0.1344751054534826,
+              "did.lp": 0.12664579278875523,
+              "did.stacked": 0.10449835593762863,
+              "did.switchers": 0.14748439687667358,
+              "did.triple": 0.386750547865786,
+              "did.twfe": 0.09679141794708519,
+              "did.two_by_two": 0.19239011793886643
+            },
+            "bias": {
+              "did.att_gt": -0.002478577625794719,
+              "did.continuous": -0.012837172268314689,
+              "did.etwfe": 0.0007595674798673031,
+              "did.imputation": 0.0007640808693734494,
+              "did.interaction_weighted": -0.0036931655991089434,
+              "did.lp": 0.0007389255544734358,
+              "did.stacked": 0.006036628555498741,
+              "did.switchers": -0.007166706842519278,
+              "did.triple": -0.0008148038733544153,
+              "did.twfe": 0.0036578542613670204,
+              "did.two_by_two": -0.012837172268314686
+            }
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did.py::test_did[heterogeneous]",
+      "metrics": [
+        {
+          "scenario": "heterogeneous",
+          "stats": {
+            "hit": {
+              "did.att_gt": 0.953,
+              "did.continuous": 0.954,
+              "did.etwfe": 0.9475,
+              "did.imputation": 0.9465,
+              "did.interaction_weighted": 0.9505,
+              "did.lp": 0.951,
+              "did.stacked": 0.9505,
+              "did.switchers": 0.944,
+              "did.triple": 0.9515,
+              "did.twfe": 0.9535,
+              "did.two_by_two": 0.954
+            },
+            "reject": {
+              "did.att_gt": 0.047,
+              "did.continuous": 0.046,
+              "did.etwfe": 0.0525,
+              "did.imputation": 0.0535,
+              "did.interaction_weighted": 0.0495,
+              "did.lp": 0.049,
+              "did.stacked": 0.0495,
+              "did.switchers": 0.056,
+              "did.triple": 0.0485,
+              "did.twfe": 0.0465,
+              "did.two_by_two": 0.046
+            },
+            "error": {
+              "did.att_gt": 0.0028612483797892936,
+              "did.continuous": 0.004185257085158749,
+              "did.etwfe": 0.003154053269600196,
+              "did.imputation": 0.0031540532695994257,
+              "did.interaction_weighted": 0.003452278567525655,
+              "did.lp": 0.0010790592683540283,
+              "did.stacked": 0.001098474188869806,
+              "did.switchers": 0.000437129032951544,
+              "did.triple": -0.006690084229546898,
+              "did.twfe": 0.0019170907947753104,
+              "did.two_by_two": 0.004185257085158748
+            },
+            "se": {
+              "did.att_gt": 0.2328674535726713,
+              "did.continuous": 0.22179164273132404,
+              "did.etwfe": 0.22034230352526593,
+              "did.imputation": 0.2190407519722975,
+              "did.interaction_weighted": 0.23637737597157157,
+              "did.lp": 0.1742022934278396,
+              "did.stacked": 0.15793883804162615,
+              "did.switchers": 0.16726505608803144,
+              "did.triple": 0.4460684470950994,
+              "did.twfe": 0.1530728026886317,
+              "did.two_by_two": 0.22179164273132404
+            },
+            "bias": {
+              "did.att_gt": 0.0122870256701475,
+              "did.continuous": 0.01887021996689354,
+              "did.etwfe": 0.014314333739542353,
+              "did.imputation": 0.01439939025592062,
+              "did.interaction_weighted": 0.014604944967071851,
+              "did.lp": 0.006194288531574417,
+              "did.stacked": 0.006955060594913923,
+              "did.switchers": 0.0026133912436646866,
+              "did.triple": -0.014997887147396928,
+              "did.twfe": 0.012524045820699457,
+              "did.two_by_two": 0.01887021996689353
+            }
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did.py::test_did[ar]",
+      "metrics": [
+        {
+          "scenario": "ar",
+          "stats": {
+            "hit": {
+              "did.att_gt": 0.937,
+              "did.continuous": 0.945,
+              "did.etwfe": 0.944,
+              "did.imputation": 0.9435,
+              "did.interaction_weighted": 0.9355,
+              "did.lp": 0.9455,
+              "did.stacked": 0.9455,
+              "did.switchers": 0.9415,
+              "did.triple": 0.943,
+              "did.twfe": 0.9515,
+              "did.two_by_two": 0.945
+            },
+            "reject": {
+              "did.att_gt": 0.063,
+              "did.continuous": 0.055,
+              "did.etwfe": 0.056,
+              "did.imputation": 0.0565,
+              "did.interaction_weighted": 0.0645,
+              "did.lp": 0.0545,
+              "did.stacked": 0.0545,
+              "did.switchers": 0.0585,
+              "did.triple": 0.057,
+              "did.twfe": 0.0485,
+              "did.two_by_two": 0.055
+            },
+            "error": {
+              "did.att_gt": -0.0011029577040872905,
+              "did.continuous": -0.000728156683130391,
+              "did.etwfe": -0.0007144433314888617,
+              "did.imputation": -0.0007144433314897074,
+              "did.interaction_weighted": -0.0012620045831244799,
+              "did.lp": 0.00010114886861734523,
+              "did.stacked": 0.00037292747526181574,
+              "did.switchers": -0.0009599541716453811,
+              "did.triple": 0.005194407672468055,
+              "did.twfe": 0.00014152950862876445,
+              "did.two_by_two": -0.0007281566831303903
+            },
+            "se": {
+              "did.att_gt": 0.1374337106791786,
+              "did.continuous": 0.1446696821585569,
+              "did.etwfe": 0.1364554272922959,
+              "did.imputation": 0.13564939154490982,
+              "did.interaction_weighted": 0.14325229137022652,
+              "did.lp": 0.11515866927569002,
+              "did.stacked": 0.11664536276790724,
+              "did.switchers": 0.11191066276145319,
+              "did.triple": 0.29083898726530244,
+              "did.twfe": 0.11755290322824434,
+              "did.two_by_two": 0.1446696821585569
+            },
+            "bias": {
+              "did.att_gt": -0.008025379644023467,
+              "did.continuous": -0.005033236212770113,
+              "did.etwfe": -0.005235726754630875,
+              "did.imputation": -0.005266837715620528,
+              "did.interaction_weighted": -0.008809664201900328,
+              "did.lp": 0.0008783434999165777,
+              "did.stacked": 0.003197105023401922,
+              "did.switchers": -0.008577861554547333,
+              "did.triple": 0.017860080319045162,
+              "did.twfe": 0.001203964383201718,
+              "did.two_by_two": -0.005033236212770109
+            }
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did.py::test_did[small]",
+      "metrics": [
+        {
+          "scenario": "small",
+          "stats": {
+            "hit": {
+              "did.att_gt": 0.948,
+              "did.continuous": 0.945,
+              "did.etwfe": 0.9475,
+              "did.imputation": 0.9385,
+              "did.interaction_weighted": 0.95,
+              "did.lp": 0.948,
+              "did.stacked": 0.9495,
+              "did.switchers": 0.9405,
+              "did.triple": 0.9445,
+              "did.twfe": 0.949,
+              "did.two_by_two": 0.945
+            },
+            "reject": {
+              "did.att_gt": 0.052,
+              "did.continuous": 0.055,
+              "did.etwfe": 0.0525,
+              "did.imputation": 0.0615,
+              "did.interaction_weighted": 0.05,
+              "did.lp": 0.052,
+              "did.stacked": 0.0505,
+              "did.switchers": 0.0595,
+              "did.triple": 0.0555,
+              "did.twfe": 0.051,
+              "did.two_by_two": 0.055
+            },
+            "error": {
+              "did.att_gt": -0.000963525688541448,
+              "did.continuous": -0.0032864139718399438,
+              "did.etwfe": -0.00034667369361992824,
+              "did.imputation": -0.00034667369362077104,
+              "did.interaction_weighted": -0.0011076366795886301,
+              "did.lp": -0.0001885017406349683,
+              "did.stacked": 0.0005241800214480838,
+              "did.switchers": -0.0017054851767264723,
+              "did.triple": 0.004970263537852677,
+              "did.twfe": 0.00035978762538616416,
+              "did.two_by_two": -0.003286413971839943
+            },
+            "se": {
+              "did.att_gt": 0.12779329915986515,
+              "did.continuous": 0.18999083096546918,
+              "did.etwfe": 0.10671086410324292,
+              "did.imputation": 0.10269770340740418,
+              "did.interaction_weighted": 0.13695120416129625,
+              "did.lp": 0.12811512292312896,
+              "did.stacked": 0.10567996551585702,
+              "did.switchers": 0.1489616600152566,
+              "did.triple": 0.36984434512507436,
+              "did.twfe": 0.09828922277263642,
+              "did.two_by_two": 0.18999083096546918
+            },
+            "bias": {
+              "did.att_gt": -0.007539719960872985,
+              "did.continuous": -0.017297750397424438,
+              "did.etwfe": -0.003248719767506717,
+              "did.imputation": -0.0033756713355653964,
+              "did.interaction_weighted": -0.00808781993829054,
+              "did.lp": -0.0014713465228306595,
+              "did.stacked": 0.0049600699516639405,
+              "did.switchers": -0.011449155282988906,
+              "did.triple": 0.01343879824949555,
+              "did.twfe": 0.003660499241289438,
+              "did.two_by_two": -0.017297750397424434
+            }
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did_cells_coverage.py::test_att_gt",
+      "metrics": [
+        {
+          "coverage": [
+            0.9465,
+            0.946,
+            0.9465,
+            0.9455,
+            0.9465,
+            0.945
+          ],
+          "np.mean(errors, axis=0)": [
+            -0.024544190768788547,
+            -0.024638764778297493,
+            -0.024533147621621784,
+            -0.023809153640926343,
+            -0.026467357536588496,
+            -0.025933468288643586
           ]
         }
       ],
       "status": "passed"
     },
     {
-      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_size[random]",
+      "scenario": "tests/coverage/test_did_diagnostics_coverage.py::test_pretrend_power",
       "metrics": [
         {
-          "assignment": "random",
-          "'single'": "single",
-          "runs": 300,
-          "rates": [
-            0.0033333333333333335,
-            0.07666666666666666
+          "rate": 0.500275
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did_diagnostics_coverage.py::test_bacon",
+      "metrics": [],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did_simple_coverage.py::test_pair_coverage[dr]",
+      "metrics": [
+        {
+          "method": "dr",
+          "coverage": 0.9535,
+          "1 - coverage": 0.046499999999999986,
+          "bias / se": -0.031533206140617595
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did_simple_coverage.py::test_pair_coverage[ipw]",
+      "metrics": [
+        {
+          "method": "ipw",
+          "coverage": 0.9525,
+          "1 - coverage": 0.04749999999999999,
+          "bias / se": -0.0209664033219964
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did_simple_coverage.py::test_pair_coverage[reg]",
+      "metrics": [
+        {
+          "method": "reg",
+          "coverage": 0.952,
+          "1 - coverage": 0.04800000000000004,
+          "bias / se": -0.03562034701924004
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did_simple_coverage.py::test_pair_coverage[triple]",
+      "metrics": [
+        {
+          "method": "triple",
+          "coverage": 0.943,
+          "1 - coverage": 0.05700000000000005,
+          "bias / se": -0.013924965864736
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_did_switchers.py::test_switchers_and_dose",
+      "metrics": [
+        {
+          "coverage": [
+            0.952,
+            0.9515,
+            0.9465,
+            0.9445,
+            0.9465,
+            0.948
+          ],
+          "bias": [
+            0.007862466129662328,
+            -0.0488173928976664,
+            -0.018766293322248898,
+            -0.011052923685254692,
+            -0.03448288903346421,
+            0.007082876794145653
           ]
         }
       ],
       "status": "passed"
     },
     {
-      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_power[random]",
+      "scenario": "tests/coverage/test_dml.py::test_dml_coverage[dml_plr]",
       "metrics": [
         {
-          "power": 0.07666666666666666
+          "name": "dml_plr",
+          "'coverage bias/se size'": "coverage bias/se size",
+          "cov": 0.9475,
+          "bias / se": 0.0011504807342186223,
+          "size": 0.0525
         }
       ],
-      "status": "xfail",
-      "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target"
+      "status": "passed"
     },
     {
-      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_size[balanced]",
+      "scenario": "tests/coverage/test_dml.py::test_dml_coverage[dml_irm]",
       "metrics": [
         {
-          "assignment": "balanced",
-          "'single'": "single",
-          "runs": 300,
-          "rates": [
-            0.0,
-            0.0
+          "name": "dml_irm",
+          "'coverage bias/se size'": "coverage bias/se size",
+          "cov": 0.9515,
+          "bias / se": 0.016219251359573948,
+          "size": 0.0485
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_experiment.py::test_unit_inference[mean]",
+      "metrics": [
+        {
+          "method": "mean",
+          "runs": 2000,
+          "coverage": 0.9425,
+          "size": 0.0575,
+          "bias / se": -0.015440971196447323,
+          "naive / runs": 0.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_experiment.py::test_unit_inference[ratio]",
+      "metrics": [
+        {
+          "method": "ratio",
+          "runs": 2000,
+          "coverage": 0.9475,
+          "size": 0.0525,
+          "bias / se": -0.007487771651680241,
+          "naive / runs": 0.3205
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_experiment.py::test_unit_inference[quantile]",
+      "metrics": [
+        {
+          "method": "quantile",
+          "runs": 2000,
+          "coverage": 0.949,
+          "size": 0.051,
+          "bias / se": -0.028557525877476595,
+          "naive / runs": 0.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_explain.py::test_identity",
+      "metrics": [
+        {
+          "RUNS": 2000,
+          "worst": 7.105427357601002e-15
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_explain.py::test_detection",
+      "metrics": [
+        {
+          "100": 100,
+          "hits": 100,
+          "false": 3
+        },
+        {
+          "RUNS": 2000,
+          "hits": 1997,
+          "false": 46
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_factorial.py::test_randomized[cluster]",
+      "metrics": [
+        {
+          "name": "cluster",
+          "runs": 2000,
+          "cover": 0.9495,
+          "size": 0.0505,
+          "bias / se": 0.010530244786900334
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_factorial.py::test_randomized[cace]",
+      "metrics": [
+        {
+          "name": "cace",
+          "runs": 2000,
+          "cover": 0.9515,
+          "size": 0.0485,
+          "bias / se": -0.04836858027468818
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_factorial.py::test_randomized[interaction]",
+      "metrics": [
+        {
+          "name": "interaction",
+          "runs": 2000,
+          "cover": 0.943,
+          "size": 0.057,
+          "bias / se": 0.003935821722167644
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_factorial.py::test_cluster_ratio",
+      "metrics": [
+        {
+          "'cluster_ratio'": "cluster_ratio",
+          "runs": 2000,
+          "cover": 0.949,
+          "size": 0.051,
+          "bias / se": 0.034804928562370156
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_forward.py::test_forward_null",
+      "metrics": [
+        {
+          "'runs, placebo size, naive size, standardized bias'": "runs, placebo size, naive size, standardized bias",
+          "runs": 2000,
+          "size": 0.0405,
+          "naive": 0.149,
+          "bias": 0.02584600067627605
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_geo.py::test_geo_design",
+      "metrics": [
+        {
+          "'held out'": "held out",
+          "plan.mde": 0.03,
+          "plan.size": 0.03225806451612903,
+          "'true'": "true",
+          "truth": 0.024179588261064883,
+          "'q25'": "q25",
+          "np.quantile(random, 0.25)": 0.029612286937101533
+        },
+        {
+          "'size bias/se'": "size bias/se",
+          "size": 0.0555,
+          "bias / se": -0.026652615837624634
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_geo.py::test_geo_lift",
+      "metrics": [
+        {
+          "'iROAS coverage bias/se'": "iROAS coverage bias/se",
+          "cov": 0.9455,
+          "bias / se": 0.008712179271035797
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_geo_methods.py::test_geo_methods[tbr]",
+      "metrics": [
+        {
+          "scenario": "tbr",
+          "'coverage bias/se size'": "coverage bias/se size",
+          "cov": 0.9465,
+          "bias / se": -0.012176406041350016,
+          "size": 0.0535
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_geo_methods.py::test_geo_methods[pairs]",
+      "metrics": [
+        {
+          "scenario": "pairs",
+          "'coverage bias/se size'": "coverage bias/se size",
+          "cov": 0.9485,
+          "bias / se": 0.0003423934795508389,
+          "size": 0.0515
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_geo_methods.py::test_geo_methods[outliers]",
+      "metrics": [
+        {
+          "scenario": "outliers",
+          "'coverage bias/se size'": "coverage bias/se size",
+          "cov": 0.9575,
+          "bias / se": -0.004264575461181947,
+          "size": 0.0425
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_honest_coverage.py::test_honest_coverage",
+      "metrics": [
+        {
+          "kind": "relative",
+          "hits": 1910,
+          "n": 2000
+        },
+        {
+          "kind": "smoothness",
+          "hits": 1896,
+          "n": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_imputation_coverage.py::test_imputation",
+      "metrics": [
+        {
+          "coverage": [
+            0.9495,
+            0.95
+          ],
+          "np.mean(errors, axis=0)": [
+            -0.031727377291274464,
+            -0.03173071808611371
           ]
         }
       ],
       "status": "passed"
     },
     {
-      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_power[balanced]",
+      "scenario": "tests/coverage/test_interference.py::test_exposure",
       "metrics": [
         {
-          "power": 0.0
+          "'ordinary'": "ordinary",
+          "np.mean(naive)": 0.9992119927949684
+        },
+        {
+          "name": "network",
+          "truth": 3,
+          "'bias'": "bias",
+          "bias": -0.0018630386431887059,
+          "'SE'": "SE",
+          "se": 0.08150158249338356,
+          "'coverage'": "coverage",
+          "coverage": 0.95
+        },
+        {
+          "'ordinary'": "ordinary",
+          "np.mean(naive)": 1.0000689568821308
+        },
+        {
+          "name": "network",
+          "truth": 1,
+          "'bias'": "bias",
+          "bias": -0.0028894167151898294,
+          "'SE'": "SE",
+          "se": 0.0816788126197483,
+          "'coverage'": "coverage",
+          "coverage": 0.961
+        },
+        {
+          "'ordinary'": "ordinary",
+          "np.mean(naive)": 0.0015440345619573033
+        },
+        {
+          "name": "network",
+          "truth": 0,
+          "'bias'": "bias",
+          "bias": 0.0008244933449682193,
+          "'SE'": "SE",
+          "se": 0.08159477072135746,
+          "'coverage'": "coverage",
+          "coverage": 0.952
         }
       ],
-      "status": "xfail",
-      "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target"
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_interference.py::test_two_stage",
+      "metrics": [
+        {
+          "name": "direct",
+          "truth": 2,
+          "'bias'": "bias",
+          "bias": 0.00043203044708122894,
+          "'SE'": "SE",
+          "se": 0.08145477678174254,
+          "'coverage'": "coverage",
+          "coverage": 0.9505
+        },
+        {
+          "name": "indirect",
+          "truth": 2.0,
+          "'bias'": "bias",
+          "bias": 0.002756781336982755,
+          "'SE'": "SE",
+          "se": 0.1632451580803525,
+          "'coverage'": "coverage",
+          "coverage": 0.9475
+        },
+        {
+          "name": "total",
+          "truth": 4.0,
+          "'bias'": "bias",
+          "bias": 0.00318881178406399,
+          "'SE'": "SE",
+          "se": 0.15267660600170688,
+          "'coverage'": "coverage",
+          "coverage": 0.9505
+        },
+        {
+          "name": "overall",
+          "truth": 3.0,
+          "'bias'": "bias",
+          "bias": 0.0033631834145134314,
+          "'SE'": "SE",
+          "se": 0.14997656716690194,
+          "'coverage'": "coverage",
+          "coverage": 0.9435
+        },
+        {
+          "name": "direct",
+          "truth": 0,
+          "'bias'": "bias",
+          "bias": -0.0010854076131805626,
+          "'SE'": "SE",
+          "se": 0.08148581117292567,
+          "'coverage'": "coverage",
+          "coverage": 0.9385
+        },
+        {
+          "name": "indirect",
+          "truth": 0.0,
+          "'bias'": "bias",
+          "bias": -0.0004397663586023814,
+          "'SE'": "SE",
+          "se": 0.1631760417293397,
+          "'coverage'": "coverage",
+          "coverage": 0.9505
+        },
+        {
+          "name": "total",
+          "truth": 0.0,
+          "'bias'": "bias",
+          "bias": -0.0015251739717829435,
+          "'SE'": "SE",
+          "se": 0.15238313662438494,
+          "'coverage'": "coverage",
+          "coverage": 0.954
+        },
+        {
+          "name": "overall",
+          "truth": 0.0,
+          "'bias'": "bias",
+          "bias": -0.001862974661106598,
+          "'SE'": "SE",
+          "se": 0.14968280627015904,
+          "'coverage'": "coverage",
+          "coverage": 0.953
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_iv.py::test_iv[True-tsls]",
+      "metrics": [
+        {
+          "method.__name__": "tsls",
+          "weak": true,
+          "ar / runs": 0.9495,
+          "wald / runs": 0.6945,
+          "warnings / runs": 1.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_iv.py::test_iv[True-liml]",
+      "metrics": [
+        {
+          "method.__name__": "liml",
+          "weak": true,
+          "ar / runs": 0.9495,
+          "wald / runs": 0.6945,
+          "warnings / runs": 1.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_iv.py::test_iv[False-tsls]",
+      "metrics": [
+        {
+          "method.__name__": "tsls",
+          "weak": false,
+          "ar / runs": 0.9495,
+          "wald / runs": 0.953,
+          "warnings / runs": 0.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_iv.py::test_iv[False-liml]",
+      "metrics": [
+        {
+          "method.__name__": "liml",
+          "weak": false,
+          "ar / runs": 0.9495,
+          "wald / runs": 0.953,
+          "warnings / runs": 0.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_iv.py::test_diagnostics",
+      "metrics": [
+        {
+          "'joint AR, weak flag, Sargan'": "joint AR, weak flag, Sargan",
+          "covered / runs": 0.9425,
+          "weak / runs": 1.0,
+          "rejected / runs": 0.055
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_iv_dml.py::test_iv_dml[False]",
+      "metrics": [
+        {
+          "method.__name__": "dml_pliv",
+          "runs": 2000,
+          "'coverage bias/SE size'": "coverage bias/SE size",
+          "cov": 0.935,
+          "bias / se": 0.006954593773484063,
+          "1 - cov": 0.06499999999999995
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_iv_dml.py::test_iv_dml[True]",
+      "metrics": [
+        {
+          "method.__name__": "dml_iivm",
+          "runs": 2000,
+          "'coverage bias/SE size'": "coverage bias/SE size",
+          "cov": 0.95,
+          "bias / se": -0.017544036511568786,
+          "1 - cov": 0.050000000000000044
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_kalman_forecast.py::test_walk_prediction",
+      "metrics": [
+        {
+          "runs": 2000,
+          "coverage": 0.949,
+          "bias": 0.015218724320296868
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_linear_intervals.py::test_linear_intervals",
+      "metrics": [
+        {
+          "coverage": [
+            0.9425,
+            0.947
+          ],
+          "np.mean(errors, axis=0)": [
+            -0.06019159252551931,
+            -0.026718794158708665
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_logit_wald.py::test_logit_wald",
+      "metrics": [
+        {
+          "runs": 2000,
+          "coverage": 0.9525,
+          "np.mean(z)": 0.02082761257688308
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_longterm.py::test_longterm",
+      "metrics": [
+        {
+          "runs": 2000,
+          "stats": {
+            "bias": {
+              "index": -0.0014936752912018685,
+              "s": -0.0021528075947151114,
+              "z": -0.0026665672851300835
+            },
+            "se": {
+              "index": 0.1002420111114308,
+              "s": 0.1412291740720888,
+              "z": 0.2229455831094801
+            },
+            "coverage": {
+              "index": 0.953,
+              "s": 0.95,
+              "z": 0.941
+            },
+            "ratio": {
+              "index": 0.44920089732298624,
+              "s": 0.6327154708311732,
+              "z": 0.9980736358691336
+            }
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_low_rank.py::test_low_rank[matrix_completion]",
+      "metrics": [
+        {
+          "name": "matrix_completion",
+          "runs": 2000,
+          "bias": 0.02561933524789812,
+          "hits / runs if name == 'factor' else None": null
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_low_rank.py::test_low_rank[robust]",
+      "metrics": [
+        {
+          "name": "robust",
+          "runs": 2000,
+          "bias": 0.037175147055711795,
+          "hits / runs if name == 'factor' else None": null
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_low_rank.py::test_low_rank[factor]",
+      "metrics": [
+        {
+          "name": "factor",
+          "runs": 2000,
+          "bias": 0.03530882100847745,
+          "hits / runs if name == 'factor' else None": 0.951
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_low_rank.py::test_low_rank[trop]",
+      "metrics": [
+        {
+          "name": "trop",
+          "runs": 2000,
+          "bias": 0.011554310738596106,
+          "hits / runs if name == 'factor' else None": null
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_many.py::test_many",
+      "metrics": [
+        {
+          "'FWER'": "FWER",
+          "rejected": 97,
+          "RUNS": 2000,
+          "rejected / RUNS": 0.0485
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_many.py::test_winners",
+      "metrics": [
+        {
+          "'winner bias'": "winner bias",
+          "np.mean(before)": 1.2111870044936213,
+          "np.mean(after)": -0.027362725552730022,
+          "'coverage'": "coverage",
+          "coverage": 0.94093
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_many.py::test_pool",
+      "metrics": [
+        {
+          "method": "fixed",
+          "covered / RUNS": 0.952
+        },
+        {
+          "method": "random",
+          "covered / RUNS": 0.95
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_match.py::test_three_features",
+      "metrics": [
+        {
+          "runs": 2000,
+          "bias": 0.0006648643531990203,
+          "se": 0.08347095241289454,
+          "size": 0.05,
+          "1 - size": 0.95,
+          "raw_bias": 0.21985683320776145
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_maturity.py::test_immature_cohorts",
+      "metrics": [
+        {
+          "runs": 2000,
+          "truth": 0.0976482254143991,
+          "raw": 0.08292251249999988,
+          "est": 0.09765346392071461,
+          "se": 0.0016523361610799184,
+          "coverage": 0.9485
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_mediation.py::test_interaction",
+      "metrics": [
+        {
+          "'coverage'": "coverage",
+          "cov": [
+            0.947,
+            0.945,
+            0.9455
+          ],
+          "'size'": "size",
+          "1 - cov[0]": 0.05300000000000005,
+          "'bias/SE'": "bias/SE",
+          "bias / se": [
+            -0.023044748775977283,
+            0.01824145077730798,
+            0.0037573090201737385
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_mmm.py::test_transport",
+      "metrics": [
+        {
+          "hits": 1910,
+          "runs": 2000,
+          "hits / runs": 0.955,
+          "size": 0.04500000000000004,
+          "bias": -0.004426331605745148
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_multiplicity_delta.py::test_joint_null",
+      "metrics": [
+        {
+          "runs": 2000,
+          "rejected": 107,
+          "covered": [
+            1905.0,
+            1906.0
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_negative_control.py::test_negative_control_size",
+      "metrics": [
+        {
+          "runs": 2000,
+          "size": 0.055,
+          "1 - size": 0.945
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_neighbours.py::test_net_coverage",
+      "metrics": [
+        {
+          "coverage": 0.9435,
+          "np.mean(rejected)": 0.0505,
+          "bias / se": 0.0419223952996033
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_obs.py::test_obs_null[ATE-ipw]",
+      "metrics": [
+        {
+          "name": "ipw",
+          "target": "ATE",
+          "runs": 2000,
+          "coverage": 0.95,
+          "size": 0.05,
+          "bias": 0.04091858850295694
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_obs.py::test_obs_null[ATE-regression]",
+      "metrics": [
+        {
+          "name": "regression",
+          "target": "ATE",
+          "runs": 2000,
+          "coverage": 0.9505,
+          "size": 0.0495,
+          "bias": 0.035558441016026
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_obs.py::test_obs_null[ATT-ipw]",
+      "metrics": [
+        {
+          "name": "ipw",
+          "target": "ATT",
+          "runs": 2000,
+          "coverage": 0.95,
+          "size": 0.05,
+          "bias": 0.04074334744140124
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_obs.py::test_obs_null[ATT-regression]",
+      "metrics": [
+        {
+          "name": "regression",
+          "target": "ATT",
+          "runs": 2000,
+          "coverage": 0.9515,
+          "size": 0.0485,
+          "bias": 0.04317937846924421
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_obs.py::test_obs_null[ATO-ipw]",
+      "metrics": [
+        {
+          "name": "ipw",
+          "target": "ATO",
+          "runs": 2000,
+          "coverage": 0.95,
+          "size": 0.05,
+          "bias": 0.03757053120510077
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_obs.py::test_obs_null[ATO-regression]",
+      "metrics": [
+        {
+          "name": "regression",
+          "target": "ATO",
+          "runs": 2000,
+          "coverage": 0.9505,
+          "size": 0.0495,
+          "bias": 0.0372665103321404
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_obs_overlap.py::test_normal_effect",
+      "metrics": [
+        {
+          "runs": 2000,
+          "covered / runs": 0.955,
+          "size / runs": 0.045,
+          "bias": -0.02399610441818119
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_other_bridges.py::test_shuffled",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: could not import 'causallearn': No module named 'causallearn'"
+    },
+    {
+      "scenario": "tests/coverage/test_other_bridges.py::test_ols",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: could not import 'pyfixest': No module named 'pyfixest'"
+    },
+    {
+      "scenario": "tests/coverage/test_peeking.py::test_peeking",
+      "metrics": [
+        {
+          "hits": 40,
+          "runs": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_peeking.py::test_rare_bernoulli[0-1]",
+      "metrics": [
+        {
+          "hits": 10,
+          "runs": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_peeking.py::test_rare_bernoulli[2-1]",
+      "metrics": [
+        {
+          "hits": 10,
+          "runs": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_peeking.py::test_rare_bernoulli[2-3]",
+      "metrics": [
+        {
+          "hits": 10,
+          "runs": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_policy.py::test_policy_value[threshold]",
+      "metrics": [
+        {
+          "kind": "threshold",
+          "runs": 2000,
+          "cov": 0.95,
+          "bias / se": 0.011029125322810166
+        },
+        {
+          "kind": "threshold",
+          "runs": 2000,
+          "cov": 0.9415,
+          "bias / se": 0.014657709276894415
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_policy.py::test_policy_value[tree]",
+      "metrics": [
+        {
+          "kind": "tree",
+          "runs": 2000,
+          "cov": 0.9405,
+          "bias / se": 0.016396369796296422
+        },
+        {
+          "kind": "tree",
+          "runs": 2000,
+          "cov": 0.952,
+          "bias / se": -0.008460848721115865
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_qte.py::test_qte[False]",
+      "metrics": [
+        {
+          "cic": false,
+          "q": 0.5,
+          "hit": 0.9525,
+          "1 - hit": 0.04749999999999999,
+          "ratio": 0.009376268562197474
+        },
+        {
+          "cic": false,
+          "q": 0.9,
+          "hit": 0.952,
+          "1 - hit": 0.04800000000000004,
+          "ratio": 0.003316125681605101
+        },
+        {
+          "'band'": "band",
+          "band": 0.9475
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_qte.py::test_qte[True]",
+      "metrics": [
+        {
+          "cic": true,
+          "q": 0.5,
+          "hit": 0.9465,
+          "1 - hit": 0.05349999999999999,
+          "ratio": 0.030738303950970106
+        },
+        {
+          "cic": true,
+          "q": 0.9,
+          "hit": 0.944,
+          "1 - hit": 0.05600000000000005,
+          "ratio": 0.03686960675439254
+        },
+        {
+          "'band'": "band",
+          "band": 0.9445
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rate.py::test_constant",
+      "metrics": [
+        {
+          "'Qini AUC bias'": "Qini AUC bias",
+          "auc.mean()": 0.00032854044803851503
+        },
+        {
+          "'coverage, bias, width'": "coverage, bias, width",
+          "coverage": 0.947,
+          "v.mean()": 0.0003339727221370623,
+          "np.mean(high - low)": 0.15877470973030977
+        },
+        {
+          "'coverage, bias, width'": "coverage, bias, width",
+          "coverage": 0.9505,
+          "v.mean()": 0.00011257860047592341,
+          "np.mean(high - low)": 0.04570111081579115
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd.py::test_bandwidth_coverage[auto-linear]",
+      "metrics": [
+        {
+          "h": "auto",
+          "shape": "linear",
+          "runs": 2000,
+          "coverage": 0.9465,
+          "size": 0.0535,
+          "bias": 0.011581915573086842
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd.py::test_bandwidth_coverage[auto-quadratic]",
+      "metrics": [
+        {
+          "h": "auto",
+          "shape": "quadratic",
+          "runs": 2000,
+          "coverage": 0.945,
+          "size": 0.055,
+          "bias": 0.02648488334319382
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd.py::test_bandwidth_coverage[auto-sine]",
+      "metrics": [
+        {
+          "h": "auto",
+          "shape": "sine",
+          "runs": 2000,
+          "coverage": 0.946,
+          "size": 0.054,
+          "bias": 0.0665423638102453
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd.py::test_bandwidth_coverage[cer-linear]",
+      "metrics": [
+        {
+          "h": "cer",
+          "shape": "linear",
+          "runs": 2000,
+          "coverage": 0.9485,
+          "size": 0.0515,
+          "bias": 0.004527364547121794
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd.py::test_bandwidth_coverage[cer-quadratic]",
+      "metrics": [
+        {
+          "h": "cer",
+          "shape": "quadratic",
+          "runs": 2000,
+          "coverage": 0.944,
+          "size": 0.056,
+          "bias": 0.0070077906957754935
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd.py::test_bandwidth_coverage[cer-sine]",
+      "metrics": [
+        {
+          "h": "cer",
+          "shape": "sine",
+          "runs": 2000,
+          "coverage": 0.943,
+          "size": 0.057,
+          "bias": 0.018558066384163983
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd_extensions.py::test_threshold_inference[weak]",
+      "metrics": [
+        {
+          "scenario": "weak",
+          "runs": 2000,
+          "coverage": 0.951,
+          "size": 0.049000000000000044,
+          "unbounded": 1521
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd_extensions.py::test_threshold_inference[kink]",
+      "metrics": [
+        {
+          "scenario": "kink",
+          "runs": 2000,
+          "coverage": 0.943,
+          "size": 0.057,
+          "unbounded": 0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_rdd_extensions.py::test_threshold_inference[window]",
+      "metrics": [
+        {
+          "scenario": "window",
+          "runs": 2000,
+          "coverage": 0.96,
+          "size": 0.0385,
+          "unbounded": 0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_refute.py::test_false_alarm[60]",
+      "metrics": [
+        {
+          "failures": 53,
+          "n": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_refute.py::test_false_alarm[120]",
+      "metrics": [
+        {
+          "failures": 44,
+          "n": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_regression_coverage.py::test_regression_coverage",
+      "metrics": [
+        {
+          "c": [
+            0.9485,
+            0.947,
+            0.9505,
+            0.9535,
+            0.9505
+          ],
+          "np.mean(errors, axis=0)": [
+            -0.037495521019905255,
+            -0.02040680922842365,
+            -0.03160834164142867,
+            -0.02050999653709144,
+            -0.02119169648877813
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sc_placebo.py::test_sc_null",
+      "metrics": [
+        {
+          "'runs, size, standardized bias'": "runs, size, standardized bias",
+          "runs": 2000,
+          "rejected / runs": 0.0395,
+          "bias": 0.0035721700784664143
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sdid_null.py::test_sdid_null",
+      "metrics": [
+        {
+          "covered / runs": 0.944,
+          "'runs, size, standardized bias'": "runs, size, standardized bias",
+          "runs": 2000,
+          "rejected / runs": 0.056,
+          "bias": 0.007061077984576542
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_segments.py::test_homogeneous",
+      "metrics": [
+        {
+          "RUNS": 2000,
+          "'GATES size, coverage, segment FWER before and after Q, raw and shrunk MSE'": "GATES size, coverage, segment FWER before and after Q, raw and shrunk MSE",
+          "gate / RUNS": 0.0035,
+          "covered / RUNS": 0.998,
+          "family / RUNS": 0.052,
+          "special / RUNS": 0.022,
+          "raw / (20 * RUNS)": 0.020263165283500438,
+          "shrunk / (20 * RUNS)": 0.0018348345672542117
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_segments.py::test_rare_binary",
+      "metrics": [
+        {
+          "RUNS": 2000,
+          "'binary GATES size, FWER before and after Q, raw and shrunk MSE'": "binary GATES size, FWER before and after Q, raw and shrunk MSE",
+          "gate / RUNS": 0.0005,
+          "family / RUNS": 0.0015,
+          "special / RUNS": 0.0,
+          "raw / (20 * RUNS)": 0.00038805500000000054,
+          "shrunk / (20 * RUNS)": 4.1478809928236144e-05
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_segments.py::test_small_groups",
+      "metrics": [
+        {
+          "RUNS": 2000,
+          "'small GATES, family, special, MSE'": "small GATES, family, special, MSE",
+          "gate": 0,
+          "family": 99,
+          "special": 42,
+          "raw / (20 * RUNS)": 0.3987189519113361,
+          "shrunk / (20 * RUNS)": 0.044528445817580524
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_select.py::test_selection",
+      "metrics": [
+        {
+          "'heterogeneous'": "heterogeneous",
+          "heterogeneous": true,
+          "wins": 99,
+          "n": 100
+        },
+        {
+          "'heterogeneous'": "heterogeneous",
+          "heterogeneous": false,
+          "wins": 1896,
+          "n": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sens.py::test_hidden",
+      "metrics": [
+        {
+          "len(results)": 2000,
+          "ordinary": 0.0,
+          "bounded": 0.974,
+          "bias": 0.49991501526381205
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sens.py::test_null_diagnostics",
+      "metrics": [
+        {
+          "runs": 2000,
+          "'null rejection ovb evalue rosenbaum tipping'": "null rejection ovb evalue rosenbaum tipping",
+          "rates": [
+            0.049,
+            0.0555,
+            0.0525,
+            0.045
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sequential.py::test_monitoring",
+      "metrics": [
+        {
+          "'mean ratio cuped'": "mean ratio cuped",
+          "hits": [
+            30,
+            30,
+            39
+          ],
+          "runs": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_series_null[its]",
+      "metrics": [
+        {
+          "name": "its",
+          "runs": 2000,
+          "coverage": 0.9445,
+          "size": 0.0555,
+          "bias": 0.025868770398038553,
+          "warnings": 0.048
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_series_null[structural]",
+      "metrics": [
+        {
+          "name": "structural",
+          "runs": 2000,
+          "coverage": 0.953,
+          "size": 0.047,
+          "bias": 0.011868356007469508,
+          "warnings": 0.0485
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_series_null[counterfactual]",
+      "metrics": [
+        {
+          "name": "counterfactual",
+          "runs": 2000,
+          "coverage": 0.955,
+          "size": 0.045,
+          "bias": 0.007708293504266283,
+          "warnings": 0.0455
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_mixed_controls[its]",
+      "metrics": [
+        {
+          "name": "its",
+          "runs": 2000,
+          "detections": 2000,
+          "false_alarms": 103
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_mixed_controls[structural]",
+      "metrics": [
+        {
+          "name": "structural",
+          "runs": 2000,
+          "detections": 2000,
+          "false_alarms": 0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_mixed_controls[counterfactual]",
+      "metrics": [
+        {
+          "name": "counterfactual",
+          "runs": 2000,
+          "detections": 2000,
+          "false_alarms": 115
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_short_its_control",
+      "metrics": [
+        {
+          "'short ITS'": "short ITS",
+          "runs": 2000,
+          "warnings": 94
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_short_structural_control",
+      "metrics": [
+        {
+          "'short structural'": "short structural",
+          "runs": 2000,
+          "warnings": 96
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_short_prediction[fixed]",
+      "metrics": [
+        {
+          "level": "fixed",
+          "runs": 2000,
+          "warnings": 101,
+          "rejections": 108,
+          "misses": 108
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_short_prediction[trend]",
+      "metrics": [
+        {
+          "level": "trend",
+          "runs": 2000,
+          "warnings": 78,
+          "rejections": 75,
+          "misses": 75
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_short_prediction[local]",
+      "metrics": [
+        {
+          "level": "local",
+          "runs": 2000,
+          "warnings": 96,
+          "rejections": 97,
+          "misses": 97
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_sharp.py::test_sharp_null",
+      "metrics": [
+        {
+          "runs": 2000,
+          "coverage": 0.952,
+          "size": 0.048,
+          "bias": 0.01386089337010751
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_shift_share.py::test_shift_share",
+      "metrics": [
+        {
+          "'regional, shock SE, regional coverage, AR, Wald, bias'": "regional, shock SE, regional coverage, AR, Wald, bias",
+          "np.mean(regional)": 0.08446536827465898,
+          "np.mean(shock)": 0.26756448402010763,
+          "naive": 0.483,
+          "np.mean(covered)": 0.95,
+          "np.mean(wald)": 0.951,
+          "np.mean(estimates) - 2": 0.0012204538196645132
+        }
+      ],
+      "status": "passed"
     },
     {
       "scenario": "tests/coverage/test_sim.py::test_replay[trial]",
@@ -140,75 +2429,10 @@
       "scenario": "tests/coverage/test_sim.py::test_gaussian_series",
       "metrics": [
         {
-          "runs": 300,
-          "coverage": 0.96,
-          "report.size": 0.04,
-          "report.bias": 0.0019448511052959467
-        }
-      ],
-      "status": "passed"
-    },
-    {
-      "scenario": "tests/coverage/test_decide.py::test_net_interval",
-      "metrics": [
-        {
-          "runs": 300,
-          "hits / runs": 0.8133333333333334
-        }
-      ],
-      "status": "passed"
-    },
-    {
-      "scenario": "tests/coverage/test_decide.py::test_boundary_actions",
-      "metrics": [
-        {
-          "code": "ship",
-          "runs": 300,
-          "actions.count(code) / runs": 0.09
-        },
-        {
-          "code": "stop",
-          "runs": 300,
-          "actions.count(code) / runs": 0.08333333333333333
-        }
-      ],
-      "status": "passed"
-    },
-    {
-      "scenario": "tests/coverage/test_other_bridges.py::test_shuffled",
-      "metrics": [],
-      "status": "skipped",
-      "reason": "Skipped: could not import 'causallearn': No module named 'causallearn'"
-    },
-    {
-      "scenario": "tests/coverage/test_other_bridges.py::test_ols",
-      "metrics": [],
-      "status": "skipped",
-      "reason": "Skipped: could not import 'pyfixest': No module named 'pyfixest'"
-    },
-    {
-      "scenario": "tests/coverage/test_match.py::test_three_features",
-      "metrics": [
-        {
-          "runs": 300,
-          "bias": -0.002282258558028795,
-          "se": 0.08318392095501606,
-          "size": 0.056666666666666664,
-          "1 - size": 0.9433333333333334,
-          "raw_bias": 0.21378835157175624
-        }
-      ],
-      "status": "passed"
-    },
-    {
-      "scenario": "tests/coverage/test_mmm.py::test_transport",
-      "metrics": [
-        {
-          "hits": 293,
-          "runs": 300,
-          "hits / runs": 0.9766666666666667,
-          "size": 0.023333333333333317,
-          "bias": 0.06403134874408141
+          "runs": 2000,
+          "coverage": 0.955,
+          "report.size": 0.045,
+          "report.bias": -0.0004377576395000584
         }
       ],
       "status": "passed"
@@ -217,100 +2441,411 @@
       "scenario": "tests/coverage/test_staggered_random.py::test_random_rollout",
       "metrics": [
         {
-          "runs": 300,
-          "hit": 0.93,
-          "size": 0.07,
-          "bias": -0.002040179518480111,
-          "se": 0.05941926523504133,
-          "other": 0.0691015770174546
+          "runs": 2000,
+          "hit": 0.939,
+          "size": 0.061,
+          "bias": -0.0010319336331566535,
+          "se": 0.05951731382085695,
+          "other": 0.06925693312136487
         }
       ],
       "status": "passed"
     },
     {
-      "scenario": "tests/coverage/test_did.py::test_did[single]",
+      "scenario": "tests/coverage/test_switchback.py::test_switchback_effect[regression-20]",
       "metrics": [
         {
-          "scenario": "single",
-          "stats": {
-            "hit": {
-              "did.att_gt": 0.9566666666666667,
-              "did.continuous": 0.9566666666666667,
-              "did.etwfe": 0.9333333333333333,
-              "did.imputation": 0.9333333333333333,
-              "did.interaction_weighted": 0.9566666666666667,
-              "did.lp": 0.9533333333333334,
-              "did.stacked": 0.9433333333333334,
-              "did.switchers": 0.9566666666666667,
-              "did.triple": 0.9233333333333333,
-              "did.twfe": 0.9333333333333333,
-              "did.two_by_two": 0.9566666666666667
-            },
-            "reject": {
-              "did.att_gt": 0.043333333333333335,
-              "did.continuous": 0.043333333333333335,
-              "did.etwfe": 0.06666666666666667,
-              "did.imputation": 0.06666666666666667,
-              "did.interaction_weighted": 0.043333333333333335,
-              "did.lp": 0.04666666666666667,
-              "did.stacked": 0.056666666666666664,
-              "did.switchers": 0.043333333333333335,
-              "did.triple": 0.07666666666666666,
-              "did.twfe": 0.06666666666666667,
-              "did.two_by_two": 0.043333333333333335
-            },
-            "error": {
-              "did.att_gt": 0.0015279700738548617,
-              "did.continuous": 0.005252295458477632,
-              "did.etwfe": -0.003964915903962898,
-              "did.imputation": -0.003964915903964236,
-              "did.interaction_weighted": 0.0015279700738548522,
-              "did.lp": 0.002225043756763786,
-              "did.stacked": -0.0032678422210604043,
-              "did.switchers": 0.005252295458477632,
-              "did.triple": -0.04538679511329208,
-              "did.twfe": -0.00396491590396288,
-              "did.two_by_two": 0.005252295458477635
-            },
-            "se": {
-              "did.att_gt": 0.1525611480791556,
-              "did.continuous": 0.19219913280638903,
-              "did.etwfe": 0.11880043658388284,
-              "did.imputation": 0.11818136125599432,
-              "did.interaction_weighted": 0.15341396739010799,
-              "did.lp": 0.16746219632130463,
-              "did.stacked": 0.13647748892729514,
-              "did.switchers": 0.19260080332351917,
-              "did.triple": 0.38615733568478117,
-              "did.twfe": 0.11867601647303157,
-              "did.two_by_two": 0.19219913280638903
-            },
-            "bias": {
-              "did.att_gt": 0.010015459985015856,
-              "did.continuous": 0.02732736293752433,
-              "did.etwfe": -0.033374590346419666,
-              "did.imputation": -0.03354941813012101,
-              "did.interaction_weighted": 0.009959784626190266,
-              "did.lp": 0.013286842079239558,
-              "did.stacked": -0.023944184837700694,
-              "did.switchers": 0.027270371503358395,
-              "did.triple": -0.11753446307787133,
-              "did.twfe": -0.033409580316203856,
-              "did.two_by_two": 0.027327362937524344
-            }
-          }
+          "blocks": 20,
+          "method": "regression",
+          "cov": 0.9455,
+          "size": 0.05249999999999999,
+          "bias": 0.0009903992258376263
         }
       ],
       "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback.py::test_switchback_effect[regression-200]",
+      "metrics": [
+        {
+          "blocks": 200,
+          "method": "regression",
+          "cov": 0.956,
+          "size": 0.04400000000000004,
+          "bias": 0.0061830458306358
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback.py::test_switchback_effect[ht-20]",
+      "metrics": [
+        {
+          "blocks": 20,
+          "method": "ht",
+          "cov": 0.9475,
+          "size": 0.04700000000000004,
+          "bias": 0.028450112793500428
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback.py::test_switchback_effect[ht-200]",
+      "metrics": [
+        {
+          "blocks": 200,
+          "method": "ht",
+          "cov": 0.952,
+          "size": 0.044499999999999984,
+          "bias": 0.016969419682487778
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_design.py::test_switchback_power",
+      "metrics": [
+        {
+          "runs": 2000,
+          "plan.mde": 0.16202577250462205,
+          "empirical": 0.1598600984001763,
+          "1 - size": 0.9485,
+          "size": 0.0515,
+          "power": 0.8035,
+          "errors.mean() / se": -0.004685508636644093
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_switchback_randomization[random]",
+      "metrics": [
+        {
+          "assignment": "random",
+          "runs": 2000,
+          "rates": [
+            0.055,
+            0.046,
+            0.0,
+            0.6425
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_switchback_randomization[balanced]",
+      "metrics": [
+        {
+          "assignment": "balanced",
+          "runs": 2000,
+          "rates": [
+            0.052,
+            0.048,
+            0.0,
+            0.6765
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_size[random]",
+      "metrics": [
+        {
+          "assignment": "random",
+          "'single'": "single",
+          "runs": 2000,
+          "rates": [
+            0.0255,
+            0.0865
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_power[random]",
+      "metrics": [
+        {
+          "power": 0.0865
+        }
+      ],
+      "status": "xfail",
+      "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_size[balanced]",
+      "metrics": [
+        {
+          "assignment": "balanced",
+          "'single'": "single",
+          "runs": 2000,
+          "rates": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_switchback_randomization.py::test_single_market_power[balanced]",
+      "metrics": [
+        {
+          "power": 0.0
+        }
+      ],
+      "status": "xfail",
+      "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_seasonal_placebo[1]",
+      "metrics": [
+        {
+          "treated": 1,
+          "runs": 2000,
+          "hits / runs": 0.975,
+          "rejects / runs": 0.025,
+          "bias": 0.024752478088490477
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_seasonal_placebo[5]",
+      "metrics": [
+        {
+          "treated": 5,
+          "runs": 2000,
+          "hits / runs": 0.9615,
+          "rejects / runs": 0.0385,
+          "bias": 0.019651746351301833
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_refits[augmented]",
+      "metrics": [
+        {
+          "name": "augmented",
+          "runs": 2000,
+          "hits.mean(0)": [
+            0.94
+          ],
+          "rejects.mean(0)": [
+            0.06
+          ],
+          "bias": [
+            0.032664293391687256
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_refits[penalized]",
+      "metrics": [
+        {
+          "name": "penalized",
+          "runs": 2000,
+          "hits.mean(0)": [
+            0.9425
+          ],
+          "rejects.mean(0)": [
+            0.0575
+          ],
+          "bias": [
+            0.03101756408556534
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_refits[multi_outcome]",
+      "metrics": [
+        {
+          "name": "multi_outcome",
+          "runs": 2000,
+          "hits.mean(0)": [
+            0.948,
+            0.943
+          ],
+          "rejects.mean(0)": [
+            0.052,
+            0.057
+          ],
+          "bias": [
+            0.00802188669823489,
+            0.05782762580795853
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_refits[staggered]",
+      "metrics": [
+        {
+          "name": "staggered",
+          "runs": 2000,
+          "hits.mean(0)": [
+            0.944
+          ],
+          "rejects.mean(0)": [
+            0.056
+          ],
+          "bias": [
+            0.016591913949982096
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_refits[matrix_completion]",
+      "metrics": [
+        {
+          "name": "matrix_completion",
+          "runs": 2000,
+          "hits.mean(0)": [
+            0.9515
+          ],
+          "rejects.mean(0)": [
+            0.0485
+          ],
+          "bias": [
+            0.01749278461804013
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_refits[robust]",
+      "metrics": [
+        {
+          "name": "robust",
+          "runs": 2000,
+          "hits.mean(0)": [
+            0.948
+          ],
+          "rejects.mean(0)": [
+            0.052
+          ],
+          "bias": [
+            0.008435985341986781
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth.py::test_refits[trop]",
+      "metrics": [
+        {
+          "name": "trop",
+          "runs": 2000,
+          "hits.mean(0)": [
+            0.95
+          ],
+          "rejects.mean(0)": [
+            0.05
+          ],
+          "bias": [
+            0.01054550389878619
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth_factors.py::test_shared_factors",
+      "metrics": [
+        {
+          "x.mean(0)": [
+            -0.005024207542947538,
+            0.0034271113633848166,
+            0.00894805616724138,
+            -0.00537704542833596,
+            -0.003662085529234919,
+            0.0011623878474213679,
+            -0.0020650205782736623,
+            -0.001258865555694647,
+            -0.002444307068016596
+          ],
+          "np.sqrt((x * x).mean(0))": [
+            0.25554970725176424,
+            0.24816366915747462,
+            0.23339783550549045,
+            0.20411465891526742,
+            0.2003384864215449,
+            0.20684184955149015,
+            0.22636165857466822,
+            0.2267437924736548,
+            0.2315511990566821
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_synth_inference.py::test_split_ar",
+      "metrics": [
+        {
+          "runs": 2000,
+          "coverage": 1.0,
+          "np.mean(point) - 2": -0.013188769506100595,
+          "np.mean(hi - lo)": 19.565123689868855
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_twfe_known_variance.py::test_known_variance_twfe",
+      "metrics": [
+        {
+          "runs": 2000,
+          "coverage": 0.95,
+          "errors.mean()": 0.04333559332004936
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_uplift.py::test_accuracy[learner]",
+      "metrics": [
+        {
+          "'wins'": "wins",
+          "wins": 100,
+          "'MSE T R'": "MSE T R",
+          "fit.__name__": "learner",
+          "np.mean(losses, axis=0)": [
+            0.05947563946001957,
+            0.015261516066308689,
+            0.01714101373866878
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_uplift.py::test_accuracy[forest]",
+      "metrics": [],
+      "status": "skipped",
+      "reason": "Skipped: requires forest extra"
     },
     {
       "scenario": "tests/coverage/test_uplift.py::test_interval[learner]",
       "metrics": [
         {
-          "runs": 300,
-          "cov": 0.96,
-          "1 - cov": 0.040000000000000036,
-          "bias / se": 0.07822419483441871
+          "runs": 2000,
+          "cov": 0.9535,
+          "1 - cov": 0.046499999999999986,
+          "bias / se": -0.04417620124750119
         }
       ],
       "status": "passed"
@@ -332,6 +2867,103 @@
       "metrics": [],
       "status": "skipped",
       "reason": "Skipped: requires stochtree"
+    },
+    {
+      "scenario": "tests/coverage/test_variance.py::test_variance[cuped]",
+      "metrics": [
+        {
+          "method": "cuped",
+          "runs": 2000,
+          "coverage": 0.946,
+          "size": 0.054,
+          "bias / se": -0.007686588435404147,
+          "se": 0.14671119913081854,
+          "np.mean(baseline) if baseline else ''": ""
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_variance.py::test_variance[cupac]",
+      "metrics": [
+        {
+          "method": "cupac",
+          "runs": 2000,
+          "coverage": 0.9535,
+          "size": 0.0465,
+          "bias / se": -0.021489165045282636,
+          "se": 0.09165395558151351,
+          "np.mean(baseline) if baseline else ''": 0.14671119913081826
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_variance.py::test_variance[stratified]",
+      "metrics": [
+        {
+          "method": "stratified",
+          "runs": 2000,
+          "coverage": 0.9495,
+          "size": 0.0505,
+          "bias / se": 0.012424932701846827,
+          "se": 0.16351067074452924,
+          "np.mean(baseline) if baseline else ''": ""
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_variance.py::test_variance[cuped_ratio]",
+      "metrics": [
+        {
+          "method": "cuped_ratio",
+          "runs": 2000,
+          "coverage": 0.952,
+          "size": 0.048,
+          "bias / se": 0.019943296369012483,
+          "se": 0.17801657332928295,
+          "np.mean(baseline) if baseline else ''": ""
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_variance.py::test_variance[stratified_ratio]",
+      "metrics": [
+        {
+          "method": "stratified_ratio",
+          "runs": 2000,
+          "coverage": 0.9625,
+          "size": 0.0375,
+          "bias / se": 0.027458351161828057,
+          "se": 0.1805827714662261,
+          "np.mean(baseline) if baseline else ''": ""
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_wild.py::test_few_clusters",
+      "metrics": [
+        {
+          "normal": 325,
+          "reference_runs": 2000,
+          "wild": 116,
+          "RUNS": 2000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/coverage/test_wild.py::test_joint",
+      "metrics": [
+        {
+          "covered": 1909,
+          "RUNS": 2000
+        }
+      ],
+      "status": "passed"
     }
   ]
 }
