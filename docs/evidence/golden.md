@@ -1,6 +1,6 @@
 # Reference checks
 
-2026-12-30 UTC · Full suite · Python 3.13.15, prodlift 0.1.0.dev0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, econml absent, causalml absent, stochtree absent, causalpy absent, pyfixest absent, causal-learn absent, linearmodels 7.1, statsmodels 0.15.0.
+2026-12-31 UTC · Full suite · Python 3.13.15, prodlift 0.9.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, econml 0.17.1, causalml 0.18.0, stochtree 0.4.5, causalpy 0.9.0, pyfixest 0.70.1, causal-learn 0.1.4.9, linearmodels 7.1, statsmodels 0.15.0.
 
 Refresh with `make golden EVIDENCE_DIR=tools/evidence`, then run `make evidence` to render the saved results.
 See `tools/evidence/golden.json` for the recorded values and full test IDs.
@@ -21,6 +21,7 @@ Tests may compare selected elements. Inline targets appear alongside measurement
 | `test_balance.py::test_entropy_nsw_balance` | passed | `e.absolute.value=1340.12043, a.groups.ess[0]=400.773468, a.balance.after.abs().max()=1.04145778e-12, a.status=pass` | `observational.nsw.entropy_balancing_ess=400.773468` |
 | `test_balance.py::test_entropy_nsw_float64` | passed | `float64 reference, reference=1340.12043` | — |
 | `test_balance.py::test_entropy_nsw_source_precision` | passed | `source reference, reference=1340.12098` | `observational.nsw.entropy_balancing_att=1340.12098` |
+| `test_balance.py::test_entropy_nsw_gap_decomposition` | passed | `ATT gap, mean shift, residual, gap=0.000543587275, shift=0.000540903452, gap - shift=2.68382337e-06` | `observational.nsw.entropy_balancing_att=1340.12098` |
 | `test_bandwidth.py::test_senate_bandwidth` | passed | `table=h=0.5=8.85404713, 1.0=17.7080943, 2.0=35.4161885, b=0.5=10.416526, 1.0=20.8330521, 2.0=41.6661041, coef=0.5=11.2084052, 1.0=8.0455056, 2.0=7.99175691, pilot_b=0.5=27.9842114, 1.0=27.9842114, 2.0=27.9842114` | `rd_iv.rd_senate=conventional=coef=7.41413075, se=1.45871599, ci=[4.55509995, 10.2731616], bias_corrected=coef=7.50650236, se=1.45871599, ci=[4.64747156, 10.3655332], robust=coef=7.50650236, se=1.74125838, ci=[4.09369866, 10.9193061], h=17.7543982, b=28.0280886, n=[595, 702], n_eff=[360, 323], settings=p=1, q=2, треугольное ядро, bwselect=mserd, vce=nn` |
 | `test_bridge.py::test_gaussian_predictive` | passed | `se=0.5, expected=0.5` | — |
 | `test_budget_numbers.py::test_market_contrast` | passed | `e.relative=[0.017588998, 0.0144038701, 0.0208267817], naive.relative=[0.0981055951, 0.0310680567, 0.169517717], sample.truth['relative']=0.0172549549` | — |
@@ -171,7 +172,7 @@ Tests may compare selected elements. Inline targets appear alongside measurement
 | `test_obs.py::test_nsw[experiment_regression_adjusted]` | passed | `key=experiment_regression_adjusted, value=1608.25775, error=2.45563569e-10` | `observational.nsw.experiment_regression_adjusted=1608.25775` |
 | `test_overlap.py::test_nsw_overlap` | passed | `raw.balance.before.abs().max()=2.42774682, a.balance.after.abs().max()=1.6653983e-13, ess=400.773468` | `observational.nsw.entropy_balancing_ess=400.773468` |
 | `test_policy.py::test_net_contrasts` | passed | `p.value=none=[5.5, 5.32953506, 5.67046494], all=[3.5, 3.39152231, 3.60847769]` | — |
-| `test_pyfixest.py::test_twfe` | **SKIP** `Skipped: could not import 'pyfixest': No module named 'pyfixest'` | — | — |
+| `test_pyfixest.py::test_twfe` | passed | `e.absolute.value=-0.0365489367, e.se=0.0132651554` | `did_mpdta.twfe=[-0.0365489367, 0.0132651554]` |
 | `test_qini.py::test_qini` | passed | `curve.qini_auc=-0.0252973252, curve.uplift_auc=-0.0360967941` | `experiments.uplift_nsw_score_minus_re75=qini_auc_sklift=-0.0252973252, uplift_auc_sklift=-0.0360967941` |
 | `test_qte.py::test_firpo` | passed | `result.absolute.value=1, expected=1` | — |
 | `test_qte.py::test_transport` | passed | `observed=11, expected=11` | — |
@@ -219,14 +220,14 @@ Tests may compare selected elements. Inline targets appear alongside measurement
 | `test_uplift.py::test_random_assignment[learner-options0]` | passed | `AIPW, ref=1.00143661, score mean, model.scores.mean()=1.00143661` | — |
 | `test_uplift.py::test_random_assignment[learner-options1]` | passed | `AIPW, ref=1.00087269, score mean, model.scores.mean()=1.00087269` | — |
 | `test_uplift.py::test_random_assignment[learner-options2]` | passed | `AIPW, ref=1.00071441, score mean, model.scores.mean()=1.00071441` | — |
-| `test_uplift.py::test_random_assignment[tree-options0]` | **SKIP** `Skipped: requires causalml` | — | — |
-| `test_uplift.py::test_random_assignment[tree-options1]` | **SKIP** `Skipped: requires causalml` | — | — |
-| `test_uplift.py::test_random_assignment[tree-options2]` | **SKIP** `Skipped: requires causalml` | — | — |
-| `test_uplift.py::test_random_assignment[bcf-options0]` | **SKIP** `Skipped: requires stochtree` | — | — |
-| `test_uplift.py::test_random_assignment[bcf-options1]` | **SKIP** `Skipped: requires stochtree` | — | — |
-| `test_uplift.py::test_random_assignment[bcf-options2]` | **SKIP** `Skipped: requires stochtree` | — | — |
-| `test_uplift.py::test_random_assignment[forest-options0]` | **SKIP** `Skipped: requires forest extra` | — | — |
-| `test_uplift.py::test_random_assignment[forest-options1]` | **SKIP** `Skipped: requires forest extra` | — | — |
-| `test_uplift.py::test_random_assignment[forest-options2]` | **SKIP** `Skipped: requires forest extra` | — | — |
+| `test_uplift.py::test_random_assignment[tree-options0]` | passed | `AIPW, ref=1.00143661, score mean, model.scores.mean()=1.00143661` | — |
+| `test_uplift.py::test_random_assignment[tree-options1]` | passed | `AIPW, ref=1.00087269, score mean, model.scores.mean()=1.00087269` | — |
+| `test_uplift.py::test_random_assignment[tree-options2]` | passed | `AIPW, ref=1.00071441, score mean, model.scores.mean()=1.00071441` | — |
+| `test_uplift.py::test_random_assignment[bcf-options0]` | passed | `AIPW, ref=1.00143661, score mean, model.scores.mean()=1.00143661` | — |
+| `test_uplift.py::test_random_assignment[bcf-options1]` | passed | `AIPW, ref=1.00087269, score mean, model.scores.mean()=1.00087269` | — |
+| `test_uplift.py::test_random_assignment[bcf-options2]` | passed | `AIPW, ref=1.00071441, score mean, model.scores.mean()=1.00071441` | — |
+| `test_uplift.py::test_random_assignment[forest-options0]` | passed | `AIPW, ref=1.00143661, score mean, model.scores.mean()=1.00143661` | — |
+| `test_uplift.py::test_random_assignment[forest-options1]` | passed | `AIPW, ref=1.00087269, score mean, model.scores.mean()=1.00087269` | — |
+| `test_uplift.py::test_random_assignment[forest-options2]` | passed | `AIPW, ref=1.00071441, score mean, model.scores.mean()=1.00071441` | — |
 | `test_uplift.py::test_trimmed_decomposition[False]` | passed | `trim weighted, weighted=False, AIPW, ref=1.18545844, score mean, model.scores.mean()=1.18545844` | — |
 | `test_uplift.py::test_trimmed_decomposition[True]` | passed | `trim weighted, weighted=True, AIPW, ref=1.18677035, score mean, model.scores.mean()=1.18677035` | — |
