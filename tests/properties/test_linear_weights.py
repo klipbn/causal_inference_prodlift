@@ -151,3 +151,31 @@ def test_fe_precision_warning_with_retained_column() -> None:
             assert fit.checks[0].status == "warn"
             assert "precision" in fit.checks[0].text("en")
             assert "точност" in fit.checks[0].text("ru")
+
+
+@pytest.mark.parametrize("ways", [1, 2, 3])
+def test_exact_shift_preserves_clustered_fit(ways: int) -> None:
+    g, t = divmod(np.arange(16), 4)
+    z = (g // 2) * (t // 2)
+    x = (g % 2) * (t % 2) * 2.0**-20
+    shift = 2.0**31 * ((g if ways == 1 else t) % 2)
+    if ways == 2:
+        x = (g % 2) * (t % 2) * 0.01 + 0.00001 * ((g == 0) & (t == 0))
+        shift = 2.0**38 * ((g == 0) * 1 - (t == 0) * 1)
+    fe = (g, t, (g + t) % 3)[:ways]
+    np.testing.assert_array_equal(x + shift - shift, x)
+    fit = ols(x + z, np.c_[x + shift, z], absorb=fe, cluster=g, vcov="cluster")
+    assert fit.retained_names == ("x0", "x1")
+    assert fit.k == (2, 6, 8)[ways - 1]
+    np.testing.assert_allclose(fit.coef, [1, 1], atol=1e-8, rtol=0)
+    assert any(check.id == "linear.precision" for check in fit.checks)
+
+
+def test_three_effects_preserve_local_variation_outside_shifted_period() -> None:
+    g, t = divmod(np.random.default_rng(42).permutation(16), 4)
+    x = (g % 2) * (t % 2) * 2.0**-20
+    z = (g // 2) * (t // 2)
+    offset = 2.0**38 * (t == 0)
+    fit = ols(x + z, np.c_[x + offset, z], absorb=(g, t, (g + t) % 3))
+    np.testing.assert_allclose(fit.coef, [1, 1], atol=1e-8, rtol=0)
+    assert fit.retained_names == ("x0", "x1")

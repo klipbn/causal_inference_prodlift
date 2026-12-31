@@ -209,13 +209,13 @@ def ols(
     if fe:
         values = np.column_stack((b, x))
         # anchor can mutate values. Compare within variation with the original resolution.
-        resolution = np.finfo(float).eps * np.max(np.abs(values), axis=0)
+        threshold = np.sqrt(np.finfo(float).eps) * np.max(np.abs(values), axis=0)
         spread = np.ptp(values, axis=0)
         within = demean(anchor(values, fe), fe, w)
-        # Ignore exactly absorbed effects unless even the input spans only a few ULPs.
+        # Ignore exactly absorbed effects unless even the input spans less than half the significand.
         amplitude = np.max(np.abs(within), axis=0)
         signal = np.where(amplitude > 0, amplitude, spread)
-        precision_risk = len(fe) > 1 and bool(np.any((signal > 0) & (signal <= 8 * resolution)))
+        precision_risk = bool(np.any((signal > 0) & (signal <= threshold)))
         b, x = within[:, 0], within[:, 1:]
     scale = np.linalg.norm(x * root, axis=0)
     keep = _independent(x * root, scale)

@@ -14,17 +14,19 @@ def anchor(values: Array, fe: tuple[Codes, ...]) -> Array:
     """Remove group offsets before summing weighted values to avoid cancellation."""
     if len(fe) == 2:
         return _two_way(values, fe)
+    original = values.copy() if len(fe) > 2 else values
     rows = np.empty(int(np.max(fe[0])) + 1, dtype=np.intp)
     rows[fe[0]] = np.arange(len(values))
     values -= values[rows[fe[0]]]
     if len(fe) > 2:
-        noise = np.finfo(float).eps * len(fe) * np.ptp(values, axis=0)
+        scale = np.max(np.abs(original), axis=0)
         # As in rank(), use the dense dummy matrix for higher-way effects.
         # Eliminate pivot rows before projection so large additive shifts
         # cancel by subtraction even when the indicators are redundant.
         design = dummies(fe)
         _, _, order = qr(design, mode="economic", pivoting=True)
         design = design[:, order[: rank(fe)]]
+        basis = design.copy()
         previous = 1.0
         for j, col in enumerate(design.T):
             pivot = int(np.argmax(np.abs(col)))
@@ -40,8 +42,58 @@ def anchor(values: Array, fe: tuple[Codes, ...]) -> Array:
                 divisor *= 2.0**-256
             previous = divisor
         values /= previous
-        values[:, np.max(np.abs(values), axis=0) <= noise] = 0
+        for j in _sensitive(values, scale, len(fe)):
+            values[:, j] = _exact_multi(original[:, j], basis, len(fe))
     return values
+
+
+def _sensitive(result: Array, scale: Array, steps: int) -> Codes:
+    # Recompute when subtraction can cost half the significand or more.
+    eps = np.finfo(float).eps
+    bound = max(np.sqrt(eps), eps * steps) * scale
+    return np.flatnonzero((scale > 0) & (np.max(np.abs(result), axis=0) <= bound))
+
+
+def _exact_multi(x: Array, basis: Array, ways: int) -> Array:
+    """Compute exact contrasts against independent rows of the dummy matrix."""
+    n, k = basis.shape
+    design = basis.astype(int).astype(object)
+    # Track the pivot observations' contributions to each contrast, so that
+    # rounding in an unrelated group cannot erase a small local interaction.
+    weights = np.zeros((n, k), dtype=object)
+    pivots = np.empty(k, dtype=np.intp)
+    previous = 1
+    for j, col in enumerate(design.T):
+        candidates = np.flatnonzero(col)
+        pivot = candidates[np.argmin(np.abs(x[candidates]))]
+        pivots[j] = pivot
+        divisor = col[pivot]
+        weights[pivot, j] = previous
+        for block in (weights[:, : j + 1], design[:, j:]):
+            block[:] = (divisor * block - col[:, None] * block[pivot]) // previous
+        previous = divisor
+    units = np.array([_units(v) for v in x], dtype=object)
+    errors = np.array([_units(ulp(v)) // 2 for v in x], dtype=object)
+    residual = previous * units + weights @ units[pivots]
+    radius = abs(previous) * errors + np.abs(weights) @ errors[pivots]
+    residual[pivots] = 0
+    # Sums of several effects may already include rounding from intermediate
+    # additions. Retain the conservative spread bound for such columns.
+    # On a common binary grid, integer differences need no such allowance.
+    step = 1 << max(1, max(map(abs, units)).bit_length() - 53)
+    if any(v % step for v in units):
+        noise = ways * (max(units) - min(units)) * abs(previous) // (1 << 52)
+        # Contrasts entirely outside large offsets have their own error scale.
+        small = np.abs(x) <= np.sqrt(np.finfo(float).eps) * np.max(np.abs(x))
+        local = small & ~np.any(weights[:, ~small[pivots]], axis=1)
+        if np.any(local):
+            subset = units[small]
+            local_noise = ways * (max(subset) - min(subset)) * abs(previous) // (1 << 52)
+            radius[local] = np.maximum(radius[local], local_noise)
+        radius[~local] = np.maximum(radius[~local], noise)
+    if not np.any(np.abs(residual) > radius):
+        return np.zeros_like(x)
+    return np.asarray(residual / (previous << 1075), dtype=float)
 
 
 def _two_way(values: Array, fe: tuple[Codes, ...]) -> Array:
@@ -73,8 +125,7 @@ def _two_way(values: Array, fe: tuple[Codes, ...]) -> Array:
         parent = parent[parent]
     result = values - (offsets[a] - offsets[b])
     # A small contrast triggers exact arithmetic, never automatic exclusion.
-    bound = np.finfo(float).eps * n * np.max(np.abs(values), axis=0)
-    for j in np.flatnonzero(np.max(np.abs(result), axis=0) <= bound):
+    for j in _sensitive(result, np.max(np.abs(values), axis=0), n):
         result[:, j] = _contrasts(values[:, j], a, b, direct, order)
     return result
 
