@@ -248,4 +248,4 @@
 ✅ T13.3 — Учебные тетради. uv run --locked --group reference --python 3.14 --group docs pytest --import-mode=importlib -q tests/test_tutorials.py — 1 passed, make check.
 ✅ T13.4 — make golden coverage evidence — 161 и 180 прошли, 10 и 7 необязательных пропусков, 1 и 2 ожидаемых отказа. Все таблицы совпали при повторной генерации.
 ✅ T13.6 — Сервер MCP. uv run --locked --group reference --python 3.13 --extra mcp pytest --import-mode=importlib -q tests/agent/test_server.py — 2 passed, make check.
-▶ T13.7 — Проверка на агенте. Тесты приёмки → реализация → независимая проверка → make check после rebase.
+✅ T13.7 — 10 из 10 первых ответов, все четыре ловушки распознаны. Генератор tools/agent_scenarios.py, замороженный ключ и рубрика tests/agent/scenarios, результаты docs/evidence/agents.md.
