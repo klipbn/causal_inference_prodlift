@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 (Unreleased)
+## 0.9.0 (2026-12-31)
 
 - Added the Python package for Python 3.11 and later.
 - Validate panels, trials, cross-sections and time series before estimation. Report results and checks in English or Russian, with JSON replay.
@@ -21,3 +21,6 @@
 - Estimate delayed outcomes, account for incomplete follow-up, study mediation and compare outcome quantiles. Break down changes into arithmetic contributions with LMDI, Kitagawa and Shapley decompositions.
 - Check adjustment sets, graph implications and collider bias. Added optional integrations for model validation, causal forests, synthetic controls, graph discovery and marketing mix calibration. Independent comparisons cover five public datasets.
 - Shipped a searchable bilingual guide, eight executable tutorials, method pages generated from the registry, reproducible evidence tables, a local analysis skill and a directory-scoped stdio MCP server.
+
+- Rechecked all certified methods against independent calculations. See the audit and security notes in the documentation.
+- The optional environment includes two upstream advisories in Pillow and LightGBM. The reviewed library paths do not import arbitrary models or evaluate expressions on supplied images. See SECURITY.md for the scope and precautions.

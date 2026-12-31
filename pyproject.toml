@@ -33,6 +33,7 @@ lint = ["ruff", "mypy"]
 reference = ["statsmodels", "scikit-learn", "linearmodels"]
 
 [tool.uv]
+cache-keys = [{file = "pyproject.toml"}, {file = "src/prodlift/__init__.py"}]
 default-groups = ["test", "lint"]
 
 [tool.hatch.version]

@@ -4,7 +4,7 @@ from importlib import import_module
 from importlib.util import find_spec
 from typing import Any
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.9.0"
 
 _EXPORTS: dict[str, str] = {
     "Contributions": "explain",
