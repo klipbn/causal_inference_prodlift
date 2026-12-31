@@ -24,3 +24,5 @@
 
 - Rechecked all certified methods against independent calculations. See the audit and security notes in the documentation.
 - The optional environment includes two upstream advisories in Pillow and LightGBM. The reviewed library paths do not import arbitrary models or evaluate expressions on supplied images. See SECURITY.md for the scope and precautions.
+- For unequal clusters, the small-sample procedure now combines Webb and exact randomization inference when enumeration is feasible. The exact calculation assumes complete randomization and a constant additive effect. The report warns when calibration is uncertain.
+- Large panels can exceed five times the input size in memory. Panel construction and group-time DiD warn about aggregation before allocating large intermediates at 20 million rows.
