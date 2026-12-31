@@ -106,3 +106,30 @@ def single_market_power_bound():
         total = fftconvolve(total, mass)
     log_ratio = 11 * grid[0] + np.arange(total.size) / 1000
     return 4 * 0.05 + total @ np.maximum(0, 1 - 4 * np.exp(-log_ratio))
+
+
+def test_gaussian_power_ceiling() -> None:
+    """Independent exact bound for a valid Gaussian mixture of sharp nulls."""
+    from scipy.stats import ncx2
+
+    plan = switchback.design(60, 1, 1, n_blocks=12)
+    blocks = np.searchsorted(plan.starts, np.arange(60), side="right") - 1
+    # Only the second observation after a boundary loses the lag-two label.
+    hidden = (blocks[:-2] != blocks[1:-1]) & (blocks[:-2] != blocks[2:])
+    n = int(hidden.sum())
+    assert n == 11
+    cutoff = ncx2.ppf(0.05, n, 5 * n)
+    assert gaussian_power_ceiling(n) == pytest.approx(0.462163447254322)
+    assert gaussian_power_ceiling(n) < 0.5
+    assert gaussian_power_ceiling(6 * n) > 0.5
+    assert ncx2.cdf(cutoff, n, 5 * n) == pytest.approx(0.05)
+
+
+def gaussian_power_ceiling(n: int) -> float:
+    """Neyman-Pearson power against the null in docs/evidence/switchback-power.md."""
+    from scipy.stats import ncx2
+
+    variance = 1.25
+    center = 0.5 * variance / (variance - 1)
+    radius_sq = variance * ncx2.ppf(0.05, n, n * center**2 / variance)
+    return float(ncx2.cdf(radius_sq, n, n * (center - 0.5) ** 2))
