@@ -1,0 +1,150 @@
+{
+  "test_aipw.py::test_robustness": {
+    "obs.aipw": "(True|False)-(True|False)-aipw",
+    "obs.tmle": "(True|False)-(True|False)-tmle"
+  },
+  "test_balance.py::test_balance_inference": {
+    "obs.cbps": "(ATE|ATT|ATO)-cbps",
+    "obs.entropy_balance": "(ATE|ATT|ATO)-entropy_balance"
+  },
+  "test_balance.py::test_entropy_nsw_golden_att": {
+    "obs.entropy_balance": ""
+  },
+  "test_did_cells.py::test_castle": {
+    "did.att_gt": "first_post_year-0|one_year_earlier--1"
+  },
+  "test_did_cells.py::test_lpop": {
+    "did.att_gt": "dr|ipw"
+  },
+  "test_did_diagnostics.py::test_bacon": {
+    "did.bacon": "first_post_year-0|one_year_earlier--1"
+  },
+  "test_did_imputation.py::test_imputation": {
+    "did.imputation": "(bjs-imputation_bjs|gmm-two_stage_gardner)-(None|0|-1)"
+  },
+  "test_did_simple_coverage.py::test_pair_coverage": {
+    "did.triple": "triple",
+    "did.two_by_two": "dr|ipw|reg"
+  },
+  "test_dml.py::test_dml": {
+    "obs.dml_irm": "irm_ate",
+    "obs.dml_plr": "plr"
+  },
+  "test_experiment.py::test_nsw": {
+    "experiment.mean": "mean",
+    "experiment.ratio": "ratio"
+  },
+  "test_factorial.py::test_cace_nsw": {
+    "experiment.cace": "False|True"
+  },
+  "test_factorial.py::test_cluster_nsw": {
+    "experiment.cluster": "[0-9]+"
+  },
+  "test_geo_methods.py::test_geo_methods": {
+    "geo.tbr": "tbr",
+    "geo.trimmed_match": "pairs|outliers"
+  },
+  "test_iv.py::test_card": {
+    "iv.liml": "(True|False)-liml",
+    "iv.tsls": "(True|False)-tsls"
+  },
+  "test_iv.py::test_iv": {
+    "iv.liml": "(True|False)-liml",
+    "iv.tsls": "(True|False)-tsls"
+  },
+  "test_iv_dml.py::test_fixed_folds": {
+    "iv.dml_iivm": "True",
+    "iv.dml_pliv": "False"
+  },
+  "test_iv_dml.py::test_iv_dml": {
+    "iv.dml_iivm": "True",
+    "iv.dml_pliv": "False"
+  },
+  "test_monitoring.py::test_five_looks": {
+    "experiment.sequential": "obrien_fleming|pocock"
+  },
+  "test_obs.py::test_nsw": {
+    "obs.regression": "cps_ols|experiment_regression_adjusted"
+  },
+  "test_obs.py::test_obs_null": {
+    "obs.ipw": "(ATE|ATT|ATO)-ipw",
+    "obs.regression": "(ATE|ATT|ATO)-regression"
+  },
+  "test_policy.py::test_policy_value": {
+    "uplift.policy": "threshold|tree"
+  },
+  "test_pyfixest.py::test_twfe": {
+    "bridge.pyfixest.feols": ""
+  },
+  "test_qte.py::test_qte": {
+    "qte.changes_in_changes": "True",
+    "qte.effect": "False"
+  },
+  "test_rdd.py::test_bandwidth_coverage": {
+    "rdd.sharp": "(auto|cer)-(linear|quadratic|sine)"
+  },
+  "test_rdd_extensions.py::test_threshold_inference": {
+    "rdd.fuzzy": "weak",
+    "rdd.kink": "kink",
+    "rdd.local_randomization": "window"
+  },
+  "test_refute.py::test_false_alarm": {
+    "refute.run": "60|120"
+  },
+  "test_sc.py::test_sc": {
+    "synth.sc": "False|True"
+  },
+  "test_series_coverage.py::test_mixed_controls": {
+    "series.counterfactual": "counterfactual",
+    "series.its": "its",
+    "series.structural": "structural"
+  },
+  "test_series_coverage.py::test_short_prediction": {
+    "series.structural": "fixed|trend|local"
+  },
+  "test_sim.py::test_replay": {
+    "sim.cross_section": "cross_section",
+    "sim.market": "market",
+    "sim.panel": "panel",
+    "sim.series": "series",
+    "sim.threshold": "threshold",
+    "sim.trial": "trial"
+  },
+  "test_switchback.py::test_joint_probability": {
+    "switchback.effect": "(random|balanced)-[0-9]+"
+  },
+  "test_switchback.py::test_switchback_effect": {
+    "switchback.effect": "(ht|regression)-[0-9]+"
+  },
+  "test_switchback_randomization.py::test_four_blocks": {
+    "switchback.randomization_test": "(random|balanced)-0[.][0-9]+"
+  },
+  "test_switchback_randomization.py::test_single_market_power": {
+    "switchback.randomization_test": "random|balanced"
+  },
+  "test_switchback_randomization.py::test_single_market_size": {
+    "switchback.randomization_test": "random|balanced"
+  },
+  "test_switchback_randomization.py::test_switchback_randomization": {
+    "switchback.randomization_test": "random|balanced"
+  },
+  "test_switchback_randomization.py::test_two_blocks": {
+    "switchback.randomization_test": "(carryover|anticipation)-0[.][0-9]+"
+  },
+  "test_synth.py::test_seasonal_placebo": {
+    "synth.sdid": "1|5"
+  },
+  "test_uplift.py::test_random_assignment": {
+    "bridge.causalml.tree": "tree-options[0-9]+",
+    "bridge.stochtree.bcf": "bcf-options[0-9]+",
+    "uplift.learner": "learner-options[0-9]+"
+  },
+  "test_uplift.py::test_trimmed_decomposition": {
+    "uplift.learner": "True|False"
+  },
+  "test_variance.py::test_variance": {
+    "experiment.cupac": "cupac",
+    "experiment.cuped": "cuped|cuped_ratio",
+    "experiment.stratified": "stratified|stratified_ratio"
+  }
+}

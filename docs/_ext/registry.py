@@ -116,17 +116,46 @@ def control(values: dict, key: str) -> str:
     return f"- `{key}` = `{value}`"
 
 
+# Non-method parameters and checks outside the registered coverage entry points.
+SCENARIOS: dict[str, dict[str, str]] = json.loads(
+    (ROOT / "docs/methods/scenarios.json").read_text(encoding="utf-8")
+)
+
+
+def matches(cells: dict[str, str], spec: MethodSpec) -> bool:
+    if "Method" in cells:
+        return cells["Method"] == spec.id
+    node = cells.get("Scenario", "")
+    if node in (*spec.coverage, *spec.golden, spec.id):
+        return True
+    base, _, params = node.partition("[")
+    if base == "test_did.py::test_did":
+        return base in spec.coverage and cells.get("Measurements", "").startswith(spec.id + " · ")
+    if base == "test_did_regression.py::test_regression":
+        ref = cells.get("Measurements", "").partition(",")[0]
+        name = {"ref=sun_abraham": "interaction_weighted", "ref=etwfe_wooldridge": "etwfe"}
+        return ref.startswith("ref=") and spec.id == "did." + name.get(ref, ref[4:])
+    params = params.removesuffix("]")
+    if base in SCENARIOS:
+        pattern = SCENARIOS[base].get(spec.id)
+        return pattern is not None and re.fullmatch(pattern, params) is not None
+    if base not in spec.coverage:
+        return False
+    return params == spec.id.rsplit(".", 1)[-1]
+
+
 def matching_rows(table: str, spec: MethodSpec) -> list[str]:
-    keys = [spec.id, *spec.golden, *spec.coverage]
     header = ""
     rows = []
     for line in table.splitlines():
         if not line.startswith("|"):
             header = ""
             continue
+        fields = [cell.strip(" `*") for cell in line.strip("|").split("|")]
         if not header:
             header = line
-        elif any(cell.strip(" `*") in keys for cell in line.strip("|").split("|")):
+            columns = fields
+        elif matches(dict(zip(columns, fields, strict=False)), spec):
             rows.append(f"{header}\n{line}")
     return rows
 

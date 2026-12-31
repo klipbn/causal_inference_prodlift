@@ -181,3 +181,54 @@ def test_operational_definitions(tmp_path: Path) -> None:
     }.items():
         page = (tmp_path / f"methods/{key}.md").read_text(encoding="utf-8")
         assert expression in page.split("## Formula and calculation")[1].split("## Example")[0]
+
+
+def test_published_scenarios(tmp_path: Path) -> None:
+    from shutil import copytree
+
+    evidence = copytree(Path("docs/evidence"), tmp_path / "evidence")
+    main = (evidence / "coverage.md").read_text(encoding="utf-8")
+    extra = "| Scenario | Outcome | Measurements |\n|---|---|---|\n"
+    extra += "| `test_uplift.py::test_interval[tree]` | passed | extra run |\n"
+    (evidence / "coverage-extra.md").write_text(extra, encoding="utf-8")
+    generate(tmp_path)
+
+    def proof(key: str) -> str:
+        text = (tmp_path / f"methods/{key}.md").read_text(encoding="utf-8")
+        return text.split("## Evidence")[1].split("## When to avoid")[0]
+
+    for key in ("bridge.causalml.tree", "bridge.stochtree.bcf", "uplift.learner"):
+        name = key.split(".")[-1]
+        rows = proof(key)
+        assert f"test_interval[{name}]" in rows
+        assert rows.count("test_random_assignment[") == 3
+        assert set(re.findall(r"test_(?:interval|accuracy|random_assignment)\[([a-z]+)", rows)) == {
+            name
+        }
+        interval = next(line for line in main.splitlines() if f"test_interval[{name}]" in line)
+        assert interval in rows and "extra run" not in rows
+    assert (evidence / "coverage.md").read_text(encoding="utf-8") == main
+    assert "test_qte[False]" not in proof("qte.changes_in_changes")
+    assert "test_qte[True]" in proof("qte.changes_in_changes")
+    assert "test_iv[True-liml]" in proof("iv.liml")
+    assert "test_iv[True-tsls]" not in proof("iv.liml")
+    assert proof("obs.entropy_balance").count("**FAIL (expected)**") == 1
+    assert "entropy_balance]" not in proof("obs.cbps")
+    assert proof("switchback.randomization_test").count("**FAIL (expected)**") == 2
+    att = proof("did.att_gt")
+    assert att.count("did.att_gt · hit=") == 5 and "did.twfe ·" not in att
+
+
+def test_exact_scenario_parameters() -> None:
+    from docs._ext.registry import matching_rows
+
+    header = "| Scenario | Outcome | Measurements |"
+    own = "| `test_uplift.py::test_interval[tree]` | **SKIP** | — |"
+    table = f"""{header}
+{own}
+| `test_uplift.py::test_interval[forest-tree]` | passed | — |
+| `test_uplift.py::test_interval[tree2]` | passed | — |
+| `test_uplift.py::test_interval[forest]` | passed | bridge.causalml.tree |
+| `test_uplift.py::test_random_assignment[forest-tree]` | passed | — |
+| `test_policy.py::test_policy_value[tree]` | passed | — |"""
+    assert matching_rows(table, lift.method("bridge.causalml.tree")) == [f"{header}\n{own}"]
