@@ -320,6 +320,7 @@
   "data.drop": "Dropped {count} rows with invalid metrics or denominators.",
   "data.duplicate": "Found {count} duplicate keys, including {sample}. Aggregate by key first.",
   "data.before": "Include observations before the intervention.",
+  "data.large_panel": "{operation} may need several GB for {rows} rows. Before proceeding, consider whether you can aggregate to coarser periods while preserving treatment timing, the estimand and independent units.",
   "data.holes": "Panel lacks {count} unit-period observations. Check balance.",
   "claim.causal": "The launch changed the outcome by",
   "claim.causal_if": "Under the assumptions, the launch changed the outcome by",

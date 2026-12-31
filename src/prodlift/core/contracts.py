@@ -9,7 +9,7 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from ._delay import Adjustment, Maturity, calibrated_hash, prepare
-from ._panel import PanelArrays, _History, dense, exposure, panel_history, scale
+from ._panel import PanelArrays, _History, advise_memory, dense, exposure, panel_history, scale
 from ._tables import Table, boundary, canonical_label, fingerprint_frame, invalid
 from .aggregates import Aggregates
 from .errors import DataProblem, NotIdentified
@@ -60,6 +60,7 @@ class Panel(Table):
             "includes_launch",
         ):
             raise invalid("cohort / treated")
+        advise_memory(self.data, "Panel")
         df = self._prepare(
             [self.unit, self.time, self.cluster, self.treated],
             [self.outcome, *self.related],

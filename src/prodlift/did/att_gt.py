@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t as student
 
-from ..core._panel import PanelArrays
+from ..core._panel import PanelArrays, advise_memory
 from ..core.contracts import Panel
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem, NotIdentified
@@ -83,6 +83,7 @@ def att_gt(
     2.0
     """
     _validate(control, method, base, anticipation, level, aggregate, bands, balance_horizon)
+    advise_memory(panel.data, "did.att_gt")
     a = panel.arrays()
     table, phi = cells(panel, a, control, method, base, anticipation)
     clusters, labels = pd.factorize(a.clusters)

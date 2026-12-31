@@ -1,5 +1,6 @@
 """Dense views of observed panel cells."""
 
+import warnings
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +16,13 @@ if TYPE_CHECKING:
     from .contracts import Panel
 
 Float = NDArray[np.float64]
+LARGE_ROWS = 20_000_000
+
+
+def advise_memory(data: pd.DataFrame, operation: str) -> None:
+    """Allow callers to interrupt before sorting or allocating dense arrays."""
+    if isinstance(data, pd.DataFrame) and len(data) >= LARGE_ROWS:
+        warnings.warn(tr("data.large_panel", rows=len(data), operation=operation), stacklevel=3)
 
 
 @dataclass(frozen=True)
