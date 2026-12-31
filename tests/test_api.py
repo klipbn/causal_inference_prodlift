@@ -44,3 +44,17 @@ def test_class_method_removed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delattr(lift.dag.Graph, "d_separated")
     with pytest.raises(AssertionError, match=r"dag\.Graph\.d_separated.*now None"):
         verify(snapshot())
+
+
+def test_numpy_unconstrained_shape_alias() -> None:
+    from typing import Any
+
+    import numpy as np
+
+    from tools.api_snapshot import annotation
+
+    old = np.ndarray[Any, np.dtype[np.float64]]
+    current = np.ndarray[tuple[Any, ...], np.dtype[np.float64]]
+    assert annotation(old) == annotation(current) == "NDArray[float64]"
+    assert annotation(old) != annotation(np.ndarray[Any, np.dtype[np.int64]])
+    assert annotation(old) != annotation(np.ndarray[tuple[int, int], np.dtype[np.float64]])

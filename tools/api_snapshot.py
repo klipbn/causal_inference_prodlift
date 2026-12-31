@@ -51,7 +51,12 @@ def annotation(value: Any) -> str:
                     parts = (*parts[:i], "ArrayLike", *parts[i + len(array) :])
                     break
         args = list(map(annotation, parts))
-        if origin.__name__ == "ndarray" and args[0] == "tuple[Any,...]":
+        # NumPy 2.0 used Any for the unspecialized shape of NDArray.
+        if (
+            origin.__name__ == "ndarray"
+            and args[0] in ("Any", "tuple[Any,...]")
+            and args[1].startswith("dtype[")
+        ):
             return "NDArray[" + args[1].removeprefix("dtype[").removesuffix("]") + "]"
         if origin in (Union, UnionType):
             return " | ".join(args)
