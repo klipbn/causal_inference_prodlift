@@ -67,3 +67,21 @@ def test_links(tmp_path: Path) -> None:
     (tmp_path / "SKILL.md").symlink_to(outside / "new")
     assert install(tmp_path) != 0
     assert not list(outside.iterdir())
+
+
+def test_nested_install_and_traversal(tmp_path: Path) -> None:
+    assert install(tmp_path / "sub" / ".." / "escape") != 0
+    assert not (tmp_path / "escape").exists()
+    target = tmp_path / "nested" / "навык"
+    assert install(target) == 0
+    assert (target / "SKILL.md").read_bytes() == SKILL.read_bytes()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows junction")
+def test_junction(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / "junction"
+    subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)], check=True)
+    assert install(link / "nested") != 0
+    assert not list(outside.iterdir())

@@ -144,5 +144,38 @@ async def _workflow(client, tmp_path, args, direct, reports, frame, data):
     assert not (tmp_path / "outside.md").exists()
     result = await call("report", path="sub/result.md")
     assert (reports / "sub/result.md").read_text(encoding="utf-8") == result["text"]
+    assert (await client.call_tool("report", {"path": "sub/result.md"})).is_error
     assert "Lift?" in result["text"]
     await _parquet(client, call, frame, data, args, name)
+
+
+def test_without_posix_flags(tmp_path):
+    import subprocess
+
+    script = """
+import os, sys
+from pathlib import Path
+from prodlift.core.errors import MissingExtra, DataProblem
+for flag in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK"):
+    if hasattr(os, flag):
+        delattr(os, flag)
+from prodlift.agent.server import serve
+root = Path(sys.argv[1]) / "missing"
+sys.modules["mcp.server"] = None
+try:
+    serve(root, root)
+except MissingExtra:
+    pass
+else:
+    raise AssertionError
+del sys.modules["mcp.server"]
+from importlib.util import find_spec
+if os.name != "nt" and find_spec("mcp"):
+    try:
+        serve(root, root)
+    except DataProblem as exc:
+        assert "dir_fd" in str(exc)
+    else:
+        raise AssertionError
+"""
+    subprocess.run([sys.executable, "-I", "-c", script, str(tmp_path)], check=True)

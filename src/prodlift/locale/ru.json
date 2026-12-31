@@ -1,6 +1,7 @@
 {
   "agent.serve": "Запустить MCP через stdio с существующими папками данных и отчётов",
   "agent.extra": "Установите поддержку MCP командой pip install 'prodlift[mcp]'",
+  "agent.platform": "Безопасное открытие файлов недоступно. Используйте Windows или систему с поддержкой dir_fd и запрета перехода по ссылкам.",
   "agent.path": "Укажите относительный путь к CSV или Parquet либо к новому отчёту MD или HTML в существующей папке без симлинков.",
   "agent.load": "Сначала вызовите load_table.",
   "agent.columns": "Укажите variant для trial, unit и time для panel, time и start для series.",

@@ -1,6 +1,7 @@
 {
   "agent.serve": "Serve MCP over stdio using existing data and report directories",
   "agent.extra": "Install MCP support with pip install 'prodlift[mcp]'",
+  "agent.platform": "Secure file access is unavailable. Use Windows or a system with dir_fd and no-follow support.",
   "agent.path": "Use a relative CSV or Parquet input or a new MD or HTML report in an existing directory without symlinks.",
   "agent.load": "Call load_table first.",
   "agent.columns": "Specify variant for trial, unit and time for panel, time and start for series.",

@@ -23,17 +23,26 @@ from prodlift.study import Study
 
 from .guide import guide
 
-_DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-
 
 @contextmanager
 def _directory(root: Path | int, parts: tuple[str, ...]) -> Iterator[int]:
-    fd = os.dup(root) if isinstance(root, int) else os.open(root.anchor or ".", _DIRECTORY)
+    if os.name == "nt":
+        from ._windows import directory
+
+        with directory(root, parts) as handle:
+            yield handle
+        return
+    if os.open not in os.supports_dir_fd or not all(
+        hasattr(os, key) for key in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK")
+    ):
+        raise DataProblem(tr("agent.platform"))
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.dup(root) if isinstance(root, int) else os.open(root.anchor or ".", flags)
     try:
         for part in parts:
             if part == "..":
                 raise DataProblem(tr("agent.path"))
-            child = os.open(part, _DIRECTORY, dir_fd=fd)
+            child = os.open(part, flags, dir_fd=fd)
             os.close(fd)
             fd = child
         yield fd
@@ -44,12 +53,19 @@ def _directory(root: Path | int, parts: tuple[str, ...]) -> Iterator[int]:
 def _open(root: int, name: str, *, write: bool = False) -> int:
     path = Path(name)
     allowed = (".md", ".html") if write else (".csv", ".parquet")
-    if path.is_absolute() or ":" in name or "\\" in name or path.suffix.lower() not in allowed:
+    if path.anchor or ":" in name or "\\" in name or path.suffix.lower() not in allowed:
         raise DataProblem(tr("agent.path"))
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL if write else os.O_RDONLY | os.O_NONBLOCK
     try:
         with _directory(root, path.parts[:-1]) as parent:
-            fd = os.open(path.name, flags | os.O_NOFOLLOW, 0o600, dir_fd=parent)
+            if os.name == "nt":
+                from ._windows import file_fd
+
+                fd = file_fd(parent, path.name, write=write)
+            else:
+                flags = (
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL if write else os.O_RDONLY | os.O_NONBLOCK
+                )
+                fd = os.open(path.name, flags | os.O_NOFOLLOW, 0o600, dir_fd=parent)
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             os.close(fd)
             raise DataProblem(tr("agent.path"))

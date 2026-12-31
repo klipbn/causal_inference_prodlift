@@ -10,6 +10,16 @@ from prodlift.core.i18n import tr
 def _install(target: Path) -> None:
     """Walk by directory descriptor to prevent symlink swaps."""
     content = Path(__file__).with_name("SKILL.md").read_bytes()
+    if os.name == "nt":
+        from ._windows import directory as windows_directory
+        from ._windows import file_fd
+
+        with (
+            windows_directory(target, (), create=True) as parent,
+            os.fdopen(file_fd(parent, "SKILL.md", write=True), "wb") as output,
+        ):
+            output.write(content)
+        return
     flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
     directory = os.open(target.anchor or ".", flags)
     try:
