@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -78,3 +80,21 @@ def test_entropy_nsw_source_precision(independent_nsw, golden):
     assert reference == pytest.approx(
         golden("observational.nsw.entropy_balancing_att"), abs=1e-4, rel=0
     )
+
+
+def test_entropy_nsw_gap_decomposition(fitted_nsw, independent_nsw, golden):
+    cs, effect = fitted_nsw
+    treated, independent_control = independent_nsw
+    accurate = math.fsum(treated) / len(treated)
+    assert treated.mean(dtype=np.float64) == pytest.approx(accurate, abs=1e-10, rel=0)
+    shift = float(treated.mean()) - accurate
+    target = golden("observational.nsw.entropy_balancing_att")
+    gap = target - effect.absolute.value
+    controls = cs.data.treat == 0
+    weights = effect.tables["weights"].weight.to_numpy()[controls]
+    control = np.average(cs.data.re78.to_numpy()[controls], weights=weights)
+    print("ATT gap, mean shift, residual", gap, shift, gap - shift)
+    assert control == pytest.approx(independent_control, abs=1e-7, rel=0)
+    assert effect.absolute.value + control == pytest.approx(accurate, abs=1e-10, rel=0)
+    assert shift > 1e-4
+    assert gap == pytest.approx(shift, abs=1e-4, rel=0)
