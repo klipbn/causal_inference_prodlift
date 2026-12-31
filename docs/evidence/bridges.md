@@ -20,6 +20,17 @@ directly preserves standalone installs. CausalML and DoWhy require separate
 SciPy versions on Python 3.12. On macOS, if the CausalML dependency loader
 cannot locate OpenMP, the scikit-learn wheel used here provides it under
 `DYLD_FALLBACK_LIBRARY_PATH=$PWD/.venv/lib/python3.12/site-packages/sklearn/.dylibs`.
+When macOS strips that variable from a Make subprocess, supply it to
+`uv run` through a local env file. Point it at the actual wheel directory
+for your Python version. Use the following from the isolated CausalML
+environment after installation.
+
+```sh
+omp=$(find .venv/lib -name libomp.dylib -print -quit)
+test -n "$omp" && printf 'DYLD_FALLBACK_LIBRARY_PATH=%s\n' "$PWD/$(dirname "$omp")" > .venv/native.env
+UV_ENV_FILE="$PWD/.venv/native.env" UV_NO_SYNC=1 make golden
+```
+
 For PyTensor without a working C++ linker, set `PYTENSOR_FLAGS=cxx=`.
 
 ## Interpretation
