@@ -1,24 +1,22 @@
 # prodlift
 
-[Русский](README.ru.md) · [Project plan](agent-plan/README.md)
+[Русский](README.ru.md) · [Documentation](https://klipbn.github.io/causal_inference_prodlift/) · [PyPI](https://pypi.org/project/prodlift/) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-Did a rollout change sales enough to cover its cost? prodlift helps you choose a comparison, test it on pre-launch history and report the effect, uncertainty and assumptions behind a decision.
+**Causal inference for product and advertising decisions in Python.** How many orders did a rollout add? Did they cover its cost? With prodlift you can choose a comparison, test it on pre-launch data and report the estimated effect, its uncertainty and the assumptions behind it.
 
-## Run from a checkout
+In a [simulated delivery rollout](examples/geo_launch.py), the estimate is **7.66 extra orders per city per week**. Breaking even takes **9.62**. Even the upper end of the 95% interval (8.18) falls short. [Try the example](https://klipbn.github.io/causal_inference_prodlift/install.html) with your own costs and margins.
 
-Until 0.9.0 is published, install prodlift from source. See the [API compatibility policy](docs/api-stability.md).
+## Install
 
-From the repository root with uv and Python 3.11–3.15, install the locked dependencies and local package. The first example downloads a checksum-verified public CSV.
+The core package requires Python 3.11 or later, NumPy, pandas and SciPy.
 
 ```sh
-uv sync --locked --no-default-groups
-uv run --no-sync python examples/quickstart.py
-uv run --no-sync python examples/geo_launch.py
+python -m pip install prodlift
 ```
 
-## Did cigarette sales change after California's Proposition 99?
+## First report on public data
 
-The [quickstart](examples/quickstart.py) compares annual packs per capita in California with a weighted combination of other states. The first affected year is 1989. Zero marks untreated states.
+**Did California's Proposition 99 reduce cigarette sales?** This [example](examples/quickstart.py) uses synthetic difference-in-differences to compare California with a weighted combination of other states. The first run downloads a public CSV and verifies its SHA-256 checksum. In `start`, 1989 marks the first year of the policy and zero marks states without it.
 
 ```python
 import prodlift as lift
@@ -34,13 +32,27 @@ study.refute()
 study.report("report.html", format="html")
 ```
 
-Open `report.html`. The interval includes zero. The comparison assumes weighted trends would have remained parallel without the policy. A California-specific shock could invalidate it. Ten historical runs give only a rough check of false positives.
+Open `report.html`. The estimate is **15.6 fewer packs per person per year**, with a **95% interval from −47.4 to +16.2**. The interval includes zero, so the data are consistent with a decrease, no change or an increase.
 
-[Geo launch](examples/geo_launch.py) writes a Russian report to `geo_launch.html`. In this simulated staged rollout the extra orders do not cover the assumed cost of 9 million RUB over 26 weeks. Changing the margin or horizon can change that decision.
+The comparison assumes that without the policy, sales in California and the weighted control would have followed parallel trends. A shock unique to California could break that assumption. Ten historical runs give only a rough check of false positives.
 
-## Registered methods
+## Choose a method
 
-Tiers describe test evidence. Coverage simulations support validated methods. Certified methods also have reference comparisons. Treat experimental results as exploratory. Even a certified method needs a credible comparison group where required.
+| Study design | Starting point | What to check |
+| --- | --- | --- |
+| Randomized A/B test | `experiment.mean` | Were users assigned independently? |
+| Staggered rollout | `did.att_gt` | Would trends have been parallel without the rollout? |
+| One treated region | `synth.sdid` | How well did the control match before launch? |
+| A market switching between conditions | `switchback.effect` | Does the previous condition still affect the next block? |
+
+See the [selection guide](docs/choose.md) and [recipes](docs/recipes.md) for shared budgets, displaced sales and delayed conversions.
+
+### How methods are tested
+
+`validated` methods have passed simulation checks. For `certified` methods we also compare results with reference values. Use `experimental` results for exploration. These checks cannot establish that the assumptions hold for your data. See the [audit](docs/evidence/audit.md) and [coverage results](docs/evidence/coverage.md).
+
+<details>
+<summary>Browse the full registry by method, input and evidence tier</summary>
 
 <!-- methods -->
 | Method | Input | Tier |
@@ -170,4 +182,16 @@ Tiers describe test evidence. Coverage simulations support validated methods. Ce
 | `uplift.segments` | CrossSection | validated |
 <!-- /methods -->
 
-Refresh both tables after registry changes with `uv run --no-sync python tools/update_readme.py`.
+</details>
+
+## Contributing
+
+Read the [project plan](agent-plan/README.md) and [API compatibility policy](docs/api-stability.md). The API can change before 1.0. To run both examples from a checkout with uv, start in the repository root.
+
+```sh
+uv sync --locked --no-default-groups
+uv run --no-sync python examples/quickstart.py
+uv run --no-sync python examples/geo_launch.py
+```
+
+After changing the registry, refresh both translations with `uv run --no-sync python tools/update_readme.py`.

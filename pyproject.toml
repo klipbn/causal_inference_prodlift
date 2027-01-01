@@ -5,16 +5,35 @@ build-backend = "hatchling.build"
 [project]
 name = "prodlift"
 dynamic = ["version"]
-description = "Causal analysis for product and advertising decisions"
-readme = "README.md"
+description = "Causal inference for product rollouts, A/B tests and advertising experiments"
+readme = "PYPI.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "Alexey Voronko"}]
+keywords = ["causal inference", "experimentation", "difference-in-differences", "synthetic control", "uplift"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Natural Language :: Russian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
 dependencies = ["numpy>=2.0", "pandas>=2.2.2", "scipy>=1.13"]
 
 [project.urls]
+Documentation = "https://klipbn.github.io/causal_inference_prodlift/"
 Repository = "https://github.com/klipbn/causal_inference_prodlift"
+Issues = "https://github.com/klipbn/causal_inference_prodlift/issues"
+Changelog = "https://github.com/klipbn/causal_inference_prodlift/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 ml = ["scikit-learn>=1.5"]
@@ -43,7 +62,7 @@ path = "src/prodlift/__init__.py"
 packages = ["src/prodlift"]
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src/prodlift", "README.md", "LICENSE", "CHANGELOG.md"]
+only-include = ["src/prodlift", "README.md", "PYPI.md", "LICENSE", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"

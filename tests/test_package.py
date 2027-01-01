@@ -1,7 +1,11 @@
 """Public packaging and lazy import guarantees."""
 
+import re
 import subprocess
 import sys
+import tomllib
+from email.parser import BytesParser
+from email.policy import default
 from importlib.metadata import version
 from pathlib import Path
 from tarfile import open as open_tar
@@ -24,6 +28,26 @@ def test_metadata() -> None:
     assert Path(prodlift.__file__).with_name("py.typed").exists()
 
 
+def test_pypi_page(tmp_path: Path) -> None:
+    project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["readme"] == "PYPI.md"
+    assert {"Documentation", "Repository", "Issues", "Changelog"} <= project["urls"].keys()
+    page = Path(project["readme"]).read_text(encoding="utf-8")
+    links = re.findall(r"\]\(([^)]+)\)", page)
+    assert project["urls"]["Documentation"] in links
+    assert all(link.startswith("https://") for link in links)
+    (example,) = re.findall(r"^```python\n(.*?)^```", page, re.MULTILINE | re.DOTALL)
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", example],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == "7.66 [7.15, 8.18] stop"
+    assert "did.att_gt" in (tmp_path / "report.html").read_text(encoding="utf-8")
+
+
 def check_archives(directory: Path) -> None:
     """Check the two fresh artifacts from the build target."""
     (wheel,) = directory.glob("*.whl")
@@ -31,6 +55,12 @@ def check_archives(directory: Path) -> None:
     assert wheel.stat().st_size < 1_000_000
     skill = Path("src/prodlift/agent/SKILL.md").read_bytes()
     with ZipFile(wheel) as package:
+        (info,) = [name for name in package.namelist() if name.endswith(".dist-info/METADATA")]
+        metadata = BytesParser(policy=default).parsebytes(package.read(info))
+        assert metadata["Description-Content-Type"] == "text/markdown"
+        description = metadata.get_payload(decode=True).decode("utf-8")
+        assert description.strip() == Path("PYPI.md").read_text(encoding="utf-8").strip()
+        assert len(metadata.get_all("Project-URL")) >= 4
         assert package.read("prodlift/agent/SKILL.md") == skill
         assert "prodlift/py.typed" in package.namelist()
         assert all(
@@ -46,6 +76,7 @@ def check_archives(directory: Path) -> None:
         assert roots - {".gitignore"} == {
             "src",
             "README.md",
+            "PYPI.md",
             "LICENSE",
             "CHANGELOG.md",
             "pyproject.toml",

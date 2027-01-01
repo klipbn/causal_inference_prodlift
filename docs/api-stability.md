@@ -1,8 +1,7 @@
 # API compatibility for 0.9.0
 
-Install this checkout from source until publication. The rules below apply
-to 0.9.0 and subsequent 0.x releases. They make no commitment to a 1.0 date
-or feature set.
+These rules apply to 0.9.0 and subsequent 0.x releases. For installation
+and a working example, see [First report](install.md).
 
 ## What callers can rely on
 
