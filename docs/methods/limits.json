@@ -85,7 +85,7 @@
 "rdd.kink":"Slope differences are sensitive to bandwidth and curvature. A pre-existing kink in untreated outcomes can mimic a policy response.",
 "rdd.local_randomization":"Avoid windows where baseline characteristics change materially across the threshold.",
 "rdd.placebo_cutoffs":"A placebo window spanning the actual cutoff can detect the real treatment effect.",
-"rdd.sharp":"Imperfect compliance breaks the interpretation of the jump as treatment receipt.",
+"rdd.sharp":"Imperfect compliance breaks the interpretation of the jump as treatment receipt. With 100–200 rows, simulated 95% intervals covered 90–92%.",
 "refute.run":"Passing the selected placebo checks leaves other sources of bias unresolved.",
 "sens.dml_ovb":"Avoid interpreting sensitivity parameters as measured strength of hidden variables.",
 "sens.evalue":"Use risk ratios. An odds ratio can overstate robustness for common outcomes.",
