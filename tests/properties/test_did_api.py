@@ -49,6 +49,11 @@ def test_intervals() -> None:
         e = f(p, level=0.8, seed=1, **kw)
         assert e.level == 0.8 and e.se > 0
         q = student.ppf(0.9, 118) * np.sqrt(120 / 118) if name == "att_gt" else norm.ppf(0.9)
+        if name == "staggered_random":
+            waves = p.data.groupby(p.cohort)[p.unit].nunique().loc[lambda n: np.isfinite(n.index)]
+            history = waves.index - p.data[p.time].min()
+            slopes = np.minimum(history, np.sqrt(waves).astype(int)).sum()
+            q = student.ppf(0.9, 120 - len(waves) - 1 - slopes)
         assert e.absolute.high - e.absolute.low == pytest.approx(2 * q * e.se)
         if name in ("continuous", "switchers"):
             table = next(iter(e.tables.values()))

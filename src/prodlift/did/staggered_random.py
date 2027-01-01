@@ -1,7 +1,7 @@
 """Design-based adjustment for randomized adoption dates."""
 
 import numpy as np
-from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core._panel import Float, PanelArrays, random_waves
 from ..core.contracts import Panel
@@ -13,7 +13,7 @@ from ..core.registry import method
 _ASSUMPTIONS = ("random_assignment", "no_anticipation", "did.random_timing")
 
 
-def _adjust(a: PanelArrays) -> tuple[float, float, float, int]:
+def _adjust(a: PanelArrays) -> tuple[float, float, float, int, int]:
     onset = np.where(a.D.any(axis=1), a.D.argmax(axis=1), len(a.periods))
     dates, groups, sizes = np.unique(onset, return_inverse=True, return_counts=True)
     end = int(dates[-1])
@@ -37,14 +37,23 @@ def _adjust(a: PanelArrays) -> tuple[float, float, float, int]:
     # sum_g S_g/n_g as the Gram matrix, including shared reference terms.
     rows = np.column_stack((target, contrasts))
     means = np.array([rows[groups == j].mean(axis=0) for j in range(len(dates))])
-    residual = (rows - means[groups]) / np.sqrt(sizes * (sizes - 1))[groups, None]
-    beta = np.linalg.lstsq(residual[:, 1:], residual[:, 0], rcond=None)[0]
-    weights = np.r_[1.0, -beta]
+    scale = np.sqrt(sizes * (sizes - 1))[groups]
+    residual = (rows - means[groups]) / scale[:, None]
+    inverse = np.linalg.pinv(residual[:, 1:])
+    weights = np.r_[1.0, -inverse @ residual[:, 0]]
+    gaps = means.sum(axis=0)
+    # The fitted adjustment shifts each unit's weight and shrinks its residual.
+    share = 1 / sizes[groups]
+    pull = share - (gaps[1:] @ inverse) / scale
+    free = 1 - share - np.einsum("ij,ji->i", residual[:, 1:], inverse)
+    error = pull * scale * (residual @ weights)
+    use = free > 1e-9
     return (
-        float(means.sum(axis=0) @ weights),
-        float(np.linalg.norm(residual @ weights)),
+        float(gaps @ weights),
+        float(np.sqrt(np.sum(error[use] ** 2 / free[use]))),
         float(means[:-1, 0].sum()),
         end,
+        len(onset) - len(dates) - int(np.linalg.matrix_rank(residual[:, 1:])),
     )
 
 
@@ -52,7 +61,10 @@ def _adjust(a: PanelArrays) -> tuple[float, float, float, int]:
     id="did.staggered_random",
     needs=Panel,
     tier="validated",
-    coverage=("test_staggered_random.py::test_random_rollout",),
+    coverage=(
+        "test_staggered_random.py::test_random_rollout",
+        "test_staggered_random.py::test_short_waves",
+    ),
     estimands=("ATT",),
     designs=("random",),
     assumptions=_ASSUMPTIONS,
@@ -68,7 +80,9 @@ def staggered_random(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Eff
     subtract beta'X from the raw contrast, where X compares each cohort's
     recent pre-period means with the last cohort (up to floor(sqrt(n_g))
     periods). Minimize plug-in Neyman variance over these adjustments.
-    Normal inference is asymptotic in cohort sizes.
+    That variance treats the fitted adjustment as known and is too small for
+    short waves. The reported one corrects every unit for its leverage (HC2)
+    and uses Student quantiles with the remaining degrees of freedom.
 
     Examples
     --------
@@ -81,8 +95,8 @@ def staggered_random(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Eff
     a = panel.arrays()
     if not random_waves(a):
         raise NotIdentified(tr("did.waves"))
-    value, se, observed, end = _adjust(a)
-    half = norm.ppf((1 + level) / 2) * se
+    value, se, observed, end, df = _adjust(a)
+    half = student.ppf((1 + level) / 2, df) * se
     checks = panel.issues()
     name = "did.staggered_random"
     return Effect(
@@ -91,7 +105,7 @@ def staggered_random(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Eff
         "ATT",
         Interval(value, value - half, value + half),
         se=se,
-        p_value=float(2 * norm.sf(abs(value / se))) if se else None,
+        p_value=float(2 * student.sf(abs(value / se), df)) if se else None,
         level=level,
         inference="neyman",
         observed=observed,
