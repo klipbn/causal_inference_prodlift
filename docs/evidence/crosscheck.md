@@ -1,6 +1,6 @@
 # Independent estimates
 
-2026-12-31 · Python 3.13.15, prodlift 0.9.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1.
+2027-01-01 · Python 3.13.15, prodlift 0.10.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1.
 
 Run from the repository root in a fresh local environment. The script uses
 the package loader with SHA-256 verification and overwrites this report.
@@ -20,7 +20,7 @@ The diagnostic is experimental. Numerical agreement cannot establish causality.
 
 | Data | Method | Package | prodlift | Own SE | External | External SE or placebo SD | Absolute gap / scale | Review |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| mpdta | did.twfe | pyfixest 0.70.1 | -0.03654894 | 0.01326516 | -0.03654894 | 0.01326516 | 1.6e-14 | — |
+| mpdta | did.twfe | pyfixest 0.70.1 | -0.03654894 | 0.01326516 | -0.03654894 | 0.01326516 | 1.569e-14 | — |
 | castle | did.att_gt | diff-diff 4.5.0 | 0.01940281 | 0.03838865 | 0.01940281 | 0.03838865 | 3.615e-16 | — |
 | prop99 | synth.sc | pysyncon 1.7.1 | -19.51362977 | — | -19.51364098 | 10.77579335 | 1.041e-06 | — |
 | nhefs_complete | obs.regression | linearmodels 7.1 | 3.43579903 | 0.48110851 | 3.43579903 | 0.47620870 | 2.576e-11 | — |
