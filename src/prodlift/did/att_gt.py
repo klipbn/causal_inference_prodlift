@@ -7,12 +7,14 @@ import pandas as pd
 from scipy.stats import t as student
 
 from ..core._panel import PanelArrays, advise_memory
+from ..core.checks import Check
 from ..core.contracts import Panel
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
 from ._cells import cells
+from ._few import few_clusters
 from .aggregate import Summary, calibration, intervals, summarize
 
 _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
@@ -134,9 +136,10 @@ def _result(
     base: str,
     anticipation: int,
     fitted: int,
+    few: tuple[Check, ...],
 ) -> Effect:
     value, se = summary.value, summary.se
-    checks = (*panel.issues(), *summary.checks)
+    checks = (*panel.issues(), *summary.checks, *few)
     df, scale = calibration(count, fitted)
     q = student.ppf((1 + level) / 2, df) * scale
     return Effect(
@@ -249,7 +252,10 @@ def _estimate(
         fitted=fitted,
         extra=extra,
     )
-    return _result(panel, a, count, summary, level, base, anticipation, fitted)
+    assert a.cohort is not None
+    onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
+    few = few_clusters(a, onset, never=control == "never")
+    return _result(panel, a, count, summary, level, base, anticipation, fitted, few)
 
 
 def _cluster_support(a: PanelArrays) -> tuple[np.ndarray, int, int]:

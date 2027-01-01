@@ -16,6 +16,7 @@ from ..core.i18n import tr
 from ..stats.delta import relative
 from ..stats.linear import ols
 from ._cells import Float, cluster_sums
+from ._few import few_clusters
 from .aggregate import Codes, cluster_df
 from .att_gt import _ASSUMPTIONS
 
@@ -126,6 +127,17 @@ def result(
         {"event": events, "att": att, "se": s, "low": att - q * s, "high": att + q * s}
     )
     checks = list(panel.issues())
+    if a.cohort is not None:
+        # Pooled slopes weigh periods by precision and share one treated mean.
+        onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
+        few = few_clusters(
+            a,
+            onset,
+            by_cohort=name not in ("twfe", "lp"),
+            precision=name in ("twfe", "lp", "stacked"),
+            never=name == "interaction_weighted",
+        )
+        checks.extend(few)
     if name == "twfe":
         checks.append(Check("did.bacon.warning", "warn"))
     ratio = _ratio(value, base, joint @ weights, codes, level, checks)

@@ -9,6 +9,7 @@ from ..core.effect import Effect
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
+from ._few import few_groups
 from .aggregate import Part
 from .switchers import _contrast, _result
 
@@ -86,7 +87,7 @@ def continuous(panel: Panel, *, dose: str, level: float = 0.95, seed: int = 0) -
         "dose",
         parts,
         overall,
-        [Check("did.strong", "warn", params={"summary": True})],
+        [Check("did.strong", "warn", params={"summary": True}), *few_groups(a, active, ~active)],
         level,
         _contrast(a, active, ~active, t - 1, t) if full > t else None,
     )

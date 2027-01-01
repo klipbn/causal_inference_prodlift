@@ -24,6 +24,7 @@ _ASSUMPTIONS = ("did.parallel_gap", "no_anticipation", "overlap")
     coverage=(
         "test_did.py::test_did",
         "test_did_simple_coverage.py::test_pair_coverage",
+        "test_did_simple_coverage.py::test_weighted_triple",
     ),
 )
 def triple(panel: Panel, *, eligible: str, level: float = 0.95, seed: int = 0) -> Effect:
@@ -58,12 +59,14 @@ def triple(panel: Panel, *, eligible: str, level: float = 0.95, seed: int = 0) -
     target = g & ok
     value = 0.0
     f = np.zeros(len(g))
-    for control, sign in ((g & ~ok, 1), (~g & ok, 1), (~g & ~ok, -1)):
+    groups = (g & ~ok, ~g & ok, ~g & ~ok)
+    for control, sign in zip(groups, (1, 1, -1), strict=True):
         if not target.any() or not control.any():
             raise NotIdentified(tr("did.support"))
         use = target | control
         att, part = pair(a, 1, 0, use, target, "dr")
         value += sign * att
         f[use] += sign * part
-    cells = 2 * g + ok
-    return _result(panel, a, target, value, f, level, "did.triple", _ASSUMPTIONS, cells)
+    return _result(
+        panel, a, target, value, f, level, "did.triple", _ASSUMPTIONS, *groups, leverage=True
+    )

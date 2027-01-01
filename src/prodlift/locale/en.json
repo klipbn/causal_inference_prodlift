@@ -315,6 +315,7 @@
   "overlap": "Comparable untreated units exist at each baseline.",
   "did.reversal": "Treatment switches off. Use did.switchers for reversible exposure.",
   "did.support": "No supported post-treatment comparison. Check untreated controls, overlap, clusters and baseline periods.",
+  "did.few_clusters": "Expect a 95% interval to cover the truth in about {statistic:.0%} of cases. It rests on {treated} treated and, in the last compared period, {control} control clusters. Launch dates {dates}. A cluster without peers hides its own variance. Add clusters or use placebo inference (synth.sdid).",
   "did.options": "Check control, method, base, anticipation, level, aggregation and bands. Use a nonnegative integer balance_horizon only with event.",
   "did.composition": "Cohorts change along the event path. Use balance_horizon to compare the same cohorts.",
   "linear.drop": "Dropped collinear columns {columns}. Check the design and fixed effects. If variation was lost to rounding, center the original data before converting to double precision.",

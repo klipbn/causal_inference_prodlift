@@ -16,6 +16,7 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.delta import relative
 from ._cells import cluster_sums
+from ._few import few_clusters
 from .aggregate import Part, _overall, cluster_df, intervals
 
 _ASSUMPTIONS = ("did.status_quo", "no_anticipation", "overlap")
@@ -191,7 +192,10 @@ def switchers(
             parts[h] = part
     if horizon not in parts:
         raise NotIdentified(tr("did.support"))
-    checks = []
+    # Joiners and leavers have separate controls. Check the larger group of switchers.
+    joins, leaves = (np.count_nonzero(changed.any(axis=1) & (a.D[:, 0] == s)) for s in (0, 1))
+    same = a.D[:, 0] == (leaves > joins)
+    checks = list(few_clusters(a, np.where(same, first, 0)))
     if len(parts) < placebo + horizon + 1:
         checks.append(Check("did.no_placebo", "skip"))
     if partial and not horizon:
