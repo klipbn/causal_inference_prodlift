@@ -356,6 +356,7 @@
   "data.digest": "SHA-256 mismatch for {name}. Retry the download and verify the source.",
   "data.network": "Cannot download {name}. Check your connection and retry.",
   "data.https": "Expected HTTPS for {name}. Check the dataset source.",
+  "data.unused_cluster": "This method treats units as independent and does not use the declared cluster {column}. If units of one cluster share shocks or were launched together, the interval is too narrow. Aggregate the data to clusters or use a DiD estimator.",
   "method.sim.trial": "Randomized trial",
   "method.sim.panel": "Longitudinal panel",
   "method.sim.series": "Interrupted time series",

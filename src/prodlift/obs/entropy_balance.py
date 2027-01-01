@@ -16,7 +16,7 @@ from ._calibration import ASSUMPTIONS, calibrate
     tier="validated",
     golden=("observational.nsw.entropy_balancing_ess",),
     inference="normal",
-    coverage=("test_balance.py::test_balance_inference",),
+    coverage=("test_balance.py::test_balance_inference", "test_obs.py::test_few_clusters"),
 )
 def entropy_balance(
     cs: CrossSection,

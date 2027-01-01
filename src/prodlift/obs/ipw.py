@@ -2,14 +2,13 @@ import re
 import warnings
 
 import numpy as np
-import pandas as pd
 
 from ..core.contracts import CrossSection
 from ..core.effect import Effect
 from ..core.errors import NotIdentified, diagnostic, invalid_field
 from ..core.registry import method
 from ..stats import logit
-from ._overlap import Vector, diagnose, make_effect
+from ._overlap import Vector, diagnose, make_effect, sandwich
 
 
 def _inputs(cs: CrossSection, estimand: str) -> tuple[Vector, Vector, Vector, Vector]:
@@ -50,16 +49,6 @@ def _correction(x: Vector, d: Vector, w: Vector, p: Vector, gradient: Vector) ->
     return w * (d - p) * (x @ direction)
 
 
-def _se(cs: CrossSection, phi: Vector) -> float:
-    if cs.cluster is not None:
-        phi = np.asarray(
-            np.bincount(pd.factorize(cs.data[cs.cluster])[0], weights=phi), dtype=np.float64
-        )
-        if len(phi) < 2:
-            raise invalid_field("cluster")
-    return float(np.linalg.norm(phi))
-
-
 @method(
     tier="certified",
     id="obs.ipw",
@@ -69,7 +58,7 @@ def _se(cs: CrossSection, phi: Vector) -> float:
     assumptions=("obs.exchangeability", "obs.logistic"),
     references=("arXiv:1404.1785",),
     golden=("observational.nhefs.ipw_hajek_ate", "observational.nhefs.overlap_weights_ato"),
-    coverage=("test_obs.py::test_obs_null",),
+    coverage=("test_obs.py::test_obs_null", "test_obs.py::test_few_clusters"),
     inference="sandwich",
 )
 def ipw(
@@ -119,7 +108,7 @@ def ipw(
         method="obs.ipw",
         estimand=estimand,
         estimate=float(value),
-        se=_se(cs, phi),
+        se=sandwich(cs, phi),
         influence=phi,
         inference="sandwich",
         level=level,

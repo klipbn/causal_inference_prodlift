@@ -6,7 +6,7 @@ from scipy.special import expit
 from ..core.contracts import CrossSection
 from ..core.effect import Effect
 from ..core.errors import NotIdentified, diagnostic, invalid_field
-from ._overlap import Vector, diagnose, make_effect
+from ._overlap import Vector, diagnose, make_effect, sandwich
 
 ASSUMPTIONS = (
     "conditional exchangeability",
@@ -102,20 +102,13 @@ def calibrate(
         influence += _adjust(x, r1, h1, h1 * u1) - _adjust(x, r0, h0, h0 * u0)
     else:
         influence -= _adjust(x, r, h, h * (d * u1 + (1 - d) * u0))
-    units = influence
-    if cs.cluster:
-        units = np.bincount(
-            np.unique(cs.data[cs.cluster], return_inverse=True)[1], weights=influence
-        )
-        if len(units) < 2:
-            raise error
     return make_effect(
         cs,
         a,
         method=method,
         estimand=estimand,
         estimate=float(m1 - m0),
-        se=float(np.linalg.norm(units)),
+        se=sandwich(cs, influence),
         level=level,
         influence=influence[:, None],
         assumptions=ASSUMPTIONS,

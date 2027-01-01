@@ -4,8 +4,8 @@ from ..core.contracts import CrossSection
 from ..core.effect import Effect
 from ..core.registry import method
 from ..stats.linear import ols
-from ._overlap import Vector, diagnose, make_effect
-from .ipw import _correction, _inputs, _propensity, _se
+from ._overlap import Vector, diagnose, make_effect, sandwich
+from .ipw import _correction, _inputs, _propensity
 
 
 @method(
@@ -64,7 +64,7 @@ def regression(
         method="obs.regression",
         estimand=estimand,
         estimate=float(value),
-        se=_se(cs, phi),
+        se=sandwich(cs, phi),
         influence=phi,
         inference="sandwich",
         level=level,

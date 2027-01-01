@@ -107,6 +107,9 @@ rdd_extensions::threshold_inference[weak] rdd.fuzzy
 """,
     "Conservative / placebo": """
 stress::stress[four_clusters] experiment.cluster
+obs::few_clusters[ipw] obs.ipw
+obs::few_clusters[entropy_balance] obs.entropy_balance
+obs::few_clusters[aipw] obs.aipw
 sharp::cluster_threshold[60] rdd.sharp
 sharp::cluster_threshold[24] rdd.sharp
 synth::refits[augmented] synth.augmented

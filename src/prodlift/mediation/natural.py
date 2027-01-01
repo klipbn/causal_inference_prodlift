@@ -5,7 +5,6 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
-from scipy.stats import norm
 
 from ..core.checks import Check
 from ..core.contracts import CrossSection
@@ -15,6 +14,7 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..obs.aipw import _estimate
 from ..stats import crossfit
+from ..stats._wald import wald
 from ..stats.logit import Logit
 
 Array = NDArray[np.float64]
@@ -66,7 +66,8 @@ def _scores(
 
 def _bootstrap(influence: Array, cluster: Array | None, draws: int, seed: int) -> Array:
     if cluster is not None:
-        influence = pd.DataFrame(influence).groupby(cluster).sum().to_numpy()
+        sums = pd.DataFrame(influence).groupby(cluster).sum().to_numpy()
+        influence = sums * np.sqrt(len(sums) / (len(sums) - 1))
     rng = np.random.default_rng(seed)
     samples = np.empty((draws, 3))
     # One multiplier per independent unit, shared by all three contrasts.
@@ -148,7 +149,8 @@ def _effects(
     ate: Effect, values: tuple[float, float, float], shift: float, errors: Array, influence: Array
 ) -> EffectTable:
     direct, _, total = values
-    level = ate.level
+    df = ate.meta.get("df", np.inf)
+    limits = [wald(v, s, ate.level, df) for v, s in zip(values, errors.tolist(), strict=True)]
     delta = np.array([-1.0, -0.5, 0.0, 0.5, 1.0])
     adjusted = direct + delta * shift
     sensitivity = pd.DataFrame({"delta": delta, "direct": adjusted, "indirect": total - adjusted})
@@ -158,9 +160,9 @@ def _effects(
             ate,
             method="mediation.natural",
             estimand=name,
-            absolute=Interval(value, value - radius, value + radius),
-            se=se,
-            p_value=float(2 * norm.sf(abs(value) / se)) if se else float(value == 0),
+            absolute=Interval(value, low, high),
+            se=se if df >= 1 else None,
+            p_value=p,
             inference="multiplier_bootstrap",
             claim=Claim.CAUSAL_IF,
             assumptions=_ASSUMPTIONS,
@@ -169,7 +171,7 @@ def _effects(
             influence=influence[:, i : i + 1],
             meta={**ate.meta, "index": i},
         )
-        for i, (name, value, se, radius) in enumerate(
-            zip(_NAMES, values, errors, errors * norm.isf((1 - level) / 2), strict=True)
+        for i, (name, value, se, (low, high, p)) in enumerate(
+            zip(_NAMES, values, errors.tolist(), limits, strict=True)
         )
     )

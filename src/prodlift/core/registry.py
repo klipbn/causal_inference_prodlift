@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from .. import __version__
+from .checks import Check
 from .effect import Effect, EffectTable
 from .errors import DataProblem
 from .i18n import tr
@@ -170,6 +171,19 @@ def _unsaved_models(id: str, params: Mapping[str, Any]) -> list[str]:
     ]
 
 
+def _unused_cluster(id: str, data: Any) -> tuple[Check, ...]:
+    """Name a declared cluster that the method treats as independent units."""
+    column = getattr(data, "cluster", None)
+    independent = ("synth.", "geo.", "interference.exposure", "bridge.causalpy.")
+    if not column or not id.startswith(independent):
+        return ()
+    unit = getattr(data, "unit", None)
+    units = data.data.drop_duplicates(unit) if unit else data.data
+    if units[column].is_unique:
+        return ()
+    return (Check("data.unused_cluster", "warn", params={"column": column, "summary": True}),)
+
+
 def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
     sig = signature(fn)
     first = "data" if spec.id == "bridge.pyfixest.feols" else next(iter(sig.parameters), None)
@@ -203,6 +217,7 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
                 params["score"] = score.tolist()
         params = deepcopy(params)
         result = fn(*args, **kwargs)
+        notes = _unused_cluster(spec.id, data)
 
         # A delegated estimator already recorded its own replay parameters and tier.
         if isinstance(result, Effect) and result.method in delegates:
@@ -213,7 +228,8 @@ def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
             meta = {**e.meta, "params": options, "tier": spec.tier, "version": __version__}
             if "seed" in options:
                 meta["seed"] = options.pop("seed")
-            return replace(e, method=spec.id, meta=meta)
+            fresh = tuple(c for c in notes if c not in e.checks)
+            return replace(e, method=spec.id, meta=meta, checks=e.checks + fresh)
 
         if isinstance(result, EffectTable) and all(e.method == spec.id for e in result):
             return EffectTable(record(e) for e in result)
