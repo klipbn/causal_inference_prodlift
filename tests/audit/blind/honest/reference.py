@@ -8,7 +8,7 @@ from scipy.special import ndtr, ndtri
 
 
 def events(folder: Path) -> tuple[np.ndarray, np.ndarray]:
-    data = pd.read_csv(folder / "ehec.csv", float_precision="round_trip")
+    data = pd.read_csv(folder / "ehec.csv")
     d = data[(data.year < 2016) & (data.yexp2 != 2015)]
     panel = d.pivot(index="stfips", columns="year", values="dins")
     assert list(panel.columns) == list(range(2008, 2016))

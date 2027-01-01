@@ -15,7 +15,7 @@ def summarize(a: np.ndarray, b: np.ndarray) -> list[float]:
 
 
 def calculate(folder: Path) -> dict[str, list[float]]:
-    data = pd.read_csv(folder / "sipp1991.csv", encoding="utf-8", float_precision="round_trip")
+    data = pd.read_csv(folder / "sipp1991.csv", encoding="utf-8")
     controls = ["age", "inc", "educ", "fsize", "marr", "twoearn", "db", "pira", "hown"]
     x = data[controls].to_numpy(dtype=np.float64)
     y = data.net_tfa.to_numpy(dtype=np.float64)

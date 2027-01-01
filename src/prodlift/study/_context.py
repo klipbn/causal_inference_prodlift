@@ -75,7 +75,7 @@ def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
     if assignment == "random" and random_waves(a):
         return
     c.flags.add("no_waves")
-    missing = ~(np.isfinite(a.Y) & np.isfinite(a.D)).all(axis=1)
+    missing = np.any(~(np.isfinite(a.Y) & np.isfinite(a.D)), axis=1)
     if missing.any():
         c.flags.add("incomplete")
         if missing[exposed.any(axis=1)].any():

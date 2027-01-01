@@ -111,7 +111,7 @@ def _historical_fit(
     y = _values(history, [outcome])[:, 0]
     design = np.column_stack((np.ones(len(h)), h))
     _require(len(h) > design.shape[1] and np.linalg.matrix_rank(design) == design.shape[1])
-    inv = np.linalg.pinv(design)
+    inv = np.asarray(np.linalg.pinv(design), dtype=float)
     beta = inv @ y
     residual = y - design @ beta
     return y, inv, beta, residual

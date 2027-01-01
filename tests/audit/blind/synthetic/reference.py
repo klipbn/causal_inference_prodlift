@@ -28,7 +28,7 @@ def weights(A: np.ndarray, b: np.ndarray, penalty: float | None = None) -> np.nd
             continue
         w[face] = candidate
         g = R.T @ (R @ w)
-        if w @ g - g.min() < 1e-10:
+        if w @ g - g.min() < 1e-12 * (R**2).sum(axis=0).max():
             assert w.min() >= 0 and abs(w.sum() - 1) < 1e-12
             return w
         face.append(int(g.argmin()))
@@ -92,7 +92,7 @@ def calculate(folder: Path) -> dict[str, list[float]]:
     out = {}
     for name, start, prefix in [("prop99", 1989, ""), ("other_synth", 32, "other:")]:
         panel = (
-            pd.read_csv(folder / (name + ".csv"), encoding="utf-8", float_precision="round_trip")
+            pd.read_csv(folder / (name + ".csv"), encoding="utf-8")
             .pivot(index="Year", columns="State", values="PacksPerCapita")
             .sort_index()
         )

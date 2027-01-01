@@ -61,14 +61,14 @@ def uplift(y: np.ndarray, t: np.ndarray, score: np.ndarray) -> list[float]:
 
 
 def calculate(folder: Path) -> dict[str, list[float]]:
-    d = pd.read_csv(folder / "nsw_mixtape.csv", encoding="utf-8", float_precision="round_trip")
+    d = pd.read_csv(folder / "nsw_mixtape.csv", encoding="utf-8")
     t = d.treat.to_numpy() != 0
     result = experiments(d, t, t, np.arange(len(d)))
     counts = np.array([50000, 50700])
     statistic = ((counts - counts.mean()) ** 2).sum() / counts.mean()
     result["design.srm"] = [erfc(np.sqrt(statistic / 2))]
     result["uplift.qini"] = uplift(d.re78.to_numpy() > 0, t, -d.re75.to_numpy(float))
-    other = pd.read_csv(folder / "other_trial.csv", encoding="utf-8", float_precision="round_trip")
+    other = pd.read_csv(folder / "other_trial.csv", encoding="utf-8")
     estimates = experiments(
         other, other.treat.to_numpy() != 0, other.exposed.to_numpy(float), other.group.to_numpy()
     )

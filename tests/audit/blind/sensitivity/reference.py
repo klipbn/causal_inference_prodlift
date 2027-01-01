@@ -9,7 +9,7 @@ import pandas as pd
 
 
 def regression(folder: Path) -> list[float]:
-    data = pd.read_csv(folder / "darfur.csv", encoding="utf-8", float_precision="round_trip")
+    data = pd.read_csv(folder / "darfur.csv", encoding="utf-8")
     columns = [
         "peacefactor",
         "directlyharmed",

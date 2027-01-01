@@ -13,7 +13,7 @@ def demean(x: np.ndarray) -> np.ndarray:
 def calculate(folder: Path) -> dict[str, list[float]]:
     results = {}
     for filename, prefix in [("mpdta.csv", ""), ("other_panel.csv", "other:")]:
-        data = pd.read_csv(folder / filename, encoding="utf-8", float_precision="round_trip")
+        data = pd.read_csv(folder / filename, encoding="utf-8")
         panel = data.pivot(index="countyreal", columns="year", values="lemp")
         y = panel.to_numpy(float)
         years = panel.columns.to_numpy()

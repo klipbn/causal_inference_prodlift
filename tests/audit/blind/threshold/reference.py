@@ -17,7 +17,7 @@ def weights(x: np.ndarray, bandwidth: float, degree: int, term: int, right: bool
 
 
 def calculate(folder: Path) -> dict[str, list[float]]:
-    data = pd.read_csv(folder / "senate.csv", encoding="utf-8", float_precision="round_trip")
+    data = pd.read_csv(folder / "senate.csv", encoding="utf-8")
     x, y = data[["margin", "vote"]].dropna().to_numpy(dtype=float).T
     sharp = np.zeros(2)
     for right, sign in [(False, -1), (True, 1)]:

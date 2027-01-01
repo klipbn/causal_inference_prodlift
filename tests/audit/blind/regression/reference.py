@@ -90,7 +90,7 @@ def bacon(data: pd.DataFrame) -> list[float]:
 
 def calculate(folder: Path) -> dict[str, list[float]]:
     def read(name: str) -> pd.DataFrame:
-        return pd.read_csv(folder / (name + ".csv"), encoding="utf-8", float_precision="round_trip")
+        return pd.read_csv(folder / (name + ".csv"), encoding="utf-8")
 
     result = employment(read("mpdta"))
     result["did.bacon"] = bacon(read("castle"))
