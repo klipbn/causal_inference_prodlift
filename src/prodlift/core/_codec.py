@@ -1,9 +1,11 @@
 """Strict JSON support for scientific values. No pickle or dynamic imports."""
 
 from collections.abc import Mapping
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from math import isfinite
 from typing import Any
+from uuid import UUID
 
 import numpy as np
 import pandas as pd
@@ -11,12 +13,11 @@ import pandas as pd
 
 def encode(value: Any) -> Any:
     """Tag values that JSON cannot represent natively."""
-    if isinstance(value, np.datetime64):
-        # item() loses resolution and maps NaT to None.
+    if isinstance(value, (np.datetime64, np.timedelta64)):
+        # item() loses resolution and maps NaT to None. Keep steps such as 15m.
         unit, step = np.datetime_data(value.dtype)
-        return {"$npdatetime": [int(value.view("i8")), unit if step == 1 else f"{step}{unit}"]}
-    if isinstance(value, np.timedelta64):
-        return {"$npdelta": [int(value.view("i8")), np.datetime_data(value.dtype)[0]]}
+        tag = "$npdatetime" if isinstance(value, np.datetime64) else "$npdelta"
+        return {tag: [int(value.view("i8")), unit if step == 1 else f"{step}{unit}"]}
     if isinstance(value, pd.Period):
         return {"$period": [value.ordinal, value.freqstr]}
     if type(value) is timedelta:
@@ -47,8 +48,15 @@ def encode(value: Any) -> Any:
         return {"$codes": encode(value.codes), "dtype": encode(value.dtype)}
     if isinstance(value, pd.Index):
         return _encode_index(value)
-    if isinstance(value, (datetime, date)):
+    if isinstance(value, (datetime, date, time)):
         return {"$" + type(value).__name__: value.isoformat()}
+    if isinstance(value, (UUID, Decimal)):
+        return {"$" + type(value).__name__.lower(): str(value)}
+    if isinstance(value, bytes):
+        return {"$bytes": value.hex()}
+    if isinstance(value, (set, frozenset)):
+        # Iteration order of strings changes between processes.
+        return {"$" + type(value).__name__: sorted(map(encode, value), key=repr)}
     if isinstance(value, np.ndarray):
         return {
             "$array": encode(value.tolist()),
@@ -177,6 +185,12 @@ def _decode_scalar(item: dict[str, Any]) -> Any:
         "$timestamp": pd.Timestamp,
         "$datetime": datetime.fromisoformat,
         "$date": date.fromisoformat,
+        "$time": time.fromisoformat,
+        "$uuid": UUID,
+        "$decimal": Decimal,
+        "$bytes": bytes.fromhex,
+        "$set": set,
+        "$frozenset": frozenset,
     }
     if key in constructors:
         return constructors[key](value)
