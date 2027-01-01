@@ -47,7 +47,9 @@ def _spread(x: _Vector, w: _Vector) -> _Vector:
         if size <= 1e-14:
             break
         on = basis[:, z > 0]
-        step = np.linalg.solve(on @ on.T + 1e-3 * min(size, 1e-3) * np.eye(len(u)), gap)
+        # Few active donors leave a singular matrix. Damping below rounding cannot fix it.
+        damping = max(1e-3 * min(size, 1e-3), 1e-12)
+        step = np.linalg.solve(on @ on.T + damping * np.eye(len(u)), gap)
         value, slope, rate = z @ z / 2 - target @ u, float(gap @ step), 1.0
         while True:
             trial = u - rate * step

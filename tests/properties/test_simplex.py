@@ -1,6 +1,7 @@
 import os
 
 import numpy as np
+import pytest
 
 from prodlift.stats.simplex import solve
 
@@ -61,6 +62,20 @@ def test_ties_resolve_to_the_most_even_weights() -> None:
             checked += 1
             assert (x[:, ~on].T @ u).max(initial=0) < 1e-7, i
     assert checked > 200
+
+
+def test_ties_never_need_a_singular_system(monkeypatch: pytest.MonkeyPatch) -> None:
+    """OpenBLAS on Linux refuses a matrix that Accelerate on macOS still solves."""
+    invert = np.linalg.solve
+
+    def strict(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        assert np.linalg.eigvalsh(a)[0] > 1e-13
+        return invert(a, b)
+
+    monkeypatch.setattr(np.linalg, "solve", strict)
+    rng = np.random.default_rng(71)
+    for i in range(300):
+        solve(*_mixes(rng, i))
 
 
 def test_donor_order_does_not_change_weights() -> None:
