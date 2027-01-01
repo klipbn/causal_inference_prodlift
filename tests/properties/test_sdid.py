@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.stats import t as student
 
 import prodlift as lift
 
@@ -41,6 +42,9 @@ def test_fixed_jackknife() -> None:
     loo = np.array([np.delete(y[:, 2], j) for j in range(8)])
     vals = [v[:k].mean() - v[k:].mean() for v, k in zip(loo, [3] * 4 + [4] * 4, strict=True)]
     assert r.se == pytest.approx(np.std(vals) * np.sqrt(7))
+    # Two equal groups of four have the degrees of freedom of a pooled t test.
+    assert r.absolute.high - r.absolute.value == pytest.approx(student.ppf(0.975, 6) * r.se)
+    assert r.p_value == pytest.approx(2 * student.sf(abs(r.absolute.value) / r.se, 6))
 
 
 def test_bootstrap_refits_by_unit() -> None:
@@ -56,7 +60,11 @@ def test_bootstrap_refits_by_unit() -> None:
     change = y[:, 3:].mean(1) - y[:, :3].mean(1)
     rng = np.random.default_rng(12)
     draws = [rng.choice(change[:3], 3).mean() - rng.choice(change[3:], 5).mean() for _ in range(30)]
-    assert r.se == pytest.approx(np.std(draws, ddof=1))
+    # Resampling n units shows 1 - 1/n of the variance of their mean.
+    kept = (1 / 3 * 2 / 3 + 1 / 5 * 4 / 5) / (1 / 3 + 1 / 5)
+    assert r.se == pytest.approx(np.std(draws, ddof=1) / np.sqrt(kept))
+    welch = (1 / 3 + 1 / 5) ** 2 / (1 / 3**2 / 2 + 1 / 5**2 / 4)
+    assert r.absolute.high - r.absolute.value == pytest.approx(student.ppf(0.975, welch) * r.se)
     np.testing.assert_allclose(r.tables["bootstrap"].att, draws)
 
 
@@ -67,3 +75,38 @@ def test_joint_placebos_ignore_draw_budget() -> None:
     full = lift.synth.sdid(p, draws=90, seed=8)
     assert len(full.tables["placebo"]) == 90
     pd.testing.assert_frame_equal(small.tables["placebo"], full.tables["placebo"])
+
+
+def _waves(size: int) -> lift.Panel:
+    """Launch size units at each of two dates beside twelve donors."""
+    start = np.r_[np.repeat([8, 9], size), np.full(12, 99)]
+    i, t = np.indices((len(start), 12)).reshape(2, -1)
+    y = np.random.default_rng(size).normal(size=len(i)) + i
+    frame = pd.DataFrame({"i": i, "t": t, "y": y, "d": (t >= start[i]).astype(int)})
+    return lift.Panel(frame, "i", "t", "y", treated="d")
+
+
+def test_jackknife_needs_spare_donors() -> None:
+    """Time weights fitted to the same few donors hide a part of their noise."""
+    y = np.random.default_rng(4).normal(size=(30, 12))
+
+    def narrow(treated: int, donors: int, **options: object) -> bool:
+        p = panel(y[: treated + donors], [8] * treated + [0] * donors)
+        e = lift.synth.sdid(p, draws=20, **options)
+        assert e.claim == "causal_if"
+        return "sdid.fitted_time" in {c.id for c in e.checks if c.status == "warn"}
+
+    assert narrow(4, 10, inference="jackknife") and narrow(11, 19, inference="jackknife")
+    assert not narrow(5, 25, inference="jackknife")
+    assert not narrow(4, 10, inference="jackknife", time_weights=False)
+    assert not narrow(4, 10, inference="bootstrap") and not narrow(4, 10)
+
+
+def test_bootstrap_needs_replicated_launches() -> None:
+    e = lift.synth.sdid(_waves(1), inference="bootstrap", draws=20)
+    check = next(c for c in e.checks if c.id == "sdid.lone")
+    assert e.claim == "association" and check.critical and check.statistic == 1
+    assert check.text() in e.summary()
+    for panel, mode in ((_waves(1), "placebo"), (_waves(2), "bootstrap")):
+        e = lift.synth.sdid(panel, inference=mode, draws=20)
+        assert e.claim == "causal_if" and "sdid.lone" not in {c.id for c in e.checks}

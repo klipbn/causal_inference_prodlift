@@ -75,12 +75,12 @@ def _exclude(spec: registry.MethodSpec, c: _Context, assignment: str) -> tuple[s
     if isinstance(c.data, Trial) and (reason := trial_exclusion(c.data, spec.id)):
         return reason, rank
     options = _options(spec.id, c)
-    if (
-        "limited" in c.flags
-        and spec.inference in {"placebo", "refit_placebo"}
-        and "inference" not in options
-    ):
-        return "donors", rank
+    if spec.inference in {"placebo", "refit_placebo"} and "inference" not in options:
+        # SDID permutes all treated units jointly, so a few donors give many placebos.
+        # Too few still leave an honest unbounded interval.
+        limits = {"synth.sdid": {"pool"}, "geo.lift": {"pool", "coarse"}}.get(spec.id, {"limited"})
+        if limits & c.flags:
+            return "pool" if "pool" in limits & c.flags else "donors", rank
     try:
         signature(registry._functions[spec.id]).bind(c.data, **options)
     except TypeError:
@@ -101,7 +101,8 @@ def _options(name: str, c: _Context) -> dict[str, Any]:
         return {"metric": c.data.metrics[0].name}
     if name == "synth.sc" and "limited" in c.flags:
         return {"inference": "conformal"}
-    if name == "synth.sdid" and c.flags.intersection({"limited", "pool"}):
+    if name == "synth.sdid" and c.flags & {"pool", "coarse"} and "lone" not in c.flags:
+        # Resampling cannot show the variance of a launch date with one unit.
         return {"inference": "bootstrap"}
     return {}
 

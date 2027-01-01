@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -31,7 +32,50 @@ def test_order(k: int, expected: str) -> None:
     p = lift.sim.panel(k + 10, 7, start=5, treated=k, staggered=False, seed=1).data
     plan = lift.Study(p, question="Change?", assignment="staged").plan()
     assert plan.recommended == expected
-    assert {c.id for c in plan.checks if c.status == "warn"} >= {"study.donors", "study.related"}
+    warned = {c.id for c in plan.checks if c.status == "warn"}
+    assert "study.related" in warned
+    # Two treated units among ten donors have 45 joint placebos, nine or ten treated too few.
+    assert ("study.donors" in warned) == (k > 2)
+
+
+def waves(sizes: list[int], donors: int) -> lift.Study:
+    """Launch each group of units one period later than the previous one."""
+    start = np.r_[np.repeat(np.arange(len(sizes)) + 7, sizes), np.zeros(donors, int)]
+    i, t = np.indices((len(start), 12)).reshape(2, -1)
+    y = np.random.default_rng(1).normal(size=len(i))
+    frame = pd.DataFrame({"i": i, "t": t, "y": y, "g": start[i]})
+    p = lift.Panel(frame, "i", "t", "y", cohort="g")
+    return lift.Study(p, question="Change?", assignment="staged")
+
+
+@pytest.mark.parametrize(
+    ("sizes", "donors", "inference", "resolved"),
+    [
+        ([1], 19, "placebo", False),
+        ([1], 20, "placebo", True),
+        ([2], 7, "placebo", True),
+        ([2], 6, "bootstrap", True),
+        ([1, 1], 5, "placebo", True),
+        ([1, 1], 4, "placebo", False),
+        ([3], 3, "bootstrap", True),
+    ],
+)
+def test_sdid_inference(sizes: list[int], donors: int, inference: str, resolved: bool) -> None:
+    """Permute treated units jointly and never resample a launch of one unit."""
+    s = waves(sizes, donors)
+    assert s.plan().table.set_index("method").loc["synth.sdid", "status"] != "excluded"
+    s.declare("synth.sdid")
+    effect = s.run().effect
+    assert effect.inference == inference and "sdid.lone" not in {c.id for c in effect.checks}
+    assert ("sc.coarse" in {c.id for c in effect.checks}) == (not resolved)
+
+
+def test_placebo_needs_spare_donors() -> None:
+    row = waves([1, 1], 2).plan().table.set_index("method").loc["synth.sdid"]
+    assert row.status == "excluded" and row.reason_key == "pool"
+    geo = lift.sim.panel(50, 12, start=8, treated=26, staggered=False).data
+    plan = lift.Study(geo, question="Change?", assignment="random", shared_budget=True).plan()
+    assert plan.table.set_index("method").loc["geo.lift", "reason_key"] == "pool"
 
 
 def test_short() -> None:
@@ -97,7 +141,9 @@ def test_small_pool_after_demotion() -> None:
     s = study(2, 12, 6)
     p = s.plan()
     assert p.recommended and p.executable
-    assert s.run().effect.inference not in {"placebo", "refit_placebo"}
+    # Ten donors give 45 joint placebos for two treated units, enough for p < 0.05.
+    effect = s.run().effect
+    assert effect.inference == "placebo" and effect.meta["min_p_value"] == pytest.approx(1 / 46)
     assert p.table.set_index("method").loc["synth.staggered", "status"] == "excluded"
 
 

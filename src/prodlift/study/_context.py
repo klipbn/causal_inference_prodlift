@@ -1,5 +1,6 @@
 """Facts about the input that decide which methods can answer."""
 
+from math import factorial, perm, prod
 from typing import Any
 
 import numpy as np
@@ -12,6 +13,9 @@ from ..core.contracts import Panel, Series
 from ..stats import logit
 from ._delay import delay_checks
 from ._planning import _Context
+
+# The smallest p-value is 1 / (placebos + 1), and 19 placebos only reach 0.05 itself.
+_RANKS = 20
 
 
 def _context(data: Table, budget: bool, assignment: str = "") -> _Context:
@@ -91,8 +95,10 @@ def _panel_context(data: Panel, c: _Context, assignment: str) -> None:
         if not (exposed & ~a.launch).any(axis=1)[exposed.any(axis=1)].all():
             c.flags.add("none")
             return
-    _size_flags(data, c, donors, int((a.D[:, c.pre] == 0).sum()))
-    if donors and donors < 19:
+    starts = exposed[exposed.any(axis=1)].argmax(axis=1)
+    waves = np.unique(starts, return_counts=True)[1].tolist()
+    _size_flags(data, c, donors, int((a.D[:, c.pre] == 0).sum()), waves)
+    if donors and donors < _RANKS and c.flags & {"pool", "coarse"}:
         c.checks.append(Check("study.donors", "warn", statistic=donors))
     if c.pre == 1:
         c.checks.append(Check("study.trend", "skip"))
@@ -149,7 +155,14 @@ def _did_support(a: PanelArrays, c: _Context, end: int) -> None:
                     return
 
 
-def _size_flags(data: Panel, c: _Context, donors: int, available: int) -> None:
+def _coarse(donors: int, waves: list[int]) -> bool:
+    """Report whether joint placebos of all launch dates cannot reach p = 0.05."""
+    if donors >= _RANKS or donors <= sum(waves):
+        return False
+    return perm(donors, sum(waves)) // prod(map(factorial, waves)) < _RANKS
+
+
+def _size_flags(data: Panel, c: _Context, donors: int, available: int, waves: list[int]) -> None:
     k = c.treated
     c.flags.update(
         key
@@ -163,8 +176,10 @@ def _size_flags(data: Panel, c: _Context, donors: int, available: int) -> None:
             "short": c.pre < 5,
             "baseline": c.pre < 2,
             "multi": c.pre != 1 or data.cohort_meaning == "includes_launch",
-            "limited": donors < 19,
+            "limited": donors < _RANKS,
             "pool": donors <= k,
+            "coarse": _coarse(donors, waves),
+            "lone": 1 in waves,
         }.items()
         if test
     )
