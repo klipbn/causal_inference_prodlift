@@ -1,6 +1,6 @@
 # Reference checks
 
-2026-12-31 UTC · Full suite · Python 3.13.15, prodlift 0.9.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, econml 0.17.1, causalml 0.18.0, stochtree 0.4.5, causalpy 0.9.0, pyfixest 0.70.1, causal-learn 0.1.4.9, linearmodels 7.1, statsmodels 0.15.0.
+2027-01-01 UTC · Full suite · Python 3.13.15, prodlift 0.10.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, econml 0.17.1, causalml 0.18.0, stochtree 0.4.5, causalpy 0.9.0, pyfixest 0.70.1, causal-learn 0.1.4.9, linearmodels 7.1, statsmodels 0.15.0.
 
 Refresh with `make golden EVIDENCE_DIR=tools/evidence`, then run `make evidence` to render the saved results.
 See `tools/evidence/golden.json` for the recorded values and full test IDs.
@@ -119,7 +119,7 @@ Tests may compare selected elements. Inline targets appear alongside measurement
 | `test_factorial.py::test_cluster_ratio_nsw` | passed | `effect.absolute.value=162.197999, effect.se=58.0375665, fit.bse['treat']=58.0375665` | `experiments.ratio.effect_size=162.197999` |
 | `test_fieller.py::test_fieller_welch` | passed | `result[1:]=[0.096621367, 0.752778233]` | `experiments.mean_rel_fieller_welch=[0.0966213346, 0.752778232]` |
 | `test_fieller.py::test_fieller_welch_float64` | passed | `result[1:]=[0.0966211956, 0.752777936], expected=[0.0966211956, 0.752777936]` | — |
-| `test_forward_ols.py::test_forward_orthogonal` | passed | `steps.r2=0=0.8, 1=1, expected=[0.8, 1]` | — |
+| `test_forward_did.py::test_forward_hand` | passed | `steps.r2=0=0.8, 1=0.992, expected=[0.8, 0.992]` | — |
 | `test_fuzzy.py::test_fuzzy_senate` | passed | `result.absolute=[7.50650236, 4.09369866, 10.9193061], result.se=1.74125838` | `rd_iv.rd_senate=conventional=coef=7.41413075, se=1.45871599, ci=[4.55509995, 10.2731616], bias_corrected=coef=7.50650236, se=1.45871599, ci=[4.64747156, 10.3655332], robust=coef=7.50650236, se=1.74125838, ci=[4.09369866, 10.9193061], h=17.7543982, b=28.0280886, n=[595, 702], n_eff=[360, 323], settings=p=1, q=2, треугольное ядро, bwselect=mserd, vce=nn` |
 | `test_geo.py::test_geo_prop99` | passed | `SDID, e.absolute.value=-15.6053979, ref=-15.6038279, ratio, e.iroas=[-7.80269896, -23.6849111, 8.07951323]` | `synth.sdid=att=-15.6038279, se_placebo_200_seed1=10.9124833, se_placebo_all_38_donors=9.36882809, rank_p_all_38_donors=0.0512820513, noise_level=5.49440102, zeta_omega=10.2262326, unit_weights=Arkansas=0.003442, Colorado=0.057513, Connecticut=0.078287, Delaware=0.070368, Georgia=0.001588, Idaho=0.031468, Illinois=0.053388, Indiana=0.010135, Iowa=0.025939, Kansas=0.021605, Maine=0.028211, Minnesota=0.039495, Missouri=0.007803, Montana=0.045135, Nebraska=0.047853, Nevada=0.124489, New Hampshire=0.105048, New Mexico=0.040568, North Carolina=0.032805, Ohio=0.031461, Pennsylvania=0.015352, Rhode Island=0.001042, South Dakota=0.004087, Texas=0.009778, Utah=0.041518, West Virginia=0.033569, Wisconsin=0.036667, Wyoming=0.001386, time_weights=1986=0.366471, 1987=0.206453, 1988=0.427076` |
 | `test_geo_methods_numbers.py::test_prediction_sum` | passed | `e.total.value=6, expected=6` | — |
@@ -181,7 +181,7 @@ Tests may compare selected elements. Inline targets appear alongside measurement
 | `test_rdd.py::test_senate` | passed | `name=bias_corrected, row.tolist()=[7.50650236, 1.45871599, 4.64747156, 10.3655332]` | — |
 | `test_rdd.py::test_senate` | passed | `name=robust, row.tolist()=[7.50650236, 1.74125838, 4.09369866, 10.9193061]` | — |
 | `test_refute.py::test_exact_rank` | passed | `c.statistic=0.0909090909, expected=0.0909090909` | — |
-| `test_refute.py::test_short_its_confirmation` | passed | `c.params['adjusted_low']=-1.08074095, expected=-1.08074095` | — |
+| `test_refute.py::test_short_its_confirmation` | passed | `c.params['low']=-0.637658858, expected=-0.637658858` | — |
 | `test_resample_reference.py::test_six_units` | passed | `observed=0.133333333, expected=0.133333333` | — |
 | `test_resample_reference.py::test_direct_refits[webb]` | passed | `result.statistic=-1.27013566, t=-1.27013566` | — |
 | `test_resample_reference.py::test_direct_refits[rademacher]` | passed | `result.statistic=-1.27013566, t=-1.27013566` | — |

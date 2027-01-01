@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "versions": {
     "Python": "3.13.15",
-    "prodlift": "0.9.0",
+    "prodlift": "0.10.0",
     "numpy": "2.5.5",
     "pandas": "3.1.2",
     "scipy": "1.18.1",
@@ -49,7 +49,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.5169,
+      "seconds": 3.6794,
       "methods": {
         "sim.coverage": 2
       },
@@ -59,7 +59,7 @@
       "scenario": "tests/sim/test_coverage.py::test_parallel",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.3716,
+      "seconds": 0.4864,
       "methods": {
         "sim.coverage": 2
       },
@@ -69,7 +69,7 @@
       "scenario": "tests/sim/test_coverage.py::test_failures",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0037,
+      "seconds": 0.0051,
       "methods": {
         "sim.coverage": 2
       },
@@ -79,7 +79,7 @@
       "scenario": "tests/sim/test_coverage.py::test_seed_streams",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.3744,
+      "seconds": 0.4862,
       "methods": {
         "sim.coverage": 3
       },
@@ -96,7 +96,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.3386,
+      "seconds": 5.2047,
       "methods": {},
       "replications": 2000
     },
@@ -113,7 +113,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.5895,
+      "seconds": 5.9393,
       "methods": {
         "obs.aipw": 2000
       },
@@ -132,7 +132,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.498,
+      "seconds": 7.1077,
       "methods": {
         "obs.tmle": 2000
       },
@@ -151,7 +151,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.5884,
+      "seconds": 5.7819,
       "methods": {
         "obs.aipw": 2000
       },
@@ -170,7 +170,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.4599,
+      "seconds": 6.8935,
       "methods": {
         "obs.tmle": 2000
       },
@@ -189,7 +189,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.501,
+      "seconds": 5.6124,
       "methods": {
         "obs.aipw": 2000
       },
@@ -208,7 +208,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.6921,
+      "seconds": 6.7904,
       "methods": {
         "obs.tmle": 2000
       },
@@ -227,7 +227,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 37.7539,
+      "seconds": 47.3868,
       "methods": {
         "design.backtest": 2000
       },
@@ -249,7 +249,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 105.0372,
+      "seconds": 131.0522,
       "methods": {
         "design.backtest": 1,
         "synth.sdid": 12000
@@ -269,7 +269,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.7185,
+      "seconds": 3.6182,
       "methods": {
         "obs.entropy_balance": 2000
       },
@@ -288,7 +288,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.6824,
+      "seconds": 3.3373,
       "methods": {},
       "replications": 2000
     },
@@ -305,7 +305,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.4815,
+      "seconds": 4.0331,
       "methods": {
         "obs.entropy_balance": 2000
       },
@@ -324,7 +324,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.6499,
+      "seconds": 3.2804,
       "methods": {},
       "replications": 2000
     },
@@ -341,7 +341,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.8349,
+      "seconds": 3.4557,
       "methods": {
         "obs.entropy_balance": 2000
       },
@@ -360,7 +360,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.897,
+      "seconds": 3.5121,
       "methods": {},
       "replications": 2000
     },
@@ -375,7 +375,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 22.5568,
+      "seconds": 25.1217,
       "methods": {
         "bridge.causalpy.synthetic_control": 1
       },
@@ -393,7 +393,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.2206,
+      "seconds": 6.1446,
       "methods": {
         "experiment.budget_split": 2000
       },
@@ -411,7 +411,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.3975,
+      "seconds": 7.5131,
       "methods": {
         "experiment.holdout": 2000,
         "experiment.mean": 2000
@@ -430,7 +430,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 8.5448,
+      "seconds": 11.1795,
       "methods": {
         "experiment.cannibalization": 2000
       },
@@ -449,7 +449,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 9.0397,
+      "seconds": 13.4146,
       "methods": {
         "experiment.budget_split": 2000
       },
@@ -459,7 +459,7 @@
       "scenario": "tests/coverage/test_contract_ratio.py::test_denominator_weighted_ratio",
       "metrics": [],
       "status": "passed",
-      "seconds": 2.1123,
+      "seconds": 2.628,
       "methods": {},
       "replications": 2000
     },
@@ -473,7 +473,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.6392,
+      "seconds": 2.0711,
       "methods": {
         "dag.test": 4000
       },
@@ -488,7 +488,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.0428,
+      "seconds": 0.06,
       "methods": {
         "decide.money": 2000
       },
@@ -509,7 +509,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.0451,
+      "seconds": 0.0565,
       "methods": {
         "decide.money": 2000,
         "decide.verdict": 2000
@@ -528,7 +528,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 13.0733,
+      "seconds": 20.0921,
       "methods": {
         "did.att_gt": 4000
       },
@@ -544,7 +544,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.8642,
+      "seconds": 3.4727,
       "methods": {
         "rdd.density": 4000
       },
@@ -561,7 +561,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 25.8107,
+      "seconds": 31.8453,
       "methods": {
         "rdd.placebo_cutoffs": 4000,
         "rdd.sharp": 16000
@@ -585,7 +585,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.6496,
+      "seconds": 1.8953,
       "methods": {
         "design.mde": 2,
         "design.sample_size": 2
@@ -603,7 +603,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.2834,
+      "seconds": 4.9246,
       "methods": {
         "design.aa": 2000,
         "design.srm": 2000
@@ -685,7 +685,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 42.5027,
+      "seconds": 67.4286,
       "methods": {
         "did.att_gt": 2000,
         "did.etwfe": 2000,
@@ -775,7 +775,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 45.0488,
+      "seconds": 74.8079,
       "methods": {
         "did.att_gt": 2000,
         "did.etwfe": 2000,
@@ -865,7 +865,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 45.6356,
+      "seconds": 74.2571,
       "methods": {
         "did.att_gt": 2000,
         "did.etwfe": 2000,
@@ -955,7 +955,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 45.0649,
+      "seconds": 72.9452,
       "methods": {
         "did.att_gt": 2000,
         "did.etwfe": 2000,
@@ -1045,7 +1045,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 45.49,
+      "seconds": 70.9812,
       "methods": {
         "did.att_gt": 2000,
         "did.etwfe": 2000,
@@ -1083,7 +1083,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 72.2082,
+      "seconds": 110.385,
       "methods": {
         "did.att_gt": 12000
       },
@@ -1098,7 +1098,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.0023,
+      "seconds": 0.0031,
       "methods": {
         "did.pretrend_power": 1
       },
@@ -1113,7 +1113,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.4786,
+      "seconds": 3.111,
       "methods": {
         "did.bacon": 2000
       },
@@ -1130,7 +1130,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.9303,
+      "seconds": 7.0247,
       "methods": {
         "did.two_by_two": 2000
       },
@@ -1147,7 +1147,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.6524,
+      "seconds": 6.9933,
       "methods": {
         "did.two_by_two": 2000
       },
@@ -1164,7 +1164,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.8627,
+      "seconds": 5.7348,
       "methods": {
         "did.two_by_two": 2000
       },
@@ -1181,7 +1181,39 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.7658,
+      "seconds": 10.0131,
+      "methods": {
+        "did.triple": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_did_simple_coverage.py::test_weighted_triple[False]",
+      "metrics": [
+        {
+          "'triple'": "triple",
+          "'varying' if varying else 'constant'": "constant",
+          "coverage": 0.9505
+        }
+      ],
+      "status": "passed",
+      "seconds": 5.736,
+      "methods": {
+        "did.triple": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_did_simple_coverage.py::test_weighted_triple[True]",
+      "metrics": [
+        {
+          "'triple'": "triple",
+          "'varying' if varying else 'constant'": "varying",
+          "coverage": 0.9415
+        }
+      ],
+      "status": "passed",
+      "seconds": 7.1088,
       "methods": {
         "did.triple": 2000
       },
@@ -1210,7 +1242,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 7.3263,
+      "seconds": 12.5776,
       "methods": {
         "did.switchers": 2000
       },
@@ -1228,7 +1260,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.9506,
+      "seconds": 7.2634,
       "methods": {
         "obs.dml_plr": 2000
       },
@@ -1246,7 +1278,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 58.0299,
+      "seconds": 68.2484,
       "methods": {
         "obs.dml_irm": 2000
       },
@@ -1265,7 +1297,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.0909,
+      "seconds": 5.0878,
       "methods": {
         "experiment.mean": 2000
       },
@@ -1284,7 +1316,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 12.7876,
+      "seconds": 15.9226,
       "methods": {
         "experiment.ratio": 4000
       },
@@ -1303,7 +1335,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 7.5151,
+      "seconds": 9.3998,
       "methods": {
         "experiment.quantile": 2000
       },
@@ -1318,7 +1350,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 10.699,
+      "seconds": 13.1587,
       "methods": {
         "explain.kitagawa": 2000,
         "explain.lmdi": 4000,
@@ -1341,7 +1373,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 8.1319,
+      "seconds": 10.6568,
       "methods": {
         "explain.segments": 4000
       },
@@ -1359,7 +1391,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.0143,
+      "seconds": 7.1793,
       "methods": {
         "experiment.cluster": 2000
       },
@@ -1377,7 +1409,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.6794,
+      "seconds": 3.4984,
       "methods": {
         "experiment.cace": 2000
       },
@@ -1395,7 +1427,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.5713,
+      "seconds": 3.2324,
       "methods": {
         "experiment.interaction": 2000
       },
@@ -1413,7 +1445,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.8566,
+      "seconds": 6.0972,
       "methods": {
         "experiment.cluster": 2000,
         "experiment.ratio": 2000
@@ -1426,13 +1458,13 @@
         {
           "'runs, placebo size, naive size, standardized bias'": "runs, placebo size, naive size, standardized bias",
           "runs": 2000,
-          "size": 0.0405,
-          "naive": 0.149,
-          "bias": 0.02584600067627605
+          "size": 0.039,
+          "naive": 0.16,
+          "bias": 0.011572045186284957
         }
       ],
       "status": "passed",
-      "seconds": 17.563,
+      "seconds": 39.8662,
       "methods": {
         "synth.forward": 2000
       },
@@ -1444,7 +1476,7 @@
         {
           "'held out'": "held out",
           "plan.mde": 0.03,
-          "plan.size": 0.03225806451612903,
+          "plan.size": 0.0,
           "'true'": "true",
           "truth": 0.024179588261064883,
           "'q25'": "q25",
@@ -1452,12 +1484,12 @@
         },
         {
           "'size bias/se'": "size bias/se",
-          "size": 0.0555,
+          "size": 0.049,
           "bias / se": -0.026652615837624634
         }
       ],
       "status": "passed",
-      "seconds": 5.4026,
+      "seconds": 7.6221,
       "methods": {
         "design.backtest": 49,
         "geo.design": 1,
@@ -1476,7 +1508,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.4018,
+      "seconds": 5.0893,
       "methods": {
         "geo.lift": 2000,
         "synth.sdid": 2000
@@ -1489,13 +1521,31 @@
         {
           "scenario": "tbr",
           "'coverage bias/se size'": "coverage bias/se size",
-          "cov": 0.9465,
-          "bias / se": -0.012176406041350016,
-          "size": 0.0535
+          "cov": 0.9565,
+          "bias / se": -0.011445211918120287,
+          "size": 0.0435
         }
       ],
       "status": "passed",
-      "seconds": 1.8232,
+      "seconds": 3.9138,
+      "methods": {
+        "geo.tbr": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_geo_methods.py::test_geo_methods[tbr_ar]",
+      "metrics": [
+        {
+          "scenario": "tbr_ar",
+          "'coverage bias/se size'": "coverage bias/se size",
+          "cov": 0.941,
+          "bias / se": -0.0036580040609708836,
+          "size": 0.059
+        }
+      ],
+      "status": "passed",
+      "seconds": 3.8651,
       "methods": {
         "geo.tbr": 2000
       },
@@ -1513,7 +1563,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.2396,
+      "seconds": 2.847,
       "methods": {
         "geo.trimmed_match": 2000
       },
@@ -1531,7 +1581,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.3904,
+      "seconds": 2.7618,
       "methods": {
         "geo.trimmed_match": 2000
       },
@@ -1552,7 +1602,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.3284,
+      "seconds": 6.4318,
       "methods": {
         "did.honest": 4000
       },
@@ -1573,7 +1623,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 12.2643,
+      "seconds": 18.6705,
       "methods": {
         "did.imputation": 4000
       },
@@ -1626,7 +1676,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 12.2007,
+      "seconds": 15.2237,
       "methods": {
         "interference.exposure": 6000
       },
@@ -1717,7 +1767,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.4571,
+      "seconds": 4.2101,
       "methods": {
         "interference.two_stage": 4000
       },
@@ -1735,7 +1785,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.5432,
+      "seconds": 2.3406,
       "methods": {
         "iv.tsls": 2000
       },
@@ -1753,7 +1803,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.5536,
+      "seconds": 2.4057,
       "methods": {
         "iv.liml": 2000
       },
@@ -1777,7 +1827,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.5563,
+      "seconds": 2.3793,
       "methods": {
         "iv.tsls": 2000
       },
@@ -1801,7 +1851,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.6592,
+      "seconds": 2.0715,
       "methods": {
         "iv.liml": 2000
       },
@@ -1818,7 +1868,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.9067,
+      "seconds": 4.8528,
       "methods": {
         "iv.anderson_rubin": 2000,
         "iv.effective_f": 2000,
@@ -1839,7 +1889,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 20.8828,
+      "seconds": 24.9972,
       "methods": {
         "iv.dml_pliv": 2000
       },
@@ -1858,7 +1908,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 224.768,
+      "seconds": 266.8206,
       "methods": {
         "iv.dml_iivm": 2000
       },
@@ -1874,7 +1924,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 10.6525,
+      "seconds": 12.6779,
       "methods": {},
       "replications": 2000
     },
@@ -1893,7 +1943,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.2593,
+      "seconds": 0.2974,
       "methods": {},
       "replications": 2000
     },
@@ -1907,7 +1957,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.9714,
+      "seconds": 1.0953,
       "methods": {},
       "replications": 2000
     },
@@ -1941,7 +1991,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.4144,
+      "seconds": 6.5179,
       "methods": {
         "longterm.ppi": 4000
       },
@@ -1958,7 +2008,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 919.9872,
+      "seconds": 1103.8612,
       "methods": {
         "synth.matrix_completion": 24000
       },
@@ -1975,7 +2025,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.7466,
+      "seconds": 7.9634,
       "methods": {
         "synth.robust": 24000
       },
@@ -1988,11 +2038,11 @@
           "name": "factor",
           "runs": 2000,
           "bias": 0.03530882100847745,
-          "hits / runs if name == 'factor' else None": 0.951
+          "hits / runs if name == 'factor' else None": 0.9605
         }
       ],
       "status": "passed",
-      "seconds": 3.6616,
+      "seconds": 5.9612,
       "methods": {
         "synth.factor": 2000
       },
@@ -2009,7 +2059,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 237.9711,
+      "seconds": 297.1294,
       "methods": {},
       "replications": 2000
     },
@@ -2024,7 +2074,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 264.0401,
+      "seconds": 356.8772,
       "methods": {
         "experiment.mean": 40000
       },
@@ -2042,7 +2092,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.4472,
+      "seconds": 2.4085,
       "methods": {
         "experiment.shrinkage": 2000
       },
@@ -2067,7 +2117,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.2207,
+      "seconds": 0.4013,
       "methods": {
         "meta.pool": 4000
       },
@@ -2086,7 +2136,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 12.0077,
+      "seconds": 15.1424,
       "methods": {
         "obs.match": 4000
       },
@@ -2105,7 +2155,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.4729,
+      "seconds": 4.2197,
       "methods": {
         "longterm.maturity": 2000
       },
@@ -2132,7 +2182,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 79.9616,
+      "seconds": 95.4502,
       "methods": {
         "mediation.natural": 2000
       },
@@ -2150,7 +2200,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.108,
+      "seconds": 0.1389,
       "methods": {
         "bridge.mmm.lift_tests": 1,
         "bridge.mmm.roi_prior": 2000
@@ -2170,7 +2220,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.0268,
+      "seconds": 1.5769,
       "methods": {},
       "replications": 2000
     },
@@ -2184,7 +2234,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 36.2873,
+      "seconds": 46.6315,
       "methods": {
         "obs.aipw": 4000,
         "obs.negative_control": 2000
@@ -2201,7 +2251,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 49.9205,
+      "seconds": 69.1798,
       "methods": {
         "did.two_by_two": 12000
       },
@@ -2220,7 +2270,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.4973,
+      "seconds": 4.3753,
       "methods": {
         "obs.ipw": 2000
       },
@@ -2239,7 +2289,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.631,
+      "seconds": 3.1904,
       "methods": {
         "obs.regression": 2000
       },
@@ -2258,7 +2308,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.5639,
+      "seconds": 4.3824,
       "methods": {
         "obs.ipw": 2000
       },
@@ -2277,7 +2327,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.541,
+      "seconds": 3.2751,
       "methods": {
         "obs.regression": 2000
       },
@@ -2296,7 +2346,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.4563,
+      "seconds": 4.2446,
       "methods": {
         "obs.ipw": 2000
       },
@@ -2315,7 +2365,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.9116,
+      "seconds": 4.6722,
       "methods": {
         "obs.regression": 2000
       },
@@ -2332,7 +2382,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.1773,
+      "seconds": 1.6125,
       "methods": {},
       "replications": 2000
     },
@@ -2345,7 +2395,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.3252,
+      "seconds": 4.4417,
       "methods": {},
       "replications": 2000
     },
@@ -2360,7 +2410,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.3276,
+      "seconds": 8.5146,
       "methods": {
         "bridge.pyfixest.feols": 2000
       },
@@ -2375,7 +2425,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.2599,
+      "seconds": 0.3108,
       "methods": {},
       "replications": 2000
     },
@@ -2388,7 +2438,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.4663,
+      "seconds": 2.9939,
       "methods": {},
       "replications": 2000
     },
@@ -2401,7 +2451,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.4608,
+      "seconds": 2.8537,
       "methods": {},
       "replications": 2000
     },
@@ -2414,7 +2464,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.4884,
+      "seconds": 2.846,
       "methods": {},
       "replications": 2000
     },
@@ -2435,7 +2485,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 29.5,
+      "seconds": 37.056,
       "methods": {
         "uplift.learner": 2000,
         "uplift.policy": 2000
@@ -2459,7 +2509,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 25.2395,
+      "seconds": 33.4943,
       "methods": {
         "uplift.learner": 2000,
         "uplift.policy": 2000
@@ -2489,7 +2539,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.9435,
+      "seconds": 7.1567,
       "methods": {
         "qte.effect": 2000
       },
@@ -2518,7 +2568,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.0509,
+      "seconds": 6.4792,
       "methods": {
         "qte.changes_in_changes": 2000
       },
@@ -2545,7 +2595,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 12.875,
+      "seconds": 16.3456,
       "methods": {
         "uplift.qini": 2000,
         "uplift.rate": 4000
@@ -2565,7 +2615,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 8.0505,
+      "seconds": 10.7987,
       "methods": {
         "rdd.sharp": 2000
       },
@@ -2584,7 +2634,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 7.7926,
+      "seconds": 9.7972,
       "methods": {
         "rdd.sharp": 2000
       },
@@ -2603,7 +2653,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 7.8074,
+      "seconds": 11.568,
       "methods": {
         "rdd.sharp": 2000
       },
@@ -2622,7 +2672,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 7.5058,
+      "seconds": 9.1127,
       "methods": {
         "rdd.sharp": 2000
       },
@@ -2641,7 +2691,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 7.5074,
+      "seconds": 8.994,
       "methods": {
         "rdd.sharp": 2000
       },
@@ -2660,7 +2710,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 7.4611,
+      "seconds": 8.654,
       "methods": {
         "rdd.sharp": 2000
       },
@@ -2678,7 +2728,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.6593,
+      "seconds": 7.9874,
       "methods": {
         "rdd.fuzzy": 2000,
         "rdd.sharp": 2000
@@ -2697,7 +2747,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.0359,
+      "seconds": 6.0087,
       "methods": {},
       "replications": 2000
     },
@@ -2713,7 +2763,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.9652,
+      "seconds": 1.1078,
       "methods": {
         "rdd.local_randomization": 2000
       },
@@ -2730,7 +2780,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.7508,
+      "seconds": 8.175,
       "methods": {
         "rdd.fuzzy": 2000,
         "rdd.sharp": 2000
@@ -2741,15 +2791,15 @@
       "scenario": "tests/coverage/test_refute.py::test_false_alarm[60]",
       "metrics": [
         {
-          "failures": 53,
+          "failures": 38,
           "n": 2000
         }
       ],
       "status": "passed",
-      "seconds": 11.5277,
+      "seconds": 21.371,
       "methods": {
         "refute.run": 2000,
-        "series.its": 7912
+        "series.its": 6660
       },
       "replications": 2000
     },
@@ -2757,15 +2807,15 @@
       "scenario": "tests/coverage/test_refute.py::test_false_alarm[120]",
       "metrics": [
         {
-          "failures": 44,
+          "failures": 39,
           "n": 2000
         }
       ],
       "status": "passed",
-      "seconds": 11.955,
+      "seconds": 23.863,
       "methods": {
         "refute.run": 2000,
-        "series.its": 8036
+        "series.its": 7164
       },
       "replications": 2000
     },
@@ -2790,7 +2840,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 44.6615,
+      "seconds": 64.4333,
       "methods": {
         "did.etwfe": 2000,
         "did.interaction_weighted": 2000,
@@ -2811,7 +2861,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.7648,
+      "seconds": 9.2404,
       "methods": {
         "synth.sc": 2000
       },
@@ -2829,7 +2879,45 @@
         }
       ],
       "status": "passed",
-      "seconds": 12.1022,
+      "seconds": 14.9207,
+      "methods": {
+        "synth.sdid": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_sdid_null.py::test_few_resampled_units[20-5]",
+      "metrics": [
+        {
+          "'bootstrap'": "bootstrap",
+          "treated": 20,
+          "donors": 5,
+          "runs": 2000,
+          "coverage": 0.9365,
+          "bias / se": 0.03554042574695
+        }
+      ],
+      "status": "passed",
+      "seconds": 33.2884,
+      "methods": {
+        "synth.sdid": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_sdid_null.py::test_few_resampled_units[5-10]",
+      "metrics": [
+        {
+          "'bootstrap'": "bootstrap",
+          "treated": 5,
+          "donors": 10,
+          "runs": 2000,
+          "coverage": 0.98,
+          "bias / se": -0.01782491887651401
+        }
+      ],
+      "status": "passed",
+      "seconds": 32.0197,
       "methods": {
         "synth.sdid": 2000
       },
@@ -2850,7 +2938,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.1121,
+      "seconds": 6.662,
       "methods": {
         "uplift.gates": 2000,
         "uplift.segments": 2000
@@ -2871,7 +2959,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.6436,
+      "seconds": 7.2548,
       "methods": {
         "uplift.gates": 2000,
         "uplift.segments": 2000
@@ -2892,7 +2980,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.5762,
+      "seconds": 5.0495,
       "methods": {
         "uplift.gates": 2000,
         "uplift.segments": 2000
@@ -2920,7 +3008,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.6778,
+      "seconds": 3.9029,
       "methods": {
         "uplift.segments": 4000
       },
@@ -2943,7 +3031,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 125.1425,
+      "seconds": 150.4271,
       "methods": {
         "uplift.learner": 6300
       },
@@ -2960,7 +3048,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.0505,
+      "seconds": 6.7397,
       "methods": {
         "obs.dml_plr": 2000,
         "sens.dml_ovb": 2000
@@ -2982,7 +3070,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.3513,
+      "seconds": 0.3929,
       "methods": {
         "sens.evalue": 2000,
         "sens.ovb": 2000,
@@ -3005,7 +3093,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 11.5677,
+      "seconds": 15.071,
       "methods": {
         "experiment.cuped": 2002,
         "experiment.mean": 2002,
@@ -3020,14 +3108,14 @@
         {
           "name": "its",
           "runs": 2000,
-          "coverage": 0.9445,
-          "size": 0.0555,
-          "bias": 0.025868770398038553,
-          "warnings": 0.048
+          "coverage": 0.956,
+          "size": 0.044,
+          "bias": 0.02460375722091327,
+          "warnings": 0.0485
         }
       ],
       "status": "passed",
-      "seconds": 2.9735,
+      "seconds": 13.1543,
       "methods": {
         "series.its": 2000
       },
@@ -3046,7 +3134,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 30.5197,
+      "seconds": 36.8758,
       "methods": {
         "series.structural": 2000
       },
@@ -3065,7 +3153,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.7375,
+      "seconds": 3.285,
       "methods": {
         "series.counterfactual": 2000
       },
@@ -3078,11 +3166,11 @@
           "name": "its",
           "runs": 2000,
           "detections": 2000,
-          "false_alarms": 103
+          "false_alarms": 102
         }
       ],
       "status": "passed",
-      "seconds": 3.6395,
+      "seconds": 14.4833,
       "methods": {
         "series.its": 2000
       },
@@ -3099,7 +3187,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 77.1604,
+      "seconds": 87.6838,
       "methods": {
         "series.structural": 2000
       },
@@ -3116,7 +3204,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.7476,
+      "seconds": 5.0081,
       "methods": {
         "series.counterfactual": 2000
       },
@@ -3128,11 +3216,11 @@
         {
           "'short ITS'": "short ITS",
           "runs": 2000,
-          "warnings": 94
+          "warnings": 76
         }
       ],
       "status": "passed",
-      "seconds": 2.4702,
+      "seconds": 5.4152,
       "methods": {
         "series.its": 2000
       },
@@ -3148,7 +3236,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 13.1764,
+      "seconds": 16.5409,
       "methods": {
         "series.structural": 2000
       },
@@ -3166,7 +3254,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.3794,
+      "seconds": 2.9824,
       "methods": {
         "series.structural": 2000
       },
@@ -3184,7 +3272,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 133.9567,
+      "seconds": 164.8077,
       "methods": {
         "series.structural": 2000
       },
@@ -3202,9 +3290,49 @@
         }
       ],
       "status": "passed",
-      "seconds": 13.3356,
+      "seconds": 16.8998,
       "methods": {
         "series.structural": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_short_autocorrelated_its[40-20-0.0]",
+      "metrics": [
+        {
+          "'its'": "its",
+          "pre": 40,
+          "post": 20,
+          "rho": 0.0,
+          "runs": 2000,
+          "coverage": 0.963,
+          "bias / se": 0.022768968122684828
+        }
+      ],
+      "status": "passed",
+      "seconds": 3.2449,
+      "methods": {
+        "series.its": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_series_coverage.py::test_short_autocorrelated_its[80-40-0.5]",
+      "metrics": [
+        {
+          "'its'": "its",
+          "pre": 80,
+          "post": 40,
+          "rho": 0.5,
+          "runs": 2000,
+          "coverage": 0.943,
+          "bias / se": 0.013158857946230475
+        }
+      ],
+      "status": "passed",
+      "seconds": 3.3887,
+      "methods": {
+        "series.its": 2000
       },
       "replications": 2000
     },
@@ -3219,7 +3347,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.4965,
+      "seconds": 4.1517,
       "methods": {
         "rdd.sharp": 2000
       },
@@ -3239,7 +3367,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.5127,
+      "seconds": 2.9407,
       "methods": {},
       "replications": 2000
     },
@@ -3247,7 +3375,7 @@
       "scenario": "tests/coverage/test_sim.py::test_replay[trial]",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0036,
+      "seconds": 0.0042,
       "methods": {},
       "replications": null
     },
@@ -3255,7 +3383,7 @@
       "scenario": "tests/coverage/test_sim.py::test_replay[panel]",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0047,
+      "seconds": 0.0058,
       "methods": {},
       "replications": null
     },
@@ -3263,7 +3391,7 @@
       "scenario": "tests/coverage/test_sim.py::test_replay[series]",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0026,
+      "seconds": 0.003,
       "methods": {},
       "replications": null
     },
@@ -3271,7 +3399,7 @@
       "scenario": "tests/coverage/test_sim.py::test_replay[cross_section]",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0017,
+      "seconds": 0.0021,
       "methods": {},
       "replications": null
     },
@@ -3279,7 +3407,7 @@
       "scenario": "tests/coverage/test_sim.py::test_replay[threshold]",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0015,
+      "seconds": 0.0019,
       "methods": {},
       "replications": null
     },
@@ -3287,7 +3415,7 @@
       "scenario": "tests/coverage/test_sim.py::test_replay[market]",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0024,
+      "seconds": 0.0028,
       "methods": {},
       "replications": null
     },
@@ -3295,7 +3423,7 @@
       "scenario": "tests/coverage/test_sim.py::test_targets",
       "metrics": [],
       "status": "passed",
-      "seconds": 7.041,
+      "seconds": 8.9132,
       "methods": {},
       "replications": 2000
     },
@@ -3310,7 +3438,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.2594,
+      "seconds": 1.5389,
       "methods": {
         "sim.coverage": 1
       },
@@ -3321,17 +3449,51 @@
       "metrics": [
         {
           "runs": 2000,
-          "hit": 0.939,
-          "size": 0.061,
-          "bias": -0.0010319336331566535,
-          "se": 0.05951731382085695,
+          "hit": 0.947,
+          "size": 0.053,
+          "bias": -0.0010319336331566567,
+          "se": 0.061226056740362696,
           "other": 0.06925693312136487
         }
       ],
       "status": "passed",
-      "seconds": 36.8169,
+      "seconds": 48.5305,
       "methods": {
         "did.att_gt": 2000,
+        "did.staggered_random": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_staggered_random.py::test_short_waves[8]",
+      "metrics": [
+        {
+          "runs": 2000,
+          "hit": 0.9385,
+          "bias": -0.0053876296114004464,
+          "se": 0.2933445602749351
+        }
+      ],
+      "status": "passed",
+      "seconds": 3.1405,
+      "methods": {
+        "did.staggered_random": 2000
+      },
+      "replications": 2000
+    },
+    {
+      "scenario": "tests/coverage/test_staggered_random.py::test_short_waves[16]",
+      "metrics": [
+        {
+          "runs": 2000,
+          "hit": 0.941,
+          "bias": -0.0016033579075728833,
+          "se": 0.18977984117338928
+        }
+      ],
+      "status": "passed",
+      "seconds": 3.4689,
+      "methods": {
         "did.staggered_random": 2000
       },
       "replications": 2000
@@ -3350,7 +3512,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.1831,
+      "seconds": 7.6049,
       "methods": {
         "experiment.mean": 2000
       },
@@ -3370,7 +3532,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.0159,
+      "seconds": 7.3377,
       "methods": {
         "experiment.mean": 2000
       },
@@ -3390,7 +3552,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 21.8285,
+      "seconds": 24.6623,
       "methods": {
         "experiment.mean": 2000
       },
@@ -3410,7 +3572,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.5576,
+      "seconds": 6.5349,
       "methods": {
         "experiment.cluster": 2000
       },
@@ -3430,7 +3592,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.5971,
+      "seconds": 3.2622,
       "methods": {
         "experiment.cluster": 2000
       },
@@ -3456,7 +3618,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 14.6833,
+      "seconds": 17.4514,
       "methods": {
         "experiment.cluster": 2000
       },
@@ -3474,7 +3636,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.6754,
+      "seconds": 8.6907,
       "methods": {
         "switchback.design": 2000,
         "switchback.effect": 4000
@@ -3493,7 +3655,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.6204,
+      "seconds": 8.4375,
       "methods": {
         "switchback.design": 2000,
         "switchback.effect": 4000
@@ -3512,7 +3674,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.7439,
+      "seconds": 8.9179,
       "methods": {
         "switchback.design": 2000,
         "switchback.effect": 4000
@@ -3531,7 +3693,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.8196,
+      "seconds": 10.2639,
       "methods": {
         "switchback.design": 2000,
         "switchback.effect": 4000
@@ -3552,7 +3714,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2.91,
+      "seconds": 3.584,
       "methods": {
         "switchback.design": 1
       },
@@ -3573,7 +3735,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 9.422,
+      "seconds": 11.5744,
       "methods": {
         "switchback.design": 2000
       },
@@ -3594,7 +3756,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 9.9586,
+      "seconds": 12.08,
       "methods": {
         "switchback.design": 2000
       },
@@ -3614,7 +3776,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.4767,
+      "seconds": 4.3528,
       "methods": {
         "switchback.design": 2000
       },
@@ -3629,7 +3791,7 @@
       ],
       "status": "xfail",
       "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target",
-      "seconds": 0.0104,
+      "seconds": 0.0483,
       "methods": {},
       "replications": 2000
     },
@@ -3647,7 +3809,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 3.49,
+      "seconds": 4.5797,
       "methods": {
         "switchback.design": 2000
       },
@@ -3662,7 +3824,7 @@
       ],
       "status": "xfail",
       "reason": "T7.3: one market with 12 blocks cannot meet the 50% carryover power target",
-      "seconds": 0.0095,
+      "seconds": 0.0123,
       "methods": {},
       "replications": 2000
     },
@@ -3670,7 +3832,7 @@
       "scenario": "tests/coverage/test_switchback_randomization.py::test_gaussian_power_ceiling",
       "metrics": [],
       "status": "passed",
-      "seconds": 0.0009,
+      "seconds": 0.0041,
       "methods": {
         "switchback.design": 1
       },
@@ -3688,7 +3850,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 55.7345,
+      "seconds": 67.4092,
       "methods": {
         "synth.sdid": 2000
       },
@@ -3706,7 +3868,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 45.5836,
+      "seconds": 55.4122,
       "methods": {
         "synth.sdid": 2000
       },
@@ -3719,18 +3881,18 @@
           "name": "augmented",
           "runs": 2000,
           "hits.mean(0)": [
-            0.94
+            0.9435
           ],
           "rejects.mean(0)": [
-            0.06
+            0.0565
           ],
           "bias": [
-            0.032664293391687256
+            0.03268329877020509
           ]
         }
       ],
       "status": "passed",
-      "seconds": 73.2156,
+      "seconds": 145.789,
       "methods": {
         "synth.augmented": 42000
       },
@@ -3749,12 +3911,12 @@
             0.0575
           ],
           "bias": [
-            0.03101756408556534
+            0.033303485370901116
           ]
         }
       ],
       "status": "passed",
-      "seconds": 670.3865,
+      "seconds": 885.0943,
       "methods": {
         "synth.penalized": 42000
       },
@@ -3775,13 +3937,13 @@
             0.057
           ],
           "bias": [
-            0.00802188669823489,
-            0.05782762580795853
+            0.008258678468960504,
+            0.05794567105398417
           ]
         }
       ],
       "status": "passed",
-      "seconds": 40.075,
+      "seconds": 52.4367,
       "methods": {
         "synth.multi_outcome": 42000
       },
@@ -3794,18 +3956,18 @@
           "name": "staggered",
           "runs": 2000,
           "hits.mean(0)": [
-            0.944
+            0.948
           ],
           "rejects.mean(0)": [
-            0.056
+            0.052
           ],
           "bias": [
-            0.016591913949982096
+            0.008465972429563732
           ]
         }
       ],
       "status": "passed",
-      "seconds": 1761.513,
+      "seconds": 1967.4936,
       "methods": {
         "synth.staggered": 42000
       },
@@ -3829,7 +3991,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 2251.4966,
+      "seconds": 2395.008,
       "methods": {
         "synth.matrix_completion": 42000
       },
@@ -3853,7 +4015,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 11.3204,
+      "seconds": 9.4735,
       "methods": {
         "synth.robust": 42000
       },
@@ -3877,7 +4039,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 117.1596,
+      "seconds": 141.5972,
       "methods": {},
       "replications": 2000
     },
@@ -3910,7 +4072,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 158.1592,
+      "seconds": 227.5666,
       "methods": {
         "synth.augmented": 16000,
         "synth.multi_outcome": 16000,
@@ -3931,7 +4093,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 4.2095,
+      "seconds": 6.1259,
       "methods": {
         "synth.sc": 2000
       },
@@ -3947,7 +4109,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.1197,
+      "seconds": 0.1308,
       "methods": {},
       "replications": 2000
     },
@@ -3968,7 +4130,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 69.054,
+      "seconds": 83.2065,
       "methods": {
         "uplift.learner": 6000
       },
@@ -3991,7 +4153,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 9.7486,
+      "seconds": 13.1154,
       "methods": {
         "uplift.learner": 200
       },
@@ -4008,7 +4170,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 32.5886,
+      "seconds": 37.2569,
       "methods": {
         "uplift.learner": 2000
       },
@@ -4025,7 +4187,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 77.286,
+      "seconds": 90.5656,
       "methods": {},
       "replications": 2000
     },
@@ -4040,7 +4202,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 34.6982,
+      "seconds": 40.5302,
       "methods": {
         "bridge.causalml.tree": 2000
       },
@@ -4057,7 +4219,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1208.4069,
+      "seconds": 1349.6176,
       "methods": {
         "bridge.stochtree.bcf": 2000
       },
@@ -4077,7 +4239,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.0973,
+      "seconds": 5.916,
       "methods": {
         "experiment.cuped": 2000
       },
@@ -4097,7 +4259,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 10.9492,
+      "seconds": 13.4618,
       "methods": {
         "experiment.cupac": 2000,
         "experiment.cuped": 2000
@@ -4118,7 +4280,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.1563,
+      "seconds": 7.4195,
       "methods": {
         "experiment.stratified": 2000
       },
@@ -4138,7 +4300,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 5.2535,
+      "seconds": 6.8203,
       "methods": {
         "experiment.cuped": 2000
       },
@@ -4158,7 +4320,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 6.3246,
+      "seconds": 7.8831,
       "methods": {
         "experiment.stratified": 2000
       },
@@ -4175,7 +4337,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 0.3455,
+      "seconds": 0.3567,
       "methods": {},
       "replications": 2000
     },
@@ -4188,7 +4350,7 @@
         }
       ],
       "status": "passed",
-      "seconds": 1.9828,
+      "seconds": 2.2496,
       "methods": {},
       "replications": 2000
     }
@@ -4367,7 +4529,9 @@
       "kind": "95% CI",
       "tier": "validated",
       "required": {
-        "test_staggered_random.py::test_random_rollout": "95% CI"
+        "test_staggered_random.py::test_random_rollout": "95% CI",
+        "test_staggered_random.py::test_short_waves[8]": "95% CI",
+        "test_staggered_random.py::test_short_waves[16]": "95% CI"
       }
     },
     "did.switchers": {
@@ -4383,6 +4547,8 @@
       "tier": "validated",
       "required": {
         "test_did_simple_coverage.py::test_pair_coverage[triple]": "95% CI",
+        "test_did_simple_coverage.py::test_weighted_triple[False]": "95% CI",
+        "test_did_simple_coverage.py::test_weighted_triple[True]": "95% CI",
         "test_did.py::test_did[single]": "95% CI"
       }
     },
@@ -4555,7 +4721,8 @@
       "kind": "95% CI",
       "tier": "validated",
       "required": {
-        "test_geo_methods.py::test_geo_methods[tbr]": "95% CI"
+        "test_geo_methods.py::test_geo_methods[tbr]": "95% CI",
+        "test_geo_methods.py::test_geo_methods[tbr_ar]": "95% CI"
       }
     },
     "geo.trimmed_match": {
@@ -4821,7 +4988,9 @@
       "kind": "95% CI",
       "tier": "certified",
       "required": {
-        "test_series_coverage.py::test_series_null[its]": "95% CI"
+        "test_series_coverage.py::test_series_null[its]": "95% CI",
+        "test_series_coverage.py::test_short_autocorrelated_its[40-20-0.0]": "95% CI",
+        "test_series_coverage.py::test_short_autocorrelated_its[80-40-0.5]": "95% CI"
       }
     },
     "series.structural": {
@@ -4924,7 +5093,9 @@
       "required": {
         "test_synth.py::test_seasonal_placebo[1]": "Conservative / placebo",
         "test_synth.py::test_seasonal_placebo[5]": "Conservative / placebo",
-        "test_sdid_null.py::test_sdid_null": "Conservative / placebo"
+        "test_sdid_null.py::test_sdid_null": "Conservative / placebo",
+        "test_sdid_null.py::test_few_resampled_units[20-5]": "Conservative / placebo",
+        "test_sdid_null.py::test_few_resampled_units[5-10]": "Conservative / placebo"
       }
     },
     "synth.staggered": {
