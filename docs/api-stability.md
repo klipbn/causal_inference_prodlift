@@ -47,7 +47,7 @@ Calls written for 0.9.0 still run, and JSON saved by 0.9.0 still loads.
 | `Effect.summary` | States the p-value when a method has no standard error. |
 
 Several methods return different estimates, intervals or claims for the same
-data. The [release notes](https://github.com/klipbn/causal_inference_prodlift/blob/v0.10.0/CHANGELOG.md)
+data. The [release notes](https://github.com/klipbn/causal_inference_prodlift/blob/main/CHANGELOG.md)
 list each numerical correction and who is affected.
 
 ## Review against design §9
