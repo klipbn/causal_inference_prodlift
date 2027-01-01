@@ -425,6 +425,7 @@
   "refit.short": "Insufficient complete donors for two placebo refits with controls. Add complete untreated units.",
   "refit.failed": "A placebo refit failed. Check donor support, missing cells and rank.",
   "lr.none": "Point estimate only. No interval or p-value is available.",
+  "lr.alone": "For {statistic:.0%} of treated cells donors do not improve the forecast. These cells are compared only with their own history, so a shock shared by every unit would look like an effect. Choose comparable donors or bring outcomes to one scale.",
   "lr.bootstrap": "Conditional parametric bootstrap. Minimum p-value {statistic:.5g}",
   "method.synth.forward": "Forward donor selection",
   "forward.parallel": "Untreated outcomes move in parallel with the selected unaffected donors.",

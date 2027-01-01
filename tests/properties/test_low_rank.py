@@ -77,9 +77,14 @@ def test_common_shock_without_factors() -> None:
     frame = df.assign(y=(i + shock + noise + 2 * ((i < 10) & (t >= 8))).ravel())
     r = lift.synth.factor(lift.Panel(frame, "i", "t", "y", cohort="g"), factors=0)
     assert r.absolute.value == pytest.approx(2, abs=0.02)
+    assert r.claim == "causal_if" and "lr.alone" not in {c.id for c in r.checks}
     # Targets on another scale keep their own flat history as the better forecast.
     small = np.where(i < 10, 1e-3 * noise + 2 * (t >= 8), 1e3 * (i + shock + noise))
     r = lift.synth.factor(
         lift.Panel(df.assign(y=small.ravel()), "i", "t", "y", cohort="g"), factors=0
     )
     assert r.absolute.value == pytest.approx(2, abs=0.02)
+    # Nothing but the targets' own history is left, so the claim is weaker.
+    alone = next(c for c in r.checks if c.id == "lr.alone")
+    assert alone.status == "fail" and alone.statistic == 1 and r.claim == "association"
+    assert all("100%" in r.summary(lang) for lang in ("en", "ru"))

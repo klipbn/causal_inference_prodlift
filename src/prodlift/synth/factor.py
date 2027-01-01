@@ -3,6 +3,7 @@
 import numpy as np
 from scipy.signal import lfilter
 
+from ..core.checks import Check
 from ..core.contracts import Panel
 from ..core.effect import Effect
 from ..core.errors import NotIdentified, invalid_field
@@ -59,12 +60,18 @@ def _follows(a: Float, inv: Float, history: Float, share: Float, common: Float) 
     return misfit <= 2 * float(np.sqrt(share @ np.sum(rest**2, axis=1)))
 
 
-def bootstrap(s: Sample, x: Float, seed: int, draws: int, common: Float) -> tuple[Float, Float]:
-    """Predict every target and draw errors of the average over each launch date."""
+def bootstrap(
+    s: Sample, x: Float, seed: int, draws: int, common: Float
+) -> tuple[Float, Float, float]:
+    """Predict every target and draw errors of the average over each launch date.
+
+    The last value is the share of treated cells predicted without donors.
+    """
     rng = np.random.default_rng(seed)
     own = s.a.Y - s.a.Y[:, :1]
     pred = np.zeros_like(own)
     errors = np.zeros(draws)
+    alone = 0.0
     weights = np.where(s.post, s.a.weights, 0.0)
     targets = np.flatnonzero(s.targets)
     masks = np.column_stack((s.train, s.post))[targets]
@@ -77,7 +84,10 @@ def bootstrap(s: Sample, x: Float, seed: int, draws: int, common: Float) -> tupl
         inv = np.linalg.pinv(a)
         history = own[rows][:, pre]
         share = weights[rows].sum(axis=1) / weights[rows].sum()
-        shared = common * _follows(a, inv, history, share, common[pre])
+        follows = _follows(a, inv, history, share, common[pre])
+        if x.shape[1] == 1 and not follows:
+            alone += float(weights[rows].sum() / weights.sum())
+        shared = common * follows
         pred[rows] = shared + (x @ (inv @ (history - shared[pre]).T)).T
         # Targets share donor noise and local shocks. Their average shows both,
         # separate residuals would treat them as independent. One short average
@@ -93,7 +103,7 @@ def bootstrap(s: Sample, x: Float, seed: int, draws: int, common: Float) -> tupl
         scale = np.linalg.norm(noise[pre] - a @ delta, axis=0)
         future = weights[rows].sum(axis=0)[post] @ (noise[post] - x[post] @ delta)
         errors += np.linalg.norm(error) * future / scale
-    return pred, errors / weights.sum()
+    return pred, errors / weights.sum(), alone
 
 
 _ASSUMPTIONS = (*ASSUMPTIONS, "lr.gaussian")
@@ -118,7 +128,8 @@ def factor(
     Select up to eight components by donor and period cross-validation.
     With only one donor, specify the number of factors explicitly. The donor
     mean path enters with loading one unless donors live on another scale, so
-    a common shock too weak to form a factor is removed as well.
+    a common shock too weak to form a factor is removed as well. A result that
+    uses neither the path nor a factor is reported as an association.
     Studentized parametric bootstrap conditions on donor paths and selected
     rank. It assumes Gaussian errors with stable variance and draws them for the
     average target of each launch date, with the first-order autocorrelation
@@ -143,7 +154,10 @@ def factor(
     rank = int((d > d[0] * max(y.shape) * np.finfo(float).eps).sum())
     x = np.column_stack([np.ones(y.shape[1]), v[:rank].T])
     k = choose(s, x, y, factors)
-    pred, errors = bootstrap(s, x[:, : k + 1], seed, draws, common)
+    pred, errors, alone = bootstrap(s, x[:, : k + 1], seed, draws, common)
+    # Without donors this is a before-and-after comparison.
+    bad = alone >= 0.5
+    check = Check("lr.alone", "fail" if bad else "warn", bad, alone, 0.5, {"summary": True})
     return result(
         "synth.factor",
         s,
@@ -153,4 +167,5 @@ def factor(
         errors,
         _ASSUMPTIONS,
         offsets=s.a.Y[:, 0],
+        notes=(check,) if alone else (),
     )

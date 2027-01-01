@@ -57,6 +57,7 @@ def result(
     errors: Float | None = None,
     assumptions: tuple[str, ...] = ASSUMPTIONS,
     offsets: Float | None = None,
+    notes: tuple[Check, ...] = (),
 ) -> Effect:
     a = s.a
     i, t = np.where(s.post)
@@ -80,7 +81,7 @@ def result(
     interval = Interval(att, np.nan, np.nan)
     p = se = minimum = None
     mode = "none"
-    checks = (Check("lr.none", "warn", params={"summary": True}),)
+    checks: tuple[Check, ...] = (Check("lr.none", "warn", params={"summary": True}),)
     if errors is not None:
         mode = "parametric_bootstrap"
         minimum = 1 / (len(errors) + 1)
@@ -89,6 +90,7 @@ def result(
         interval = Interval(att, att - radius, att + radius)
         p = float((1 + np.count_nonzero(abs(errors) >= abs(att))) * minimum)
         checks = (Check("lr.bootstrap", "pass", statistic=minimum, params={"summary": True}),)
+    checks = (*checks, *notes)
     design = "staged" if s.targets.sum() > 1 else "single_event"
     return Effect(
         name,
