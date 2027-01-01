@@ -194,11 +194,11 @@ def test_nested_declaration_snapshot() -> None:
     p = lift.sim.panel(16, 7, start=4, treated=4, staggered=False).data
     s = lift.Study(p, question="?", assignment="staged")
     options = {"groups": [1, 2]}
-    declared = s.declare("did.att_gt", options=options)
+    declared = s.declare("geo.lift", params=options)
     options["groups"].append(3)
-    declared.params["options"]["groups"].append(4)
-    s.protocol.params["options"]["groups"].append(5)
-    assert s.protocol.params["options"]["groups"] == [1, 2]
+    declared.params["params"]["groups"].append(4)
+    s.protocol.params["params"]["groups"].append(5)
+    assert s.protocol.params["params"]["groups"] == [1, 2]
 
 
 @pytest.mark.parametrize("source", ["run", "result"])

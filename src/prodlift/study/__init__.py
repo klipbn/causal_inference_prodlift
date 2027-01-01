@@ -1,6 +1,6 @@
 """Study planning and execution."""
 
-from .plan import PlanReport
-from .study import Protocol, Study, StudyResult
+from ._planning import PlanReport, Protocol, StudyResult
+from .study import Study
 
 __all__ = ["PlanReport", "Protocol", "Study", "StudyResult"]

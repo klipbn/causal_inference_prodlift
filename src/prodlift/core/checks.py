@@ -24,6 +24,9 @@ class Check:
         """Render a diagnostic without losing a low-power warning."""
         values = {"statistic": self.statistic, "threshold": self.threshold, **self.params}
         message = tr(self.id, lang, **values)
+        if self.status == "skip" and "reason" in self.params:
+            reason = tr(f"refute.{self.params['reason']}", lang, **values)
+            return tr("refute.skip", lang, name=message, reason=reason)
         if self.status == "warn" and self.params.get("weak"):
             floor = self.params.get("min_p")
             if self.threshold is not None and floor is not None and floor > self.threshold:

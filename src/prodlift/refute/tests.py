@@ -1,6 +1,6 @@
 """Negative controls and sensitivity checks for registered estimators."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -8,12 +8,12 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t as student_t
 
-from ..core.checks import Check
+from ..core.checks import Check, Status
 from ..core.contracts import CrossSection, Panel, Series, Trial
 from ..core.effect import Effect
 from ..core.errors import DataProblem, ProdliftError
 from ..core.i18n import tr
-from ..core.registry import method, rerun
+from ..core.registry import method, rerun, unsaved_models
 
 Data = Panel | Series | CrossSection | Trial
 _SIGN = ("placebo_units", "leave_one_out", "window")
@@ -38,16 +38,6 @@ class RefutationReport:
 
 class _Skip(Exception):
     pass
-
-
-class _Skipped(Check):
-    def text(self, lang: str | None = None) -> str:
-        return tr(
-            "refute.skip",
-            lang,
-            name=tr(self.id, lang),
-            reason=tr("refute." + self.params["reason"], lang),
-        )
 
 
 def _column(df: pd.DataFrame) -> str:
@@ -86,7 +76,9 @@ def _history(p: Panel | Series) -> tuple[Panel | Series, pd.Series]:
     return placebo, mask
 
 
-def _placebo_units(e: Effect, p: Panel) -> float:
+def _placebo_units(e: Effect, p: Data) -> Check:
+    if not isinstance(p, Panel):
+        raise _Skip("unsupported")
     a = p.arrays()
     donors = a.units[~(a.D == 1).any(axis=1)]
     active = np.flatnonzero((a.D == 1).any(axis=1))
@@ -103,7 +95,11 @@ def _placebo_units(e: Effect, p: Panel) -> float:
         if not np.isfinite(value):
             raise _Skip("fit")
         count += int(abs(value) >= abs(e.absolute.value))
-    return count / (1 + len(donors))
+    value, floor, limit = count / (1 + len(donors)), 1 / (1 + len(donors)), 0.1
+    # With fewer than nine donors even the largest effect cannot pass.
+    weak = value == floor > limit
+    status: Status = "warn" if weak else "fail" if value > limit else "pass"
+    return Check("placebo_units", status, False, value, limit, {"min_p": floor, "weak": weak})
 
 
 def _variants(name: str, e: Effect, p: Data) -> Iterator[Data]:
@@ -228,14 +224,26 @@ def _its_margin(data: Series, level: float) -> float:
     return float(student_t.isf((1 - level) / 2, df) * np.sqrt(leverage * rss / df))
 
 
+def _at_level(e: Effect, data: Data, level: float) -> Effect:
+    """Replay at another confidence level, wherever the method keeps it."""
+    if level == e.level:
+        return rerun(e, data)
+    if e.method == "geo.lift":
+        options = {**(e.meta["params"]["params"] or {}), "level": level}
+        return rerun(e, data, params=options)
+    key = "confidence" if e.method == "series.structural" else "level"
+    return rerun(e, data, **{key: level})
+
+
 def _interval(name: str, e: Effect, p: Data, outcome: str | None, count: int) -> Check:
     data, target = _scenario(name, p, outcome)
-    key = "confidence" if e.method == "series.structural" else "level"
     level = 0.95 if name == "inject" else e.level
-    result = rerun(e, data, **({key: level} if level != e.level else {}))
+    result = _at_level(e, data, level)
     value, lo, hi = result.absolute
-    if result.level != level or not lo <= hi or not np.isfinite(value):
+    if result.level != level or not np.isfinite(value):
         raise _Skip("fit")
+    if not lo <= hi:
+        raise _Skip("interval")
     fail = not lo <= target <= hi
     critical = True
     params = {"low": lo, "high": hi, "level": level}
@@ -243,7 +251,7 @@ def _interval(name: str, e: Effect, p: Data, outcome: str | None, count: int) ->
     its = e.method == "series.its"
     if fail and (count > 1 or its):
         adjusted = 1 - (1 - level) / count
-        confirmation = rerun(e, data, **{key: adjusted})
+        confirmation = _at_level(e, data, adjusted)
         _, lower, upper = confirmation.absolute
         if its and isinstance(data, Series):
             margin = _its_margin(data, adjusted)
@@ -266,11 +274,8 @@ def _check(name: str, e: Effect, p: Data, outcome: str | None, count: int) -> Ch
     if name in _SIGN and e.absolute.low <= 0 <= e.absolute.high:
         raise _Skip("null")
     if name == "placebo_units":
-        if not isinstance(p, Panel):
-            raise _Skip("unsupported")
-        value, limit = _placebo_units(e, p), 0.1
-        fail = value > limit
-    elif name in _SIGN:
+        return _placebo_units(e, p)
+    if name in _SIGN:
         value, limit = _sign(name, e, p), 0.0
         fail = value * e.absolute.value < 0
     elif name == "noise_covariate":
@@ -285,7 +290,7 @@ def _check(name: str, e: Effect, p: Data, outcome: str | None, count: int) -> Ch
     return Check(
         name,
         "fail" if fail else "pass",
-        name not in ("noise_covariate", "placebo_units"),
+        name != "noise_covariate",
         value,
         limit,
     )
@@ -321,12 +326,15 @@ def run(
     tests: Iterable[str] | None = None,
     *,
     placebo_outcome: str | None = None,
+    models: Mapping[str, Any] | None = None,
 ) -> RefutationReport:
     """Replay falsification tests under stable pre-trends and exchangeable donors.
 
-    Specify the negative control column explicitly. Time tests split pre-history
+    Specify the negative control column explicitly. Effects store client models
+    by class name, so pass them again in models. Time tests split pre-history
     in half. Inject adds 5% of the absolute historical mean (one at zero).
-    Unit ranks use (1 + number at least as extreme) / (1 + donor count).
+    Unit ranks use (1 + number at least as extreme) / (1 + donor count)
+    and only warn when the top rank among too few donors exceeds 0.1.
     Unit ranks and noise sensitivity are advisory. Interval failures are
     critical only when confirmed at Bonferroni-adjusted confidence.
     Short segments can underestimate HAC uncertainty. ITS also requires
@@ -341,6 +349,10 @@ def run(
     'placebo_time'
     """
     e = effect
+    params = {**e.meta.get("params", {}), **(models or {})}
+    if models:
+        e = replace(e, meta={**e.meta, "params": params})
+    missing = ", ".join(unsaved_models(e.method, params))
     names = _defaults(e) if tests is None else (tests,) if isinstance(tests, str) else tests
     names = tuple(names)
     intervals = {"placebo_time", "inject"} if isinstance(data, (Panel, Series)) else set()
@@ -352,8 +364,13 @@ def run(
         if name not in _ALL:
             raise DataProblem(tr("refute.unknown", name=name))
         try:
+            if not isinstance(data, (Panel, Series, CrossSection, Trial)):
+                raise _Skip("unsupported")
+            if missing:
+                raise _Skip("models")
             checks.append(_check(name, e, data, placebo_outcome, count))
         except (_Skip, ProdliftError) as exc:
             reason = str(exc) if isinstance(exc, _Skip) else "fit"
-            checks.append(_Skipped(name, "skip", params={"reason": reason}))
+            details = {"reason": reason, "names": missing} if missing else {"reason": reason}
+            checks.append(Check(name, "skip", params=details))
     return RefutationReport(tuple(checks))

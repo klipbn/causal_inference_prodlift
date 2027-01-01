@@ -1,6 +1,7 @@
 """DoWhy permutation diagnostics and graphical change attribution."""
 
 import random
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -28,10 +29,17 @@ _EXTRA = "prodlift[graph]"
     assumptions=("exchangeable_assignment",),
     references=("https://www.pywhy.org/dowhy/",),
 )
-def refute(effect: Effect, data: CrossSection, *, seed: int = 0) -> RefutationReport:
+def refute(
+    effect: Effect,
+    data: CrossSection,
+    *,
+    seed: int = 0,
+    models: Mapping[str, Any] | None = None,
+) -> RefutationReport:
     """Compare zero with 100 treatment permutations via DoWhy's percentile test.
 
-    Replay the original estimator. Requires exchangeable binary assignment.
+    Replay the original estimator, with client models passed again in models.
+    Requires exchangeable binary assignment.
     A centered placebo distribution cannot establish identification.
 
     Examples
@@ -52,7 +60,8 @@ def refute(effect: Effect, data: CrossSection, *, seed: int = 0) -> RefutationRe
     for _ in range(100):
         df = data.data.copy()
         df[d] = rng.permutation(df[d])
-        samples.append(rerun(effect, replace(data, data=df)).absolute.value)
+        trial = rerun(effect, replace(data, data=df), **(models or {}))
+        samples.append(trial.absolute.value)
     if not np.isfinite(samples).all():
         raise invalid_field("placebo")
     null = require("dowhy.causal_estimator", _EXTRA).CausalEstimate(

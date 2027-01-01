@@ -142,6 +142,34 @@ def _obs_settings(params: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def check_arguments(id: str, options: Mapping[str, Any]) -> None:
+    """Reject missing and unknown arguments before an analysis is recorded."""
+    parameters = list(signature(_functions[id]).parameters.values())[1:]
+    variadic = (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD)
+    bad = [
+        p.name
+        for p in parameters
+        if p.default is Parameter.empty and p.kind not in variadic and p.name not in options
+    ]
+    if all(p.kind != Parameter.VAR_KEYWORD for p in parameters):
+        bad += [name for name in options if name not in {p.name for p in parameters}]
+    if bad:
+        raise DataProblem(tr("registry.arguments", id=id, names=", ".join(bad)))
+
+
+def unsaved_models(id: str, params: Mapping[str, Any]) -> list[str]:
+    """List arguments stored only as a class name, which a replay cannot rebuild."""
+    if id == "uplift.gates":
+        return ["score"] if isinstance(params.get("score"), str) else []
+    if not id.startswith(("obs.", "uplift.learner", "iv.dml_")):
+        return []
+    return [
+        key
+        for key, value in params.items()
+        if (key.endswith("_model") or key == "propensity") and isinstance(value, str)
+    ]
+
+
 def _record(fn: F, spec: MethodSpec, delegates: tuple[str, ...]) -> F:
     sig = signature(fn)
     first = "data" if spec.id == "bridge.pyfixest.feols" else next(iter(sig.parameters), None)
@@ -275,6 +303,8 @@ def methods(family: str | None = None, tier: Tier | None = None) -> pd.DataFrame
 def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
     """Replay an estimate using fresh data and optional parameter overrides.
 
+    Effects store client models by class name only. Pass the models again.
+
     Examples
     --------
     >>> from prodlift import Interval
@@ -299,6 +329,8 @@ def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
     ):
         options["seed"] = effect.meta["seed"]
     options.update(overrides)
+    if missing := unsaved_models(spec.id, options):
+        raise DataProblem(tr("registry.models", id=spec.id, names=", ".join(missing)))
     if first in options:
         raise DataProblem(error)
     args = () if spec.id == "bridge.pyfixest.feols" else (data,)

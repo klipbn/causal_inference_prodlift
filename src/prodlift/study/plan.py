@@ -1,6 +1,7 @@
 """Registry-driven eligibility and bounded historical screening."""
 
 from collections.abc import Mapping
+from dataclasses import replace
 from inspect import signature
 from typing import Any
 
@@ -12,7 +13,7 @@ from ..core._split import market_rows
 from ..core._tables import Table
 from ..core.checks import Check
 from ..core.contracts import CrossSection, Panel, Trial
-from ..core.errors import DataProblem, NotIdentified
+from ..core.errors import DataProblem, NotIdentified, _ZeroFirstStage
 from ..core.i18n import tr
 from ._context import _context
 from ._eligibility import _rule, cross_rule, next_step
@@ -105,6 +106,13 @@ def _options(name: str, c: _Context) -> dict[str, Any]:
     return {}
 
 
+def _alternative(name: str, c: _Context, declared: Mapping[str, Any]) -> dict[str, Any]:
+    """Estimate the declared metric and arm with another method."""
+    accepted = signature(registry._functions[name]).parameters
+    shared = {k: declared[k] for k in ("metric", "variant") if k in declared and k in accepted}
+    return {**_options(name, c), **shared}
+
+
 def _input(name: str, c: _Context, original: Table) -> Table:
     data = c.data if isinstance(c.data, registry.lookup(name).needs) else original
     if name == "did.two_by_two" and isinstance(data, Panel) and c.pre == 1:
@@ -192,6 +200,16 @@ def _history(
         "mde": mde,
         "runs": runs,
     }
+
+
+def _unidentified(plan: PlanReport, name: str, exc: NotIdentified, lang: str) -> PlanReport:
+    """Explain why the chosen estimator could not identify the contrast."""
+    zero = isinstance(exc, _ZeroFirstStage)
+    detail = exc.check.text(lang) if isinstance(exc, _ZeroFirstStage) else str(exc)
+    reason = f"{name} — {tr('study.unidentified', lang)} {detail}"
+    columns = ["status", "reason", "reason_key"]
+    plan.table.loc[plan.table.method == name, columns] = ["excluded", reason, "unidentified"]
+    return replace(plan, recommended=None, missing=() if zero else (reason,))
 
 
 def _recommend(table: pd.DataFrame) -> str | None:
