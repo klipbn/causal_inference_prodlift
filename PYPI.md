@@ -2,7 +2,7 @@
 
 [Documentation](https://klipbn.github.io/causal_inference_prodlift/) ·
 [По-русски](https://klipbn.github.io/causal_inference_prodlift/ru/index.html) ·
-[Examples](https://github.com/klipbn/causal_inference_prodlift/tree/v0.9.0/examples) ·
+[Examples](https://github.com/klipbn/causal_inference_prodlift/tree/v0.10.0/examples) ·
 [Method checks](https://klipbn.github.io/causal_inference_prodlift/evidence/index.html)
 
 **Did delivery increase orders enough to pay for the rollout?**
@@ -78,4 +78,4 @@ explains how assignment affects the conclusions you can draw.
 
 [Use your own CSV](https://klipbn.github.io/causal_inference_prodlift/install.html) ·
 [API compatibility](https://klipbn.github.io/causal_inference_prodlift/api-stability.html) ·
-[Known limitations](https://github.com/klipbn/causal_inference_prodlift/blob/v0.9.0/CHANGELOG.md)
+[Known limitations](https://github.com/klipbn/causal_inference_prodlift/blob/v0.10.0/CHANGELOG.md)
