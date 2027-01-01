@@ -2,7 +2,7 @@
 
 ## 0.10.0 (2027-01-01)
 
-**Intervals you can trust on small and awkward data.** Every method was reviewed on short histories, few clusters, tied fits and partial launch weeks. Where a nominal 95% interval covered much less than promised, it is now wider or the result says so.
+**Intervals you can trust on small and awkward data.** Methods with intervals were simulated on short histories, few clusters, tied fits and partial launch weeks. Where a nominal 95% interval covered much less than promised, it is now wider, or the result or the method guide says so.
 
 ```sh
 python -m pip install --upgrade prodlift==0.10.0
@@ -21,13 +21,13 @@ Percentages are simulated coverage of nominal 95% intervals.
 | `did.triple` with weights | 81–92% with three to ten units per cell. A constant weight changed the error. | 91–95%. Equal weights reproduce the unweighted result. |
 | `synth.forward` | A stepwise regression that interpolated short histories. | Forward DID as published by Li (2024). On five pre-launch periods the spread of estimates falls from 3.28 to 0.78. |
 | `synth.sc`, `synth.staggered` and other donor weights | When several donor mixes fitted equally well, the order of units chose one. Relabeling units changed the p-value in 21% of simulated short panels. | The most even mix, whatever the order. Exact pre-launch fits tie in the placebo ranks. |
-| `synth.sdid` with `inference="bootstrap"` | 74–85% when donors did not outnumber treated units. | 93–100%, with Welch degrees of freedom. Default placebo intervals are unchanged. |
+| `synth.sdid` with `inference="bootstrap"` | 74–85% with two to five donors. | 93–100%, with Welch degrees of freedom. Default placebo intervals are unchanged. |
 | `series.its` | 80–88% with 60 periods, 76% with persistent errors over a year. | 93–97% from 36 periods, or 89–93% at autocorrelation 0.8. |
 | `geo.tbr`, `synth.factor` | 75–85% at autocorrelation 0.5. | 92–94%. Independent errors give nearly the same interval as before. |
 
 ### Claims and warnings
 
-- **A handful of treated clusters.** With one, two or three treated clusters beside 30 controls, DiD intervals covered about 27%, 68% and 80%. Every DiD estimator now predicts this from the design and adds `did.few_clusters`. Below 70% the claim drops to an association. Use placebo inference with `synth.sdid`.
+- **A handful of treated clusters.** With one, two or three treated clusters beside 30 controls, DiD intervals covered about 27%, 68% and 80%. DiD estimators now predict the coverage from the design and add `did.few_clusters`. Below 70% the claim drops to an association. Use placebo inference with `synth.sdid`.
 - **Weak exposure.** `experiment.cace` stops calling the effect causal when the first-stage F is below 10.
 - **Hidden variance in SDID.** The result warns when bootstrap meets a launch date with one unit or when the jackknife reuses donors that fitted the time weights.
 - **P-values.** `synth.sc` and `synth.forward` summaries state the p-value, not only the smallest one they could reach.
@@ -46,7 +46,7 @@ Percentages are simulated coverage of nominal 95% intervals.
 
 - **Persistent series.** `series.its` still covers 89–93% at autocorrelation 0.8 with up to 120 periods. Collect a longer history.
 - **Few units.** `qte.changes_in_changes` covered 80–89% with four units in a group. `did.staggered_random` covered 89–96% with two to four units per launch date.
-- **Jackknife in SDID.** It covered 72–92% when donors did not outnumber treated units. The result warns. Prefer placebo or bootstrap inference.
+- **Jackknife in SDID.** It covered 72–93% when donors did not outnumber treated units. The result warns. Prefer placebo or bootstrap inference.
 - **Fixed effects.** Very large shifts relative to within-group variation can change numerical rank. Center the data before aggregation and check the precision warnings.
 - **Switchbacks.** With one market and 12 blocks, the carryover test had 8.65% power under random assignment and 0% under balanced assignment. A negative result cannot rule out carryover. Only `switchback.randomization_test` is experimental.
 - **Entropy balancing.** On NSW data, the estimate differs by 0.000544 from a reference using a single-precision treated mean. An independent double-precision solution agrees within 0.00000001.

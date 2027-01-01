@@ -113,7 +113,7 @@
 "synth.penalized":"Large penalties can favor nearby donors at the expense of pre-launch fit.",
 "synth.robust":"A low-rank filter can remove a genuine local signal along with noise.",
 "synth.sc":"Poor pre-treatment fit signals that the donor convex hull may miss the treated path.",
-"synth.sdid":"Concentrated unit or time weights make the result sensitive to individual donors or dates. Bootstrap and jackknife need several treated units per launch date. When donors do not outnumber treated units, simulated 95% jackknife intervals covered 72–92% and bootstrap ones 93–100%.",
+"synth.sdid":"Concentrated unit or time weights make the result sensitive to individual donors or dates. Bootstrap and jackknife need several treated units per launch date. When donors do not outnumber treated units, simulated 95% jackknife intervals covered 72–93% and bootstrap ones 93–100%.",
 "synth.staggered":"Later adoption shrinks the eligible donor pool at long horizons.",
 "synth.trop":"This approximation tunes decay and rank penalties per prediction. Sparse pre-launch histories make those choices unstable.",
 "uplift.gates":"Groups formed and evaluated on the same outcomes can exaggerate heterogeneity.",
