@@ -1,15 +1,12 @@
 """Study planning inputs and results."""
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
 
 from ..core._tables import Table
 from ..core.checks import Check
-from ..core.effect import Effect, EffectTable
-from ..decide import Money, Verdict
 
 
 @dataclass(frozen=True)
@@ -30,33 +27,6 @@ class PlanReport:
         return bool(
             ((self.table.method == self.recommended) & (self.table.status == "eligible")).any()
         )
-
-
-@dataclass(frozen=True)
-class Protocol:
-    """Declared primary specification and observed launch provenance."""
-
-    method: str
-    params: Mapping[str, Any]
-    robustness: tuple[str, ...]
-    fingerprint: str
-    start: Any
-    source: str | None
-    before_run: bool
-
-
-@dataclass(frozen=True)
-class StudyResult:
-    """Results linked to the plan evaluated on the current input."""
-
-    effect: Effect | None
-    robustness: EffectTable
-    money: Money | None
-    verdict: Verdict | None
-    protocol: Protocol | None
-    exploratory: bool
-    plan: PlanReport
-    neighbours: EffectTable = field(default_factory=lambda: EffectTable([]))
 
 
 @dataclass

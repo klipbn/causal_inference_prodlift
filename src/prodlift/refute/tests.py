@@ -13,7 +13,7 @@ from ..core.contracts import CrossSection, Panel, Series, Trial
 from ..core.effect import Effect
 from ..core.errors import DataProblem, ProdliftError
 from ..core.i18n import tr
-from ..core.registry import method, rerun, unsaved_models
+from ..core.registry import _unsaved_models, method, rerun
 
 Data = Panel | Series | CrossSection | Trial
 _SIGN = ("placebo_units", "leave_one_out", "window")
@@ -352,7 +352,7 @@ def run(
     params = {**e.meta.get("params", {}), **(models or {})}
     if models:
         e = replace(e, meta={**e.meta, "params": params})
-    missing = ", ".join(unsaved_models(e.method, params))
+    missing = ", ".join(_unsaved_models(e.method, params))
     names = _defaults(e) if tests is None else (tests,) if isinstance(tests, str) else tests
     names = tuple(names)
     intervals = {"placebo_time", "inject"} if isinstance(data, (Panel, Series)) else set()

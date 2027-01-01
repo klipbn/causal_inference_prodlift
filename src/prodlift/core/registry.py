@@ -142,7 +142,7 @@ def _obs_settings(params: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def check_arguments(id: str, options: Mapping[str, Any]) -> None:
+def _check_arguments(id: str, options: Mapping[str, Any]) -> None:
     """Reject missing and unknown arguments before an analysis is recorded."""
     parameters = list(signature(_functions[id]).parameters.values())[1:]
     variadic = (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD)
@@ -157,7 +157,7 @@ def check_arguments(id: str, options: Mapping[str, Any]) -> None:
         raise DataProblem(tr("registry.arguments", id=id, names=", ".join(bad)))
 
 
-def unsaved_models(id: str, params: Mapping[str, Any]) -> list[str]:
+def _unsaved_models(id: str, params: Mapping[str, Any]) -> list[str]:
     """List arguments stored only as a class name, which a replay cannot rebuild."""
     if id == "uplift.gates":
         return ["score"] if isinstance(params.get("score"), str) else []
@@ -329,7 +329,7 @@ def rerun(effect: Effect, data: Any, **overrides: Any) -> Effect:
     ):
         options["seed"] = effect.meta["seed"]
     options.update(overrides)
-    if missing := unsaved_models(spec.id, options):
+    if missing := _unsaved_models(spec.id, options):
         raise DataProblem(tr("registry.models", id=spec.id, names=", ".join(missing)))
     if first in options:
         raise DataProblem(error)

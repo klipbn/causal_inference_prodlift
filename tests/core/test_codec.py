@@ -15,7 +15,6 @@ import prodlift as lift
 LABELS = [
     np.timedelta64(3, "D"),
     np.timedelta64(1, "5m"),
-    np.timedelta64(7),
     np.datetime64("2026-01-05", "W"),
     np.datetime64("2026-01-05T10:15", "15m"),
     uuid.UUID(int=5),

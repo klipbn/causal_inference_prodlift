@@ -22,7 +22,8 @@ from ..core.journal import Journal, verify
 from ..decide import Decision, Money, Verdict
 from ..refute import RefutationReport
 from ._observational import diagnostics
-from ._planning import PlanReport, Protocol, StudyResult, _Context
+from ._planning import PlanReport, _Context
+from ._result import Protocol, StudyResult
 from .neighbours import _neighbours
 from .plan import (
     _alternative,
@@ -142,9 +143,9 @@ class Study:
                 raise DataProblem(tr("registry.replay", self.lang, id=name))
         options = {**_options(method, self._context), **params}
         control = {"negative_control"} if method.startswith("obs.") else set()
-        registry.check_arguments(method, {k: v for k, v in options.items() if k not in control})
+        registry._check_arguments(method, {k: v for k, v in options.items() if k not in control})
         for name in alternatives:
-            registry.check_arguments(name, _alternative(name, self._context, options))
+            registry._check_arguments(name, _alternative(name, self._context, options))
         models = {}
         if method == "iv.shift_share":
             models = deepcopy({k: v for k, v in options.items() if k in {"shares", "shocks"}})
@@ -211,7 +212,7 @@ class Study:
         options = dict(params)
         obs = name.startswith("obs.")
         control = options.pop("negative_control", None) if obs else None
-        registry.check_arguments(name, options)
+        registry._check_arguments(name, options)
         effect = registry._functions[name](data, **options)
         if name == "experiment.cannibalization" and isinstance(effect, EffectTable):
             if components is not None:
