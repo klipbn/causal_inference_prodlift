@@ -1,5 +1,6 @@
 """Diagnostics for staggered adoption and event studies."""
 
+import warnings
 from itertools import combinations
 
 import numpy as np
@@ -31,6 +32,7 @@ def bacon(panel: Panel) -> pd.DataFrame:
     Goodman-Bacon (2021). Each two-by-two contrast has raw weight
     proportional to the product of cohort sizes and window lengths.
     Later versus earlier comparisons can absorb evolving treatment effects.
+    Launch periods count as exposed. Warn when they are only partially exposed.
 
     Examples
     --------
@@ -48,6 +50,8 @@ def bacon(panel: Panel) -> pd.DataFrame:
         raise DataProblem(tr("did.bacon.panel"))
     if np.any(np.diff(a.D, axis=1) < 0):
         raise DataProblem(tr("did.reversal"))
+    if a.launch.any():
+        warnings.warn(tr("did.bacon.launch"), stacklevel=2)
     m = len(a.periods)
     starts = m - a.D.sum(axis=1).astype(int)
     groups = {}

@@ -7,7 +7,7 @@ from ..core.effect import Effect
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
-from ._regression import regress, result, sample
+from ._regression import horizons, regress, result, sample, separate
 from .att_gt import _ASSUMPTIONS
 
 
@@ -28,7 +28,8 @@ from .att_gt import _ASSUMPTIONS
 def lp(panel: Panel, *, pre: int = 3, post: int = 3, level: float = 0.95, seed: int = 0) -> Effect:
     """Regress horizon changes on new adoption within date using clean controls under parallel trends.
 
-    See 10.1002/jae.70000.
+    See 10.1002/jae.70000. The headline averages post horizons equally. A partial
+    launch period is not one of them and appears only in tables["launch"].
 
     Examples
     --------
@@ -37,11 +38,16 @@ def lp(panel: Panel, *, pre: int = 3, post: int = 3, level: float = 0.95, seed: 
     'ATT'
     """
     sample(panel, level, pre, post)
+    return separate(panel, lambda partial: _fit(panel, pre, post, level, partial))
+
+
+def _fit(panel: Panel, pre: int, post: int, level: float, partial: bool) -> Effect:
+    """Regress each long difference on adoption among clean controls."""
     a = panel.arrays()
     if a.cohort is None:
         raise NotIdentified(tr("did.reversal"))
     g = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
-    events = np.delete(np.arange(-pre, post + 1), pre - 1)
+    events = horizons(panel, pre, post, partial)
     estimates = []
     scores = []
     for h in events:

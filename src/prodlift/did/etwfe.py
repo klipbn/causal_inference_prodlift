@@ -9,7 +9,7 @@ from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
 from ._cells import Float
-from ._regression import cells, result, sample
+from ._regression import cells, result, sample, separate
 from .att_gt import _ASSUMPTIONS
 
 
@@ -30,7 +30,8 @@ from .att_gt import _ASSUMPTIONS
 def etwfe(panel: Panel, *, family: str = "gaussian", level: float = 0.95, seed: int = 0) -> Effect:
     """Average post-cell contrasts assuming additive untreated trends on the link scale and no anticipation.
 
-    See 10.1007/s00181-025-02807-z.
+    See 10.1007/s00181-025-02807-z. A partial launch period appears only in
+    tables["launch"].
 
     Examples
     --------
@@ -39,10 +40,10 @@ def etwfe(panel: Panel, *, family: str = "gaussian", level: float = 0.95, seed: 
     'ATT'
     """
     if family == "gaussian":
-        return cells(panel, level, False)
+        return separate(panel, lambda partial: cells(panel, level, False, partial))
     if family not in ("poisson", "logit"):
         raise DataProblem(tr("did.options"))
-    return _nonlinear(panel, level, family)
+    return separate(panel, lambda partial: _nonlinear(panel, level, family, partial))
 
 
 def _mean(eta: Float, family: str) -> tuple[Float, Float]:
@@ -71,9 +72,9 @@ def _fit(x: Float, y: Float, w: Float, family: str) -> tuple[Float, Float]:
     raise NotIdentified(tr("did.support"))
 
 
-def _nonlinear(panel: Panel, level: float, family: str) -> Effect:
+def _nonlinear(panel: Panel, level: float, family: str, partial: bool) -> Effect:
     """Saturate exposed cells and differentiate their untreated predictions."""
-    i, t, g, y, w = sample(panel, level)
+    i, t, g, y, w = sample(panel, level, partial=partial)
     if np.any(y < 0) or (family == "logit" and np.any(y > 1)):
         raise DataProblem(tr("did.options"))
     pairs, index = np.unique(np.column_stack((g, t)), axis=0, return_inverse=True)

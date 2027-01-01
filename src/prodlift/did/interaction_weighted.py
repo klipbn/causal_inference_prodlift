@@ -5,7 +5,7 @@ from ..core.effect import Effect
 from ..core.errors import DataProblem
 from ..core.i18n import tr
 from ..core.registry import method
-from ._regression import cells
+from ._regression import cells, separate
 from .att_gt import _ASSUMPTIONS
 
 
@@ -32,7 +32,7 @@ def interaction_weighted(
 ) -> Effect:
     """Average cohort-by-event slopes by treated mass under parallel trends with never-treated controls.
 
-    See arXiv:1804.05785.
+    See arXiv:1804.05785. A partial launch period appears only in tables["launch"].
 
     Examples
     --------
@@ -42,4 +42,4 @@ def interaction_weighted(
     """
     if control != "never":
         raise DataProblem(tr("did.options"))
-    return cells(panel, level, True)
+    return separate(panel, lambda partial: cells(panel, level, True, partial))
