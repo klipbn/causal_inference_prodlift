@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.10.0 (2027-01-01)
+## 0.10.0 (2027-01-02)
 
-**Intervals you can trust on small and awkward data.** Methods with intervals were simulated on short histories, few clusters, tied fits and partial launch weeks. Where a nominal 95% interval covered much less than promised, it is now wider, or the result or the method guide says so.
+**Intervals you can trust on small and awkward data.** Methods with intervals were simulated on short histories, few clusters, many treated units, tied fits and partial launch weeks. Where a nominal 95% interval covered much less than promised, it is now wider, or the result or the method guide says so.
 
 ```sh
 python -m pip install --upgrade prodlift==0.10.0
@@ -23,7 +23,9 @@ Percentages are simulated coverage of nominal 95% intervals.
 | `synth.sc`, `synth.staggered` and other donor weights | When several donor mixes fitted equally well, the order of units chose one. Relabeling units changed the p-value in 21% of simulated short panels. | The most even mix, whatever the order. Exact pre-launch fits tie in the placebo ranks. |
 | `synth.sdid` with `inference="bootstrap"` | 74–85% with two to five donors. | 93–100%, with Welch degrees of freedom. Default placebo intervals are unchanged. |
 | `series.its` | 80–88% with 60 periods, 76% with persistent errors over a year. | 93–97% from 36 periods, or 89–93% at autocorrelation 0.8. |
-| `geo.tbr`, `synth.factor` | 75–85% at autocorrelation 0.5. | 92–94%. Independent errors give nearly the same interval as before. |
+| `geo.tbr`, `synth.factor` | 75–85% at autocorrelation 0.5. | 91–94%. Independent errors give nearly the same interval as before. |
+| `synth.factor` with many treated units | 46–82% with 20–40 treated units and a weak shock shared by everyone. Without factors the donors were ignored. | 92–97%. The donor mean path is removed as well, and the interval allows for errors that treated units share. |
+| `synth.staggered`, `synth.robust`, `synth.matrix_completion`, `synth.trop` with several treated units | 88–93% with 5–50 treated units beside 20–200 donors. Placebo groups shared almost all members. | 94–98%, with independent random groups. Estimates are unchanged. |
 
 ### Claims and warnings
 
