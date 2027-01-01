@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import Any
 
 import numpy as np
+import pandas as pd
 from numpy.typing import NDArray
 from scipy.special import ndtr, ndtri
 
@@ -16,7 +17,18 @@ from ..core.errors import DataProblem
 from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.crossfit import folds, predict
-from ._common import ASSUMPTIONS, Arm, check_size, contrast, metric_for, treatment
+from ._common import (
+    ASSUMPTIONS,
+    Arm,
+    Cells,
+    arm_cells,
+    check_size,
+    contrast,
+    contributions,
+    metric_for,
+    skew_check,
+    treatment,
+)
 
 Array = NDArray[np.float64]
 _COVERAGE = ("test_variance.py::test_variance",)
@@ -88,6 +100,7 @@ def _adjust(
     features: Sequence[str],
     controls: Sequence[str],
     name: str,
+    rows: pd.DataFrame | None = None,
 ) -> Effect:
     a, b = data.by_variant(label), data.by_variant(t.control)
     check_size(a.n)
@@ -116,6 +129,7 @@ def _adjust(
     treated, control = adjusted(a), adjusted(b)
     slopes = dict(zip(controls, beta, strict=True))
     checks = _balance(a, b, cols, features, slopes, treated.value - control.value)
+    checks += skew_check(arm_cells(t, m, label, rows, slopes))
     result = contrast(t, name, m.name, label, treated, control, level, checks=checks)
     return _estimand(result, m)
 
@@ -252,7 +266,7 @@ def cupac(
         _Quadratic() if model is None else model, x.to_numpy(), frame[m.column], split
     )
     data = Aggregates.from_frame(frame, [trial.variant], [m.column, *cols, key])
-    return _adjust(trial, m, label, level, data, cols, [key], "experiment.cupac")
+    return _adjust(trial, m, label, level, data, cols, [key], "experiment.cupac", frame)
 
 
 @method(
@@ -313,6 +327,32 @@ def stratified(
             terms.append(v * v / (a.n - 1))
         arms.append(Arm(value, variance, sum(a.n for a in group)))
     df = (arms[0].variance + arms[1].variance) ** 2 / sum(terms) if sum(terms) else np.inf
+    checks = skew_check(_strata_cells(trial, m, label, dict(zip(cells[0], weights, strict=True))))
     return _estimand(
-        contrast(trial, "experiment.stratified", metric, label, arms[0], arms[1], level, df=df), m
+        contrast(
+            trial,
+            "experiment.stratified",
+            metric,
+            label,
+            arms[0],
+            arms[1],
+            level,
+            df=df,
+            checks=checks,
+        ),
+        m,
     )
+
+
+def _strata_cells(
+    t: Trial, m: Mean | Ratio, label: Hashable, weights: dict[Hashable, float]
+) -> Cells:
+    """Split unit contributions by arm and stratum. Aggregated data have none."""
+    if isinstance(t.data, Aggregates):
+        return ()
+    cells = []
+    for sign, arm in ((1.0, label), (-1.0, t.control)):
+        rows = t.data[t.data[t.variant].isin([arm])]
+        y = contributions(rows, m)
+        cells += [(sign * w, y[rows[t.strata].isin([s])]) for s, w in weights.items()]
+    return cells

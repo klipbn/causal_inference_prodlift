@@ -3,12 +3,15 @@
 from collections.abc import Hashable, Sequence
 from dataclasses import replace
 
+import numpy as np
+from numpy.typing import NDArray
+
 from ..core.contracts import Mean, Trial
 from ..core.effect import EffectTable
 from ..core.errors import DataProblem
 from ..core.i18n import tr
 from ..core.registry import method
-from ._common import ASSUMPTIONS, Arm, check_size, contrast, metric_for, treatment
+from ._common import ASSUMPTIONS, Arm, check_size, contrast, metric_for, skew_check, treatment
 
 
 @method(
@@ -50,18 +53,19 @@ def cannibalization(
     arm = treatment(trial, variant, level)
     f = trial.rows()
 
-    def moments(label: Hashable) -> list[Arm]:
+    def outcomes(label: Hashable) -> list[NDArray[np.float64]]:
         x = f.loc[f[trial.variant] == label, cols].to_numpy(dtype=float)
         check_size(len(x))
-        return [
-            Arm(float(z.mean()), float(z.var(ddof=1) / len(z)), len(z))
-            for z in [*x.T, x.sum(axis=1)]
-        ]
+        return [*x.T, x.sum(axis=1)]
+
+    def moments(z: NDArray[np.float64]) -> Arm:
+        return Arm(float(z.mean()), float(z.var(ddof=1) / len(z)), len(z))
 
     effects = []
-    for i, (name, a, b) in enumerate(
-        zip([*names, "total"], moments(arm), moments(trial.control), strict=True)
+    for i, (name, y, x) in enumerate(
+        zip([*names, "total"], outcomes(arm), outcomes(trial.control), strict=True)
     ):
-        e = contrast(trial, "experiment.cannibalization", name, arm, a, b, level)
+        a, b, checks = moments(y), moments(x), skew_check([(1.0, y), (-1.0, x)])
+        e = contrast(trial, "experiment.cannibalization", name, arm, a, b, level, checks=checks)
         effects.append(replace(e, meta={**e.meta, "index": i}))
     return EffectTable(effects)

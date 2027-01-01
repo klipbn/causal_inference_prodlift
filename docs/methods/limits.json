@@ -40,7 +40,7 @@
 "experiment.cuped":"A covariate recorded after exposure may remove part of the treatment effect.",
 "experiment.holdout":"Avoid a holdout exposed through other channels to the same intervention.",
 "experiment.interaction":"Sparse treatment combinations leave little information for the difference of differences.",
-"experiment.mean":"Avoid unit-level standard errors when users share a randomized account. For event rows, specify the randomized user as unit and include inactive users. Filtering to buyers after assignment changes the population even if arm counts balance.",
+"experiment.mean":"Avoid unit-level standard errors when users share a randomized account. For event rows, specify the randomized user as unit and include inactive users. Filtering to buyers after assignment changes the population even if arm counts balance. A skewed metric needs more units when one arm is much smaller. The result then warns and names the size.",
 "experiment.quantile":"Heavy ties near the target quantile can make local density estimates unreliable.",
 "experiment.ratio":"A denominator close to zero destabilizes linearization. Check totals in both arms.",
 "experiment.sequential":"Avoid changing the stopping schedule in response to interim results.",

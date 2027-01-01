@@ -11,7 +11,7 @@ from ..core.effect import Effect
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
-from ._common import ASSUMPTIONS
+from ._common import ASSUMPTIONS, skew_check
 from ._randomized import binary, result, units
 
 
@@ -63,5 +63,6 @@ def cace(
     value = itt / first
     u = y - value * d
     se = float(np.sqrt(sum(u[i].var(ddof=1) / i.sum() for i in (a, ~a))) / first)
-    e = result(trial, "cace", metric, level, len(y), value, se, np.inf, weak)
+    checks = (*weak, *skew_check([(1.0, u[a]), (-1.0, u[~a])]))
+    e = result(trial, "cace", metric, level, len(y), value, se, np.inf, checks)
     return replace(e, meta={**e.meta, "itt": itt, "first_stage": first, "first_stage_f": f})

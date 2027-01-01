@@ -12,7 +12,16 @@ from ..core.errors import DataProblem
 from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.delta import ratio as delta_ratio
-from ._common import ASSUMPTIONS, Arm, check_size, contrast, metric_for, treatment
+from ._common import (
+    ASSUMPTIONS,
+    Arm,
+    arm_cells,
+    check_size,
+    contrast,
+    metric_for,
+    skew_check,
+    treatment,
+)
 from .cluster import cluster
 
 _COVERAGE = ("test_experiment.py::test_unit_inference",)
@@ -76,6 +85,7 @@ def mean(
         moment_arm(data, arm, m),
         moment_arm(data, trial.control, m),
         level,
+        checks=skew_check(arm_cells(trial, m, arm)),
     )
 
 
@@ -125,6 +135,7 @@ def ratio(
         moment_arm(data, arm, m),
         moment_arm(data, trial.control, m),
         level,
+        checks=skew_check(arm_cells(trial, m, arm)),
     )
 
 

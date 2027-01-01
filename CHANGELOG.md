@@ -30,6 +30,7 @@ Percentages are simulated coverage of nominal 95% intervals.
 ### Claims and warnings
 
 - **A handful of treated clusters.** With one, two or three treated clusters beside 30 controls, DiD intervals covered about 27%, 68% and 80%. DiD estimators now predict the coverage from the design and add `did.few_clusters`. Below 70% the claim drops to an association. Use placebo inference with `synth.sdid`.
+- **Skewed metrics in unequal arms.** With a 10/90 split, intervals for rare conversions and heavy-tailed revenue covered 67–89% at 200–1,000 units. Experiments on independent units now add `experiment.skew` and name the sample size this split needs. Equal arms were and remain accurate. Aggregated data carry no skewness, so the warning needs unit rows.
 - **Unused donors.** `synth.factor` reports an association when donors do not improve the forecast of treated units. In 0.9.0 it compared these units with their own history without saying so.
 - **Weak exposure.** `experiment.cace` stops calling the effect causal when the first-stage F is below 10.
 - **Hidden variance in SDID.** The result warns when bootstrap meets a launch date with one unit or when the jackknife reuses donors that fitted the time weights.
