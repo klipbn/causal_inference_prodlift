@@ -93,6 +93,7 @@
   "rdd.symmetry": "Sign permutations require independent, symmetric cluster contributions. With fewer than six clusters the two-sided 95% interval is unbounded.",
   "rdd.variation": "Cluster contributions have no variation. Check the grouping or widen the bandwidths.",
   "rdd.cluster": "Specify at least two clusters inside the bandwidth.",
+  "rdd.one_cluster": "Without one of its clusters, a side of the cutoff has too few distinct scores for the fit, so the noise cannot be measured. Collect more clusters, widen h and b or reduce p.",
   "method.sens.ovb": "Omitted variable bias",
   "method.sens.evalue": "E-value",
   "method.sens.dml_ovb": "Double ML bias bounds",

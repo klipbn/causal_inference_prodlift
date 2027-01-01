@@ -5,6 +5,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core.checks import Check
 from ..core.contracts import CrossSection
@@ -24,7 +25,8 @@ def _result(
     y = reduced.absolute.value
     assert reduced.influence is not None
     u = reduced.influence[:, 1]
-    z = norm.isf((1 - reduced.level) / 2)
+    law = student(reduced.meta["df"]) if "df" in reduced.meta else norm
+    z = law.isf((1 - reduced.level) / 2)
     variance = float(scores @ scores)
     f = jump**2 / variance if variance else (np.inf if jump else 0.0)
     parts = _quadratic(
@@ -113,5 +115,5 @@ def fuzzy(
     if reduced.inference in ("wild_cluster", "permutation"):
         raise NotIdentified(tr("rdd.groups"))
     widths = reduced.tables["bandwidth"].loc[1]
-    d, scores, _ = _fit(cs, widths.h, widths.b, p, kernel, reduced.inference, outcome=cs.treatment)
+    d, scores, *_ = _fit(cs, widths.h, widths.b, p, kernel, reduced.inference, outcome=cs.treatment)
     return _result(cs, reduced, float(d[1]), scores[:, 1], False)
