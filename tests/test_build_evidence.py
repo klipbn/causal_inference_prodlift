@@ -84,6 +84,29 @@ def test_filtered_collection_is_partial(tmp_path: Path) -> None:
     assert not json.loads(path.read_text(encoding="utf-8"))["full"]
 
 
+def test_parallel_run_keeps_the_evidence(tmp_path: Path) -> None:
+    scenarios = [
+        "tests/coverage/test_sim.py::test_gaussian_series",
+        "tests/coverage/test_experiment.py::test_unit_inference",
+        "tests/coverage/test_factorial.py::test_randomized[cace]",
+    ]
+    rows = {}
+    for jobs in ("0", "2"):
+        path = tmp_path / jobs / "coverage.json"
+        command = [sys.executable, "-m", "pytest", "-q", "-p", "tools.collect_evidence"]
+        subprocess.run(
+            [*command, "-n", jobs, *scenarios],
+            env=dict(os.environ, PRODLIFT_RUNS="20", PRODLIFT_EVIDENCE=str(path)),
+            check=False,
+        )
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["runs"] == 20 and not data["full"]
+        # Duration is the only field that depends on the load.
+        assert all(row.pop("seconds") > 0 for row in data["tests"])
+        rows[jobs] = data["tests"], data["gaps"]
+    assert len(rows["0"][0]) == 5 and rows["0"] == rows["2"]
+
+
 def test_golden_measurements() -> None:
     rows = json.loads(Path("tools/evidence/golden.json").read_text(encoding="utf-8"))["tests"]
     budget = next(row for row in rows if row["scenario"].endswith("::test_period_and_total"))

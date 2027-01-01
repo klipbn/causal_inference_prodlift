@@ -151,3 +151,15 @@ def test_gaps_everywhere_leave_no_complete_pairs() -> None:
         replace(panel, data=panel.data[~late]), question="Change?", assignment="staged"
     ).plan()
     assert plan.table.set_index("method").loc["did.att_gt", "reason_key"] == "pairs"
+
+
+def test_several_panels_are_passed_directly() -> None:
+    p = lift.sim.panel(12, 8, start=6, treated=1, staggered=False, seed=1).data
+    study = lift.Study(p, question="?", assignment="single_event", lang="en")
+    row = study.plan().table.set_index("method").loc["synth.multi_outcome"]
+    assert row["reason_key"] == "multiple"
+    with pytest.raises(lift.DataProblem) as error:
+        study.explore("synth.multi_outcome")
+    assert str(error.value) == row["reason"] and study.journal.specifications == 0
+    with pytest.raises(lift.DataProblem, match="panels"):
+        lift.synth.multi_outcome(p)

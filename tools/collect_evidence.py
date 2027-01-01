@@ -1,4 +1,4 @@
-"""Opt-in pytest plugin for serial golden and coverage runs."""
+"""Opt-in pytest plugin for golden and coverage runs, serial or with pytest-xdist."""
 
 import ast
 import json
@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 _rows: dict[str, dict[str, Any]] = {}
+_order: list[str] = []
 
 
 def clean(value: Any) -> Any:
@@ -99,8 +100,19 @@ def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> 
         )
 
 
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node: Any, error: object | None) -> None:
+    """Gather a parallel worker's rows. A crashed worker leaves the run incomplete."""
+    if payload := getattr(node, "workeroutput", {}).get("evidence"):
+        data = json.loads(payload)
+        _rows.update(data["rows"])
+        _order[:] = data["order"]
+
+
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
-    row = _rows[report.nodeid]
+    # Only the process that ran the test holds its measurements.
+    if (row := _rows.get(report.nodeid)) is None:
+        return
     if report.when == "call" or not report.passed:
         row["status"] = report.outcome
     if hasattr(report, "wasxfail"):
@@ -134,8 +146,14 @@ def complete_collection(targets: list[str]) -> bool:
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    worker = getattr(session.config, "workeroutput", None)
+    if worker is not None:
+        order = [item.nodeid for item in session.items]
+        worker["evidence"] = json.dumps({"rows": _rows, "order": order})
+        return
     if exitstatus not in (0, 1) or session.testscollected != len(_rows):
         return
+    rows = [_rows[key] for key in _order or _rows]
     path = Path(os.environ["PRODLIFT_EVIDENCE"])
     versions = {"Python": platform.python_version()}
     for package in (
@@ -172,13 +190,13 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         "versions": versions,
         "runs": runs,
         "full": full,
-        "tests": list(_rows.values()),
+        "tests": rows,
     }
     if runs:
         from tools.coverage_audit import gaps
 
         data["audit"] = audit_matrix()
-        missing = gaps(audit_matrix(), list(_rows.values()), runs)
+        missing = gaps(audit_matrix(), rows, runs)
         data["gaps"] = missing
         if full and missing:
             reporter = session.config.pluginmanager.get_plugin("terminalreporter")
@@ -188,7 +206,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
                     reporter.write_line(gap)
             skipped = {
                 r["scenario"].removeprefix("tests/coverage/")
-                for r in _rows.values()
+                for r in rows
                 if r["status"] == "skipped"
             }
             if any(gap.split(" / ", 1)[1] not in skipped for gap in missing):

@@ -130,7 +130,7 @@ def _estimation_input(
     data = _input(name, c, original)
     if not isinstance(data, spec.needs):
         raise DataProblem(tr("study.input", lang))
-    if row.reason_key in ("graph", "several"):
+    if row.reason_key in ("graph", "several", "multiple"):
         raise DataProblem(row.reason)
     blocked = {"cutoff", "instrument", "input", "design"}
     if name.startswith(("rdd.", "iv.")) and row.reason_key in blocked:

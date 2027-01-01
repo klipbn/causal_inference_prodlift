@@ -42,7 +42,7 @@ def multi_outcome(panels: Sequence[Panel], *, level: float = 0.95, seed: int = 0
     >>> multi_outcome([p,p])[0].absolute.value
     2.0
     """
-    if not panels:
+    if isinstance(panels, Panel) or not panels:
         raise invalid_field("panels")
     fits = [prepare(p)[0] for p in panels]
     a = fits[0].arrays
