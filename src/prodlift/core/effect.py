@@ -194,7 +194,7 @@ class Effect:
         return replace(self, checks=(*self.checks, *checks))
 
     def summary(self, lang: str | None = None) -> str:
-        """Round to two significant digits of the standard error."""
+        """Round to two significant digits of the standard error, or state the p-value."""
         locale = language(lang)
         if self.method.startswith("qte."):
             label = f"{self.outcome} ({self.estimand})"
@@ -214,6 +214,8 @@ class Effect:
         estimate = _number(self.absolute.value, digits, locale)
         if self.se is not None:
             estimate += " ± " + _number(self.se, digits, locale)
+        elif self.p_value is not None:
+            estimate += ", p = " + _number(float(f"{self.p_value:.2g}"), None, locale)
         if "ar" in self.meta:
             line = self._ar_summary(locale, estimate)
         else:
