@@ -41,6 +41,8 @@ factorial::randomized[cace] experiment.cace
 factorial::randomized[cluster] experiment.cluster
 factorial::randomized[interaction] experiment.interaction
 factorial::cluster_ratio experiment.cluster
+factorial::small_arm[mean] experiment.cluster
+factorial::small_arm[ratio] experiment.cluster
 variance::variance[cupac] experiment.cupac
 variance::variance[cuped] experiment.cuped
 variance::variance[stratified] experiment.stratified

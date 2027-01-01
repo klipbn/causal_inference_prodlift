@@ -97,7 +97,7 @@ def arm_cells(
     ]
 
 
-def skew_check(cells: Cells) -> tuple[Check, ...]:
+def skew_check(cells: Cells, name: str = "experiment.skew") -> tuple[Check, ...]:
     """Warn when skewed outcomes in unequal arms make the interval too narrow.
 
     Skewness cancels between equal arms. Otherwise it stays in the contrast,
@@ -126,7 +126,7 @@ def skew_check(cells: Cells) -> tuple[Check, ...]:
     needed = n * (skew / limit) ** 2
     step = 10 ** max(math.floor(math.log10(needed)) - 1, 0)
     params = {"units": math.ceil(needed / step) * step, "summary": True}
-    return (Check("experiment.skew", "warn", False, skew, limit, params),)
+    return (Check(name, "warn", False, skew, limit, params),)
 
 
 def point_only(e: Effect) -> Effect:

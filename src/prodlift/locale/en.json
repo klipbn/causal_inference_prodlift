@@ -212,6 +212,8 @@
   "experiment.variant": "Specify one observed non-control variant.",
   "experiment.draws": "Use at least two bootstrap draws.",
   "experiment.skew": "The metric is skewed and one arm is much smaller, so this interval can be too narrow. At this split you need at least {units} units. Equal arms or a cap on extreme values chosen in advance also help.",
+  "experiment.skew_clusters": "Cluster totals are skewed and one arm has far fewer clusters, so this interval can be too narrow. At this split you need at least {units} clusters. Equal arms or a cap on extreme values chosen in advance also help.",
+  "experiment.few_clusters": "A 95% interval covers the truth in about {statistic:.0%} of cases at best. One arm averages noise like {clusters:.1f} equal clusters ({treated} treated and {control} control in total). Add clusters to it.",
   "experiment.small": "Collect at least two independent units in each arm.",
   "study.first": "The comparison uses the baseline and only the first follow-up period.",
   "budget.proportional": "Reported caps match traffic shares and cover recorded spend.",
