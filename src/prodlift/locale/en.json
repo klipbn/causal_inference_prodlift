@@ -187,6 +187,7 @@
   "experiment.cluster": "Specify a cluster with a single assignment per cluster.",
   "experiment.binary": "Specify a binary 0/1 column. Check {column}.",
   "experiment.first_stage": "Exposure must increase under treatment. Check exposure and assignment.",
+  "experiment.weak": "Assignment barely changes exposure (F = {statistic:.2f} < {threshold}), so this interval may miss the effect. Report the effect of assignment from experiment.mean or use iv.anderson_rubin.",
   "method.experiment.budget_split": "Proportional budget split",
   "method.experiment.holdout": "Cumulative holdout lift",
   "method.experiment.cannibalization": "Product and sibling effects",

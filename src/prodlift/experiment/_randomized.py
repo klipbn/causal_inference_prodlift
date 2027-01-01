@@ -7,6 +7,7 @@ import pandas as pd
 from scipy.special import stdtr, stdtrit
 
 from ..core._split import split_check
+from ..core.checks import Check
 from ..core.contracts import Mean, Trial
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem
@@ -34,11 +35,19 @@ def binary(rows: pd.DataFrame, column: str | None) -> np.ndarray:
 
 
 def result(
-    t: Trial, name: str, metric: str, level: float, n: int, value: float, se: float, df: float
+    t: Trial,
+    name: str,
+    metric: str,
+    level: float,
+    n: int,
+    value: float,
+    se: float,
+    df: float,
+    extra: tuple[Check, ...] = (),
 ) -> Effect:
     spec = lookup("experiment." + name)
     width = -float(stdtrit(df, (1 - level) / 2)) * se
-    checks = (*t.issues(), split_check(t))
+    checks = (*extra, *t.issues(), split_check(t))
     effect = Effect(
         spec.id,
         metric,

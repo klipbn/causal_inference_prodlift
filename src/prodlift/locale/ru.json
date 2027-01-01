@@ -187,6 +187,7 @@
   "experiment.cluster": "Укажите кластер с единым назначением внутри каждого кластера.",
   "experiment.binary": "Укажите столбец со значениями 0 и 1. Проверьте {column}.",
   "experiment.first_stage": "Доля контакта должна расти в тестовой группе. Проверьте контакт и назначение.",
+  "experiment.weak": "Назначение почти не меняет долю контакта (F = {statistic:.2f} < {threshold}), интервал может не накрыть эффект. Покажите эффект назначения из experiment.mean или используйте iv.anderson_rubin.",
   "method.experiment.budget_split": "Пропорциональное разделение бюджета",
   "method.experiment.holdout": "Накопленный эффект относительно удержанной группы",
   "method.experiment.cannibalization": "Эффекты на продукт и соседей",
