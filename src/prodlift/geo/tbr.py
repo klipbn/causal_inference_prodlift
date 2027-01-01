@@ -11,6 +11,7 @@ from ..core.contracts import Panel
 from ..core.effect import Claim, Effect, Interval
 from ..core.errors import NotIdentified, diagnostic, invalid_field
 from ..core.registry import method
+from ..stats._ar1 import contrast_error
 from .lift import _ratio
 
 
@@ -32,9 +33,11 @@ def tbr(
 ) -> Effect:
     """Predict treated totals from control totals (Kerman, Wang & Vaver, 2017).
 
-    A stable linear relationship with independent Gaussian errors gives a
-    Student prediction interval for the sum including shared coefficient
-    uncertainty. Absolute ATT is per treated cell. Spend follows geo.lift.
+    A stable linear relationship with Gaussian errors gives a Student
+    prediction interval for the sum including shared coefficient uncertainty.
+    The paper assumes independent errors. Daily totals are rarely independent,
+    so estimate their first-order autocorrelation and widen the interval by it.
+    Absolute ATT is per treated cell. Spend follows geo.lift.
 
     Examples
     --------
@@ -45,8 +48,8 @@ def tbr(
     """
     if not 0 < level < 1:
         raise invalid_field("level")
-    value, se, n, h, count, obs = _prediction(panel)
-    margin = stdtrit(n - 2, (1 + level) / 2) * se
+    value, se, df, n, h, count, obs = _prediction(panel)
+    margin = stdtrit(df, (1 + level) / 2) * se
     total = Interval(value, value - margin, value + margin)
     cells = count * h
     e = Effect(
@@ -59,7 +62,7 @@ def tbr(
         counterfactual=obs - value / cells,
         se=se / cells,
         level=level,
-        p_value=2 * stdtr(n - 2, -abs(value) / se) if se else None,
+        p_value=2 * stdtr(df, -abs(value) / se) if se else None,
         inference="student",
         n={"pre": n, "post": h, "treated": count},
         claim=Claim.CAUSAL_IF,
@@ -73,7 +76,7 @@ def tbr(
     return replace(e, meta={"iroas": None if ratio is None else list(ratio)})
 
 
-def _prediction(panel: Panel) -> tuple[float, float, int, int, int, float]:
+def _prediction(panel: Panel) -> tuple[float, float, float, int, int, int, float]:
     a = panel.arrays()
     treated = (a.D == 1).any(axis=1)
     active = (a.D == 1).any(axis=0)
@@ -101,8 +104,11 @@ def _prediction(panel: Panel) -> tuple[float, float, int, int, int, float]:
     intercept = y[pre].mean()
     slope = x[pre] @ (y[pre] - intercept) / xx
     residual = y - intercept - slope * x
-    sigma2 = residual[pre] @ residual[pre] / (n - 2)
-    se = float(np.sqrt(sigma2 * (h + h * h / n + x[post].sum() ** 2 / xx)))
+    # Each historical error moves the forecast of the sum through both coefficients.
+    weights = np.where(post, 1.0, 0.0)
+    weights[pre] = -h / n - x[pre] * x[post].sum() / xx
+    design = np.column_stack((np.ones(n), x[pre]))
+    se, df = contrast_error(design, residual[pre], weights)
     value = float(residual[post].sum())
     count = int(treated.sum())
-    return value, se, n, h, count, float(y[post].sum()) / (count * h)
+    return value, se, df, n, h, count, float(y[post].sum()) / (count * h)

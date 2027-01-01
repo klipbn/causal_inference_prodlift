@@ -1,12 +1,14 @@
 """Interactive fixed effects with donor principal components."""
 
 import numpy as np
+from scipy.signal import lfilter
 
 from ..core.contracts import Panel
 from ..core.effect import Effect
 from ..core.errors import NotIdentified, invalid_field
 from ..core.i18n import tr
 from ..core.registry import method
+from ..stats._ar1 import persistence
 from ._fit import Float
 from ._low_rank import ASSUMPTIONS, COVERAGE, Sample, result, sample
 
@@ -60,14 +62,16 @@ def bootstrap(s: Sample, x: Float, seed: int, draws: int, reference: Float) -> t
             pred[i] = reference + x @ (inv @ residual)
         else:
             pred[i] = x @ (inv @ history)
-        df = len(a) - x.shape[1]
-        sigma = np.linalg.norm(history - pred[i, pre]) / np.sqrt(df)
+        error = history - pred[i, pre]
+        rho, _ = persistence(a, error)
         # Refit loadings on Gaussian histories, studentize by each fit's residual scale.
-        noise = rng.normal(size=(len(a), draws))
-        delta = inv @ noise
-        scale = np.linalg.norm(noise - a @ delta, axis=0) / np.sqrt(df)
-        future = rng.normal(size=(post.sum(), draws))
-        errors += sigma * (s.a.weights[i, post] @ (future - x[post] @ delta)) / scale
+        noise = rng.normal(size=(len(x), draws))
+        noise[1:] *= np.sqrt(1 - rho**2)
+        noise = lfilter([1.0], [1.0, -rho], noise, axis=0)
+        delta = inv @ noise[pre]
+        scale = np.linalg.norm(noise[pre] - a @ delta, axis=0)
+        future = s.a.weights[i, post] @ (noise[post] - x[post] @ delta)
+        errors += np.linalg.norm(error) * future / scale
     return pred, errors / s.a.weights[s.post].sum()
 
 
@@ -93,7 +97,8 @@ def factor(
     Select up to eight components by donor and period cross-validation.
     With only one donor, specify the number of factors explicitly.
     Studentized parametric bootstrap conditions on donor paths and selected
-    rank and assumes independent Gaussian target errors with stable variance.
+    rank. It assumes Gaussian target errors with stable variance and draws them
+    with the first-order autocorrelation estimated before launch.
 
     Examples
     --------

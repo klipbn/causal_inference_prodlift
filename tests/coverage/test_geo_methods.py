@@ -7,15 +7,19 @@ import pytest
 import prodlift as pl
 
 
-@pytest.mark.parametrize("scenario", ["tbr", "pairs", "outliers"])
+@pytest.mark.parametrize("scenario", ["tbr", "tbr_ar", "pairs", "outliers"])
 def test_geo_methods(scenario: str) -> None:
     runs = int(os.getenv("PRODLIFT_RUNS", "300"))
     rng = np.random.default_rng(73)
     rows = []
     for _ in range(runs):
-        if scenario == "tbr":
+        if scenario.startswith("tbr"):
             x = rng.normal(10, 2, 50)
-            y = 3 + 2 * x + rng.normal(size=50)
+            noise = rng.normal(size=50)
+            if scenario == "tbr_ar":
+                for t in range(1, 50):
+                    noise[t] = 0.5 * noise[t - 1] + np.sqrt(0.75) * noise[t]
+            y = 3 + 2 * x + noise
             f = pd.DataFrame(
                 {
                     "i": np.repeat([0, 1], 50),

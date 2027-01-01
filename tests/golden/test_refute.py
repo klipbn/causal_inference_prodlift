@@ -13,8 +13,8 @@ def test_exact_rank():
 
 
 def test_short_its_confirmation():
+    """Bound the placebo interval from below by the hand-computed independent one."""
     import numpy as np
-    import pytest
     from scipy.stats import t
 
     s = lift.sim.series(n=60, seed=6).data
@@ -26,7 +26,8 @@ def test_short_its_confirmation():
     b = np.linalg.lstsq(x, y, rcond=None)[0]
     a = np.array([0, 0, 1, 7])
     variance = np.sum((y - x @ b) ** 2) / 26 * (a @ np.linalg.inv(x.T @ x) @ a)
-    expected = a @ b - t.ppf(0.9875, 26) * np.sqrt(variance)
-    print(c.params["adjusted_low"], expected)
-    assert c.params["adjusted_low"] == pytest.approx(expected)
-    assert c.status == "fail" and not c.critical
+    expected = a @ b - t.ppf(0.975, 26) * np.sqrt(variance)
+    print(c.params["low"], expected)
+    # No effect precedes the launch, so noise alone must not raise an alarm.
+    assert c.params["low"] <= expected + 1e-9 and c.params["low"] < 0
+    assert c.status == "pass"

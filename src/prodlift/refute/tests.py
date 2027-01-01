@@ -6,7 +6,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.stats import t as student_t
 
 from ..core.checks import Check, Status
 from ..core.contracts import CrossSection, Panel, Series, Trial
@@ -207,23 +206,6 @@ def _scenario(name: str, p: Data, outcome: str | None) -> tuple[Data, float]:
     return _replay_frame(pre, df), delta
 
 
-def _its_margin(data: Series, level: float) -> float:
-    """Student margin for the post mean minus the extrapolated pre trend."""
-    y = data.data[data.outcome].to_numpy(dtype=float)
-    n = int((data.data[data.time] < data.start).sum())
-    h = len(y) - n
-    df = len(y) - 4
-    rss = 0.0
-    for segment in (y[:n], y[n:]):
-        time = np.arange(len(segment)) - (len(segment) - 1) / 2
-        centered = segment - segment[0]
-        residual = centered - centered.mean() - time * ((time @ centered) / (time @ time))
-        rss += float(residual @ residual)
-    # The pre and post midpoints are len(y)/2 periods apart.
-    leverage = 1 / h + 1 / n + 3 * len(y) ** 2 / (n * (n**2 - 1))
-    return float(student_t.isf((1 - level) / 2, df) * np.sqrt(leverage * rss / df))
-
-
 def _at_level(e: Effect, data: Data, level: float) -> Effect:
     """Replay at another confidence level, wherever the method keeps it."""
     if level == e.level:
@@ -248,14 +230,10 @@ def _interval(name: str, e: Effect, p: Data, outcome: str | None, count: int) ->
     critical = True
     params = {"low": lo, "high": hi, "level": level}
     # Keep nominal flags visible, but control family-wise false downgrades.
-    its = e.method == "series.its"
-    if fail and (count > 1 or its):
+    if fail and count > 1:
         adjusted = 1 - (1 - level) / count
         confirmation = _at_level(e, data, adjusted)
         _, lower, upper = confirmation.absolute
-        if its and isinstance(data, Series):
-            margin = _its_margin(data, adjusted)
-            lower, upper = min(lower, value - margin), max(upper, value + margin)
         critical = confirmation.level == adjusted and (lower > target or upper < target)
         params.update(adjusted_level=adjusted, adjusted_low=lower, adjusted_high=upper)
     return Check(name, "fail" if fail else "pass", critical, value, target, params)
