@@ -106,7 +106,7 @@
 "switchback.effect":"Avoid treating adjacent time blocks as independent replications of a market.",
 "switchback.randomization_test":"Short single-market schedules can have very low power against carryover beyond the assumed lag. A quiet test cannot rule it out.",
 "synth.augmented":"Regression correction can extrapolate far beyond the donor support.",
-"synth.factor":"Too few untreated periods make latent loadings difficult to estimate. With autocorrelation 0.5 and 18 pre-launch periods, simulated 95% intervals covered about 93%.",
+"synth.factor":"Too few untreated periods make latent loadings difficult to estimate. With autocorrelation 0.5 and 18 pre-launch periods, simulated 95% intervals covered 91–94%.",
 "synth.forward":"Choosing among many donors can still flatter a short pre-period. Reserve dates for validation.",
 "synth.matrix_completion":"A large missing block with little shared structure can defeat low-rank recovery.",
 "synth.multi_outcome":"Incompatible outcomes can force a compromise that fits the primary series poorly.",

@@ -32,9 +32,10 @@ def persistence(x: Float, residual: Float) -> tuple[float, float]:
     Residuals look less persistent than the errors, especially around a trend
     in a short series. Choose the value whose expected residual autocorrelation
     equals the observed one. Negative estimates become zero, so an interval is
-    never narrower than under independent errors.
+    never narrower than under independent errors. Several series in columns
+    share one autocorrelation, and their variances are added.
     """
-    power = float(residual @ residual)
+    power = float(np.sum(residual**2))
     if not power:
         return 0.0, 0.0
     q = np.linalg.qr(x)[0]
@@ -42,7 +43,7 @@ def persistence(x: Float, residual: Float) -> tuple[float, float]:
     mass, lagged = np.array([_expected(q, rho) for rho in grid]).T
     # With almost no spare residuals the curve is flat or bends back.
     curve = np.maximum.accumulate(lagged / mass)
-    seen = float(residual[1:] @ residual[:-1]) / power
+    seen = float(np.sum(residual[1:] * residual[:-1])) / power
     rho = float(np.interp(seen, curve, grid)) if curve[-1] - curve[0] > 1e-3 else 0.0
     return rho, power / _expected(q, rho)[0]
 

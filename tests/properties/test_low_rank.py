@@ -66,3 +66,20 @@ def test_additive_staggered(name: str) -> None:
     r = getattr(lift.synth, name)(p)
     assert r.n["cells"] == 9
     assert r.absolute.value == pytest.approx(3, abs=1e-4)
+
+
+def test_common_shock_without_factors() -> None:
+    """Every unit moves with the donors even when no factor is selected."""
+    i, t = np.indices((30, 12))
+    noise = np.random.default_rng(81).normal(scale=0.01, size=i.shape)
+    shock = np.where(t >= 8, 5.0, 0.0) + np.sin(t)
+    df = pd.DataFrame({"i": i.ravel(), "t": t.ravel(), "g": np.where(i < 10, 8, 0).ravel()})
+    frame = df.assign(y=(i + shock + noise + 2 * ((i < 10) & (t >= 8))).ravel())
+    r = lift.synth.factor(lift.Panel(frame, "i", "t", "y", cohort="g"), factors=0)
+    assert r.absolute.value == pytest.approx(2, abs=0.02)
+    # Targets on another scale keep their own flat history as the better forecast.
+    small = np.where(i < 10, 1e-3 * noise + 2 * (t >= 8), 1e3 * (i + shock + noise))
+    r = lift.synth.factor(
+        lift.Panel(df.assign(y=small.ravel()), "i", "t", "y", cohort="g"), factors=0
+    )
+    assert r.absolute.value == pytest.approx(2, abs=0.02)

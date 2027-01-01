@@ -31,3 +31,23 @@ def test_low_rank(name: str) -> None:
     assert np.mean(np.square(errors)) < 2
     if name == "factor":
         assert 0.91 <= hits / runs <= 0.985 if runs < 2000 else 0.935 <= hits / runs <= 0.965
+
+
+def test_many_factor_targets() -> None:
+    """A weak shock shared by all units does not average out over many targets."""
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(504)
+    i, t = np.indices((50, 12))
+    df = pd.DataFrame({"i": i.ravel(), "t": t.ravel(), "g": np.where(i < 20, 8, 0).ravel()})
+    values = []
+    for seed in range(runs):
+        shock = 0.3 * rng.normal(size=12).cumsum()
+        y = rng.normal(size=(50, 1)) + shock + rng.normal(size=i.shape)
+        p = lift.Panel(df.assign(y=y.ravel()), "i", "t", "y", cohort="g")
+        r = lift.synth.factor(p, seed=seed)
+        values.append((r.absolute.value, r.absolute.low <= 0 <= r.absolute.high))
+    points, hits = np.asarray(values).T
+    bias = abs(points.mean()) / points.std(ddof=1)
+    print("factor", runs, hits.mean(), bias)
+    assert hits.mean() >= (0.935 if runs >= 2000 else 0.91)
+    assert bias <= (0.1 if runs >= 2000 else 0.2)

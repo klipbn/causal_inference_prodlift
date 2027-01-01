@@ -93,6 +93,7 @@ series_coverage::short_autocorrelated_its[80-40-0.5] series.its
 series_coverage::series_null[structural] series.structural
 switchback::switchback_effect[regression-200] switchback.effect
 low_rank::low_rank[factor] synth.factor
+low_rank::many_factor_targets synth.factor
 policy::policy_value[threshold] uplift.policy
 rate::constant uplift.rate
 """,
@@ -109,6 +110,7 @@ synth::refits[matrix_completion] synth.matrix_completion
 synth::refits[multi_outcome] synth.multi_outcome
 synth::refits[penalized] synth.penalized
 synth::refits[robust] synth.robust
+synth::many_refitted_targets synth.robust
 synth::refits[staggered] synth.staggered
 synth::seasonal_placebo[1] synth.sdid
 synth::seasonal_placebo[5] synth.sdid
