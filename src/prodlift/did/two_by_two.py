@@ -49,10 +49,11 @@ def _result(
     n = len(w)
     # Shared units and clusters induce covariance with the untreated prediction.
     scores = n * np.column_stack((f, w * (a.Y[:, 1] - observed) - f))
-    if cells is not None and len(labels) == n and panel.weight is None and not panel.covariates:
-        sizes = np.bincount(cells)[cells]
-        if np.all(sizes > 1):
-            scores *= np.sqrt(sizes / (sizes - 1))[:, None]
+    if cells is not None and len(labels) == n and not panel.covariates:
+        # Each unit pulls its cell mean toward itself by its share of the weight.
+        share = np.mean([v / np.bincount(cells, v)[cells] for v in a.weights.T], axis=0)
+        if np.all(share < 1):
+            scores /= np.sqrt(1 - share)[:, None]
     joint = cluster_sums(scores, codes)
     cov = joint.T @ joint
     se = float(np.sqrt(cov[0, 0]))

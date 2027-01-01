@@ -34,8 +34,9 @@ def triple(panel: Panel, *, eligible: str, level: float = 0.95, seed: int = 0) -
     overlap and equal conditional untreated trend gaps across eligibility
     strata, use DR(11,10) + DR(11,01) - DR(11,00) (arXiv:2505.09942).
     Each comparison uses baseline covariates of the same target population.
-    For independent, unweighted observations without covariates, use the
-    four sample variances (HC2) when each cell has replication.
+    For independent observations without covariates, correct every cell for
+    the leverage of its units (HC2) when each cell has replication. Equal
+    weights give the four sample variances.
 
     Examples
     --------
