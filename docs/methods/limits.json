@@ -107,7 +107,7 @@
 "switchback.randomization_test":"Short single-market schedules can have very low power against carryover beyond the assumed lag. A quiet test cannot rule it out.",
 "synth.augmented":"Regression correction can extrapolate far beyond the donor support.",
 "synth.factor":"Too few untreated periods make latent loadings difficult to estimate.",
-"synth.forward":"Greedy selection can overfit a short pre-period. Reserve dates for validation.",
+"synth.forward":"Choosing among many donors can still flatter a short pre-period. Reserve dates for validation.",
 "synth.matrix_completion":"A large missing block with little shared structure can defeat low-rank recovery.",
 "synth.multi_outcome":"Incompatible outcomes can force a compromise that fits the primary series poorly.",
 "synth.penalized":"Large penalties can favor nearby donors at the expense of pre-launch fit.",
