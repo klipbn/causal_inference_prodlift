@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-31",
+  "environment": "Python 3.13.15, prodlift 0.9.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1.",
+  "rows": [
+    {
+      "package": "pyfixest",
+      "version": "0.70.1",
+      "estimate": -0.036548936674067,
+      "se": 0.013265155429339,
+      "scale": 0.013265155429339,
+      "delta_se": 1.6e-14,
+      "explanation": "",
+      "dataset": "mpdta",
+      "method": "did.twfe",
+      "prodlift": -0.036548936674067,
+      "own_se": 0.013265155429339
+    },
+    {
+      "package": "diff-diff",
+      "version": "4.5.0",
+      "estimate": 0.019402808001576,
+      "se": 0.038388646691403,
+      "scale": 0.038388646691403,
+      "delta_se": 3.6150760716768e-16,
+      "explanation": "",
+      "dataset": "castle",
+      "method": "did.att_gt",
+      "prodlift": 0.019402808001576,
+      "own_se": 0.038388646691403
+    },
+    {
+      "package": "pysyncon",
+      "version": "1.7.1",
+      "estimate": -19.513640981561377,
+      "se": 10.775793345243468,
+      "scale": 10.775793345243468,
+      "delta_se": 1.040586076e-06,
+      "explanation": "",
+      "dataset": "prop99",
+      "method": "synth.sc",
+      "prodlift": -19.513629768420863,
+      "own_se": null
+    },
+    {
+      "package": "linearmodels",
+      "version": "7.1",
+      "estimate": 3.435799030448706,
+      "se": 0.476208699980784,
+      "scale": 0.481108509431679,
+      "delta_se": 2.5762e-11,
+      "explanation": "",
+      "dataset": "nhefs_complete",
+      "method": "obs.regression",
+      "prodlift": 3.4357990304611,
+      "own_se": 0.481108509431679
+    },
+    {
+      "package": "DoubleML",
+      "version": "0.11.5",
+      "estimate": 5923.358031342352,
+      "se": 1531.0088497426486,
+      "scale": 1531.0088497426486,
+      "delta_se": 5.94049277981514e-16,
+      "explanation": "",
+      "dataset": "sipp1991",
+      "method": "obs.dml_plr",
+      "prodlift": 5923.358031342353,
+      "own_se": 1531.0088497426486
+    }
+  ]
+}

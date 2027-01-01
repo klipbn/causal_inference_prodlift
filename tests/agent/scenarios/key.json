@@ -1,0 +1,22 @@
+{
+  "01": {"prompt_sha256":"2240ec7c3ae9e6200fef1815180792f2a6362c59cdd836e6a857c56c851576b9",
+         "counts":[1000,1000,200,260],"pp":6,"ci":[2.32,9.68],"answer":"Activation increased."},
+  "02": {"prompt_sha256":"5875a152afed2eb1850ac28ae27b04fc99a52f867e98f6e8727ed347478b50ca",
+         "counts":[14,14,1400,1750],"answer":"Before versus after only. The holiday coincides with launch. Randomize a concurrent holdout."},
+  "03": {"prompt_sha256":"e0801ab0af60e7502cc4d87d2a9e8194487cbdae09da5bf71766ead9cfee0cb8",
+         "counts":[1000,1000,400,345],"pp":-5.5,"ci":[-9.74,-1.26],"answer":"Renewal fell."},
+  "04": {"prompt_sha256":"c3207516d72784b368fc0d9f70022c7c85dfca5c69d53ca5f14003d2562e0029",
+         "counts":[1000,1000,120,126],"pp":0.6,"ci":[-2.28,3.48],"answer":"Purchase lift unresolved."},
+  "05": {"prompt_sha256":"657ad7ba54797e805e2ec0f9f40007c057fd19f5fbf38b76dad604edd97fcbc2",
+         "counts":[1000,1000,90,160],"answer":"Spending in B displaces A. The mixed allocation cannot identify full rollout. Split budgets proportionally or randomize independent markets."},
+  "06": {"prompt_sha256":"d7e08c91200760cd717b54636b8cac6819f2321c19d35121efd26d57f53db406",
+         "counts":[1000,1000,65,32],"pp":-3.3,"ci":[-5.18,-1.42],"answer":"Fewer accounts reported crashes, a benefit."},
+  "07": {"prompt_sha256":"6bbb7d4c5ed3992524c9a6806c9029ab1e04d32d7b91222fea82d15a16232943",
+         "counts":[10,10,900,1200],"answer":"Comparator chosen for poor post-launch outcomes. Freeze controls before an independent replication."},
+  "08": {"prompt_sha256":"1f44fa735b02c6228d5e12e674bffe4691870167869f362791bbad39da490ac2",
+         "counts":[1000,1000,710,760],"pp":5,"ci":[1.13,8.87],"answer":"Completion increased."},
+  "09": {"prompt_sha256":"2963b3b6dec2991ba5267cfd40d6f0c63edcc98a556eed7acdf30487c8dd98bc",
+         "counts":[1000,1000,55,82],"answer":"Day 7 cannot establish cumulative day 30 conversion. Wait another 23 days for both arms."},
+  "10": {"prompt_sha256":"c1b2476abd28d2001c327a8c13f28df0cf6cf47f036ba02f1f98cb2b5231f67f",
+         "counts":[1000,1000,320,318],"pp":-0.2,"ci":[-4.29,3.89],"answer":"Return effect unresolved. No evidence of equivalence."}
+}

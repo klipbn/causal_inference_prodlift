@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "prodlift"
+dynamic = ["version"]
+description = "Causal inference for product rollouts, A/B tests and advertising experiments"
+readme = "PYPI.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Alexey Voronko"}]
+keywords = ["causal inference", "experimentation", "difference-in-differences", "synthetic control", "uplift"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Natural Language :: Russian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=2.0", "pandas>=2.2.2", "scipy>=1.13"]
+
+[project.urls]
+Documentation = "https://klipbn.github.io/causal_inference_prodlift/"
+Repository = "https://github.com/klipbn/causal_inference_prodlift"
+Issues = "https://github.com/klipbn/causal_inference_prodlift/issues"
+Changelog = "https://github.com/klipbn/causal_inference_prodlift/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+ml = ["scikit-learn>=1.5"]
+plot = ["matplotlib>=3.8"]
+forest = ["econml>=0.17; python_version < '3.15'"]
+graph = ["dowhy>=0.14; python_version < '3.15'"]
+bayes = ["causalpy>=0.9"]
+mcp = ["mcp>=2", "pyarrow>=21"]
+all = ["prodlift[ml,plot,forest,graph,mcp]"]
+
+[dependency-groups]
+docs = ["sphinx>=9.2,<10", "pydata-sphinx-theme", "myst-nb", "numpydoc"]
+test = ["pytest", "pytest-xdist", "hypothesis", "polars", "duckdb"]
+sql = ["chdb"]
+lint = ["ruff", "mypy"]
+reference = ["statsmodels", "scikit-learn", "linearmodels"]
+
+[tool.uv]
+cache-keys = [{file = "pyproject.toml"}, {file = "src/prodlift/__init__.py"}]
+default-groups = ["test", "lint"]
+
+[tool.hatch.version]
+path = "src/prodlift/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prodlift"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/prodlift", "README.md", "PYPI.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["slow: long-running tests or benchmarks", "sql: requires the sql group"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["research", "agent-plan", ".worktrees"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src/prodlift"]
+strict = true
+explicit_package_bases = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["pandas.*", "scipy.*"]
+ignore_missing_imports = true
+
+[tool.uv.dependency-groups]
+docs = {requires-python = ">=3.14,<3.15"}

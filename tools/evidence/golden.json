@@ -1,0 +1,5503 @@
+{
+  "date": "2026-12-31",
+  "versions": {
+    "Python": "3.13.15",
+    "prodlift": "0.9.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "econml": "0.17.1",
+    "causalml": "0.18.0",
+    "stochtree": "0.4.5",
+    "causalpy": "0.9.0",
+    "pyfixest": "0.70.1",
+    "causal-learn": "0.1.4.9",
+    "linearmodels": "7.1",
+    "statsmodels": "0.15.0"
+  },
+  "runs": null,
+  "full": true,
+  "tests": [
+    {
+      "scenario": "tests/golden/test_aggregates.py::test_population_moments",
+      "metrics": [
+        {
+          "a.table.to_dict('records')": [
+            {
+              "v": 1,
+              "n": 3,
+              "mean_x": 3.0,
+              "mean_y": 3.0,
+              "cov_x_x": 2.6666666666666665,
+              "cov_x_y": 0.0,
+              "cov_y_y": 2.0
+            }
+          ],
+          "expected": [
+            {
+              "v": 1,
+              "n": 3,
+              "mean_x": 3,
+              "mean_y": 3,
+              "cov_x_x": 2.6666666666666665,
+              "cov_x_y": 0,
+              "cov_y_y": 2
+            }
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_aggregates.py::test_table_preserves_fractional_means",
+      "metrics": [
+        {
+          "stats.n": 150,
+          "expected": 150,
+          "stats.means[0] - 1000000000.0": 1.5,
+          "stats.cov[0, 0]": 0.9166666666666665
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_aipw.py::test_nhefs",
+      "metrics": [
+        {
+          "e.absolute.value": 3.373264631901619,
+          "e.se": 0.47284439309632953
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nhefs.aipw_ate": [
+          3.3732646319016215,
+          0.4728443930963276
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_backtest.py::test_exact_ranks",
+      "metrics": [
+        {
+          "sorted(b.runs.estimate)": [
+            -1.0,
+            -1.0,
+            2.0
+          ],
+          "expected": [
+            -1,
+            -1,
+            2
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_backtest.py::test_pair_placebos",
+      "metrics": [
+        {
+          "sorted(e.tables['placebo'].att)": [
+            -5.0,
+            -3.0,
+            -2.0,
+            2.0,
+            3.0,
+            5.0
+          ],
+          "expected": [
+            -5,
+            -3,
+            -2,
+            2,
+            3,
+            5
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_balance.py::test_entropy_nsw_golden_att",
+      "metrics": [
+        {
+          "effect.absolute.value": 1340.1204347626917,
+          "target": 1340.1209783499671,
+          "abs(effect.absolute.value - target)": 0.0005435872753878357
+        }
+      ],
+      "status": "xfail",
+      "reason": "make_golden.py averages treated re78 in float32, while CrossSection uses float64",
+      "references": {
+        "observational.nsw.entropy_balancing_att": 1340.1209783499671
+      }
+    },
+    {
+      "scenario": "tests/golden/test_balance.py::test_entropy_nsw_balance",
+      "metrics": [
+        {
+          "e.absolute.value": 1340.1204347626917,
+          "a.groups.ess[0]": 400.773468071071,
+          "a.balance.after.abs().max()": 1.0414577813475003e-12,
+          "a.status": "pass"
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nsw.entropy_balancing_ess": 400.77346782384404
+      }
+    },
+    {
+      "scenario": "tests/golden/test_balance.py::test_entropy_nsw_float64",
+      "metrics": [
+        {
+          "'float64 reference'": "float64 reference",
+          "reference": 1340.120434767894
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_balance.py::test_entropy_nsw_source_precision",
+      "metrics": [
+        {
+          "'source reference'": "source reference",
+          "reference": 1340.120975671346
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nsw.entropy_balancing_att": 1340.1209783499671
+      }
+    },
+    {
+      "scenario": "tests/golden/test_balance.py::test_entropy_nsw_gap_decomposition",
+      "metrics": [
+        {
+          "'ATT gap, mean shift, residual'": "ATT gap, mean shift, residual",
+          "gap": 0.0005435872753878357,
+          "shift": 0.0005409034520198475,
+          "gap - shift": 2.683823367988225e-06
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nsw.entropy_balancing_att": 1340.1209783499671
+      }
+    },
+    {
+      "scenario": "tests/golden/test_bandwidth.py::test_senate_bandwidth",
+      "metrics": [
+        {
+          "table": {
+            "h": {
+              "0.5": 8.854047125906114,
+              "1.0": 17.708094251812227,
+              "2.0": 35.416188503624454
+            },
+            "b": {
+              "0.5": 10.416526030477781,
+              "1.0": 20.833052060955563,
+              "2.0": 41.666104121911125
+            },
+            "coef": {
+              "0.5": 11.208405203261556,
+              "1.0": 8.045505602490877,
+              "2.0": 7.991756912901629
+            },
+            "pilot_b": {
+              "0.5": 27.98421142405913,
+              "1.0": 27.98421142405913,
+              "2.0": 27.98421142405913
+            }
+          }
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.rd_senate": {
+          "conventional": {
+            "coef": 7.414130749110434,
+            "se": 1.4587159889061863,
+            "ci": [
+              4.55509994718158,
+              10.273161551039289
+            ]
+          },
+          "bias_corrected": {
+            "coef": 7.506502364866762,
+            "se": 1.4587159889061863,
+            "ci": [
+              4.647471562937907,
+              10.365533166795617
+            ]
+          },
+          "robust": {
+            "coef": 7.506502364866762,
+            "se": 1.7412583753234452,
+            "ci": [
+              4.093698661454082,
+              10.919306068279443
+            ]
+          },
+          "h": 17.75439819268528,
+          "b": 28.028088587700314,
+          "n": [
+            595,
+            702
+          ],
+          "n_eff": [
+            360,
+            323
+          ],
+          "settings": "p=1, q=2, треугольное ядро, bwselect=mserd, vce=nn"
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_bridge.py::test_gaussian_predictive",
+      "metrics": [
+        {
+          "se": 0.5,
+          "expected": 0.5
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_budget_numbers.py::test_market_contrast",
+      "metrics": [
+        {
+          "e.relative": [
+            0.017588997965437565,
+            0.014403870131594842,
+            0.02082678173960344
+          ],
+          "naive.relative": [
+            0.09810559512337905,
+            0.031068056656598737,
+            0.16951771700364993
+          ],
+          "sample.truth['relative']": 0.017254954888327623
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_budget_numbers.py::test_period_and_total",
+      "metrics": [
+        {
+          "[e.absolute.value for e in table]": [
+            5.0,
+            -4.0,
+            1.0
+          ],
+          "expected": [
+            5,
+            -4,
+            1
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_cs_width.py::test_half_width",
+      "metrics": [
+        {
+          "n": "100",
+          "bounds": [
+            -0.38550546335303104,
+            0.38550546335303104
+          ]
+        },
+        {
+          "n": "1000",
+          "bounds": [
+            -0.09598173584209047,
+            0.09598173584209047
+          ]
+        },
+        {
+          "n": "5000",
+          "bounds": [
+            -0.04459058408946412,
+            0.04459058408946412
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "formulas.confidence_sequence_half_width": {
+          "100": 0.3855054633530311,
+          "1000": 0.09598173584209047,
+          "5000": 0.044590584089464126
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_cuped.py::test_cuped",
+      "metrics": [
+        {
+          "e.absolute": [
+            1747.1339897586595,
+            430.80202098955897,
+            3063.46595852776
+          ],
+          "e.se": 668.9619076258496,
+          "e.p_value": 0.009451949697307168
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.cuped": {
+          "control": 4574.427080972312,
+          "treatment": 6321.561070730972,
+          "effect_size": 1747.1339897586595,
+          "effect_size_ci_lower": 430.80202098955897,
+          "effect_size_ci_upper": 3063.46595852776,
+          "rel_effect_size": 0.38193503991483446,
+          "rel_effect_size_ci_lower": 0.09682627185461423,
+          "rel_effect_size_ci_upper": 0.7411549153679955,
+          "pvalue": 0.009451949697307165,
+          "statistic": 2.6117092316351016
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_dag.py::test_exact_null",
+      "metrics": [
+        {
+          "checks[0].params['p']": 0.3124999999999998,
+          "expected": 0.3125
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_catalog",
+      "metrics": [
+        {
+          "len(catalog)": 12
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets": {
+          "castle": {
+            "rows": 550,
+            "columns": 139,
+            "same_as_package": true
+          },
+          "close_college": {
+            "rows": 3010,
+            "columns": 8,
+            "same_as_package": true
+          },
+          "nsw_mixtape": {
+            "rows": 445,
+            "columns": 11,
+            "same_as_package": true
+          },
+          "cps_mixtape": {
+            "rows": 15992,
+            "columns": 11,
+            "same_as_package": true
+          },
+          "nhefs_complete": {
+            "rows": 1566,
+            "columns": 67,
+            "same_as_package": true
+          },
+          "darfur": {
+            "rows": 1276,
+            "columns": 14,
+            "same_as_package": true
+          },
+          "sipp1991": {
+            "rows": 9915,
+            "columns": 14,
+            "same_as_package": true
+          },
+          "mpdta": {
+            "rows": 2500,
+            "columns": 6
+          },
+          "prop99": {
+            "rows": 1209,
+            "columns": 4
+          },
+          "basque": {
+            "rows": 774,
+            "columns": 17
+          },
+          "senate": {
+            "rows": 1390,
+            "columns": 8
+          },
+          "ehec": {
+            "rows": 552,
+            "columns": 5
+          }
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[mpdta]",
+      "metrics": [
+        {
+          "frame.shape": [
+            2500,
+            6
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.mpdta": {
+          "rows": 2500,
+          "columns": 6
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[prop99]",
+      "metrics": [
+        {
+          "frame.shape": [
+            1209,
+            4
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.prop99": {
+          "rows": 1209,
+          "columns": 4
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[basque]",
+      "metrics": [
+        {
+          "frame.shape": [
+            774,
+            17
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.basque": {
+          "rows": 774,
+          "columns": 17
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[senate]",
+      "metrics": [
+        {
+          "frame.shape": [
+            1390,
+            8
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.senate": {
+          "rows": 1390,
+          "columns": 8
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[ehec]",
+      "metrics": [
+        {
+          "frame.shape": [
+            552,
+            5
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.ehec": {
+          "rows": 552,
+          "columns": 5
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[castle]",
+      "metrics": [
+        {
+          "frame.shape": [
+            550,
+            139
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.castle": {
+          "rows": 550,
+          "columns": 139,
+          "same_as_package": true
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[close_college]",
+      "metrics": [
+        {
+          "frame.shape": [
+            3010,
+            8
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.close_college": {
+          "rows": 3010,
+          "columns": 8,
+          "same_as_package": true
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[nsw_mixtape]",
+      "metrics": [
+        {
+          "frame.shape": [
+            445,
+            11
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.nsw_mixtape": {
+          "rows": 445,
+          "columns": 11,
+          "same_as_package": true
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[cps_mixtape]",
+      "metrics": [
+        {
+          "frame.shape": [
+            15992,
+            11
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.cps_mixtape": {
+          "rows": 15992,
+          "columns": 11,
+          "same_as_package": true
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[nhefs_complete]",
+      "metrics": [
+        {
+          "frame.shape": [
+            1566,
+            67
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.nhefs_complete": {
+          "rows": 1566,
+          "columns": 67,
+          "same_as_package": true
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[sipp1991]",
+      "metrics": [
+        {
+          "frame.shape": [
+            9915,
+            14
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.sipp1991": {
+          "rows": 9915,
+          "columns": 14,
+          "same_as_package": true
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_shape[darfur]",
+      "metrics": [
+        {
+          "frame.shape": [
+            1276,
+            14
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "datasets.darfur": {
+          "rows": 1276,
+          "columns": 14,
+          "same_as_package": true
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_hint",
+      "metrics": [
+        {
+          "att": -15.603827872733769
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.sdid.att": -15.603827872733769
+      }
+    },
+    {
+      "scenario": "tests/golden/test_data.py::test_network_policy",
+      "metrics": [
+        {
+          "required.type.__name__": "ConnectionError",
+          "optional.type.__name__": "Skipped",
+          "corrupt.type.__name__": "DataProblem"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_decide.py::test_gaussian_profit",
+      "metrics": [
+        {
+          "m.p50": 25.599999999999994,
+          "expected": 25.599999999999994
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_delayed_panel.py::test_shared_lags",
+      "metrics": [
+        {
+          "e.absolute.value": 10.0,
+          "expected": 10
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_density.py::test_density_senate",
+      "metrics": [
+        {
+          "'senate t'": "senate t",
+          "t": -1.2544286320821096
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.rddensity_senate": {
+          "t_jackknife": -0.8752730140958506,
+          "p_jackknife": 0.38142537374996643
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_design.py::test_sizes",
+      "metrics": [
+        {
+          "distribution": "normal",
+          "n": 1569.7721018652403
+        },
+        {
+          "distribution": "t",
+          "n": 1570.733043014299
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments": {
+          "mean": {
+            "control": 4554.801120215196,
+            "treatment": 6349.143502065298,
+            "effect_size": 1794.3423818501024,
+            "effect_size_ci_lower": 474.0104511878344,
+            "effect_size_ci_upper": 3114.6743125123703,
+            "rel_effect_size": 0.39394527543396385,
+            "rel_effect_size_ci_lower": 0.10578036966062054,
+            "rel_effect_size_ci_upper": 0.7572055755529723,
+            "pvalue": 0.00789297830550186,
+            "statistic": 2.6741454879988025
+          },
+          "cuped": {
+            "control": 4574.427080972312,
+            "treatment": 6321.561070730972,
+            "effect_size": 1747.1339897586595,
+            "effect_size_ci_lower": 430.80202098955897,
+            "effect_size_ci_upper": 3063.46595852776,
+            "rel_effect_size": 0.38193503991483446,
+            "rel_effect_size_ci_lower": 0.09682627185461423,
+            "rel_effect_size_ci_upper": 0.7411549153679955,
+            "pvalue": 0.009451949697307165,
+            "statistic": 2.6117092316351016
+          },
+          "ratio": {
+            "control": 451.4861956751623,
+            "treatment": 613.6841942957576,
+            "effect_size": 162.19799862059529,
+            "effect_size_ci_lower": 34.999330172670454,
+            "effect_size_ci_upper": 289.3966670685201,
+            "rel_effect_size": 0.359253505808834,
+            "rel_effect_size_ci_lower": 0.07997386311484167,
+            "rel_effect_size_ci_upper": 0.7107544507835373,
+            "pvalue": 0.012611359241740198,
+            "statistic": 2.508816180494362
+          },
+          "sample_size_per_group_d0.1_a0.05_p0.8": {
+            "normal": 1569.7721019023288,
+            "t": 1570.733043052003
+          },
+          "mean_rel_fieller_welch": [
+            0.09662133455349586,
+            0.7527782320970549
+          ],
+          "srm_50000_vs_50700": 0.02739189721224575,
+          "uplift_nsw_score_minus_re75": {
+            "qini_auc_sklift": -0.025297325168310916,
+            "uplift_auc_sklift": -0.036096794106197774
+          }
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_design.py::test_srm",
+      "metrics": [
+        {
+          "statistic": 0.02739189721224575
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.srm_50000_vs_50700": 0.02739189721224575
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_aggregate.py::test_r_aggregates",
+      "metrics": [
+        {
+          "scenario": "nev_dr",
+          "kind": "simple",
+          "result.absolute.value": -0.03995127515517632,
+          "result.se": 0.01203401277018542
+        },
+        {
+          "scenario": "nev_dr",
+          "kind": "group",
+          "result.absolute.value": -0.031018282228748428,
+          "result.se": 0.012446059320997904
+        },
+        {
+          "scenario": "nev_dr",
+          "kind": "event",
+          "result.absolute.value": -0.07723982145731514,
+          "result.se": 0.019964989061849386
+        },
+        {
+          "scenario": "nev_dr",
+          "kind": "calendar",
+          "result.absolute.value": -0.04170043213128222,
+          "result.se": 0.015971851884559955
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "simple",
+          "result.absolute.value": -0.039763625623043676,
+          "result.se": 0.012052424787341892
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "group",
+          "result.absolute.value": -0.030462228112564965,
+          "result.se": 0.01257512013168179
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "event",
+          "result.absolute.value": -0.07739931397058472,
+          "result.se": 0.019560176946394354
+        },
+        {
+          "scenario": "nyt_dr",
+          "kind": "calendar",
+          "result.absolute.value": -0.04426708347588368,
+          "result.se": 0.015570904421144881
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "simple",
+          "result.absolute.value": -0.03995127515517632,
+          "result.se": 0.01203401277018542
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "group",
+          "result.absolute.value": -0.031018282228748428,
+          "result.se": 0.012446059320997904
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "event",
+          "result.absolute.value": -0.07723982145731514,
+          "result.se": 0.019964989061849386
+        },
+        {
+          "scenario": "nev_ipw",
+          "kind": "calendar",
+          "result.absolute.value": -0.04170043213128222,
+          "result.se": 0.015971851884559955
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "simple",
+          "result.absolute.value": -0.04196861242154323,
+          "result.se": 0.011444829768215075
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "group",
+          "result.absolute.value": -0.03292924022900418,
+          "result.se": 0.011860308766261665
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "event",
+          "result.absolute.value": -0.08078174533376155,
+          "result.se": 0.01874585471147551
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "kind": "calendar",
+          "result.absolute.value": -0.04453233135317452,
+          "result.se": 0.014885027813048346
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.r_did_aggte": [
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "simple",
+            "egt": null,
+            "att_egt": null,
+            "se_egt": null,
+            "overall_att": -0.039951275155176,
+            "overall_se": 0.012034012770185
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "group",
+            "egt": 2004.0,
+            "att_egt": -0.079749126574729,
+            "se_egt": 0.026367799435027,
+            "overall_att": -0.031018282228748,
+            "overall_se": 0.012446059320998
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "group",
+            "egt": 2006.0,
+            "att_egt": -0.02290953924954,
+            "se_egt": 0.016703330255162,
+            "overall_att": -0.031018282228748,
+            "overall_se": 0.012446059320998
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "group",
+            "egt": 2007.0,
+            "att_egt": -0.026054410719197,
+            "se_egt": 0.016655435349252,
+            "overall_att": -0.031018282228748,
+            "overall_se": 0.012446059320998
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "dynamic",
+            "egt": -3.0,
+            "att_egt": 0.030506655583293,
+            "se_egt": 0.01503356028013,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "dynamic",
+            "egt": -2.0,
+            "att_egt": -0.000563084626385,
+            "se_egt": 0.01329164473655,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "dynamic",
+            "egt": -1.0,
+            "att_egt": -0.02445874497117,
+            "se_egt": 0.014236402210519,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "dynamic",
+            "egt": 0.0,
+            "att_egt": -0.019931816789259,
+            "se_egt": 0.011826364058058,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "dynamic",
+            "egt": 1.0,
+            "att_egt": -0.050957367065194,
+            "se_egt": 0.016893476268678,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "dynamic",
+            "egt": 2.0,
+            "att_egt": -0.137258738889403,
+            "se_egt": 0.036435664287686,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "dynamic",
+            "egt": 3.0,
+            "att_egt": -0.100811363085404,
+            "se_egt": 0.034359225834673,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "calendar",
+            "egt": 2004.0,
+            "att_egt": -0.010503246220962,
+            "se_egt": 0.023251036368166,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "calendar",
+            "egt": 2005.0,
+            "att_egt": -0.070423158103147,
+            "se_egt": 0.030984766757277,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "calendar",
+            "egt": 2006.0,
+            "att_egt": -0.048815984265043,
+            "se_egt": 0.0201258612605,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "type": "calendar",
+            "egt": 2007.0,
+            "att_egt": -0.037059339935977,
+            "se_egt": 0.013747079141118,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "simple",
+            "egt": null,
+            "att_egt": null,
+            "se_egt": null,
+            "overall_att": -0.039763625623044,
+            "overall_se": 0.012052424787342
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "group",
+            "egt": 2004.0,
+            "att_egt": -0.083694293038016,
+            "se_egt": 0.025701599768007,
+            "overall_att": -0.030462228112565,
+            "overall_se": 0.012575120131682
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "group",
+            "egt": 2006.0,
+            "att_egt": -0.018281797613121,
+            "se_egt": 0.0159222358245,
+            "overall_att": -0.030462228112565,
+            "overall_se": 0.012575120131682
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "group",
+            "egt": 2007.0,
+            "att_egt": -0.026054410719197,
+            "se_egt": 0.016655435349252,
+            "overall_att": -0.030462228112565,
+            "overall_se": 0.012575120131682
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "dynamic",
+            "egt": -3.0,
+            "att_egt": 0.029759364761031,
+            "se_egt": 0.014533541638651,
+            "overall_att": -0.077399313970585,
+            "overall_se": 0.019560176946394
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "dynamic",
+            "egt": -2.0,
+            "att_egt": -0.002446153886065,
+            "se_egt": 0.013120350434271,
+            "overall_att": -0.077399313970585,
+            "overall_se": 0.019560176946394
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "dynamic",
+            "egt": -1.0,
+            "att_egt": -0.024268903414508,
+            "se_egt": 0.014463681675802,
+            "overall_att": -0.077399313970585,
+            "overall_se": 0.019560176946394
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "dynamic",
+            "egt": 0.0,
+            "att_egt": -0.018922199083425,
+            "se_egt": 0.012044568689269,
+            "overall_att": -0.077399313970585,
+            "overall_se": 0.019560176946394
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "dynamic",
+            "egt": 1.0,
+            "att_egt": -0.053589347384832,
+            "se_egt": 0.016946385539125,
+            "overall_att": -0.077399313970585,
+            "overall_se": 0.019560176946394
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "dynamic",
+            "egt": 2.0,
+            "att_egt": -0.136274346328678,
+            "se_egt": 0.03540338496891,
+            "overall_att": -0.077399313970585,
+            "overall_se": 0.019560176946394
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "dynamic",
+            "egt": 3.0,
+            "att_egt": -0.100811363085404,
+            "se_egt": 0.034359225834673,
+            "overall_att": -0.077399313970585,
+            "overall_se": 0.019560176946394
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "calendar",
+            "egt": 2004.0,
+            "att_egt": -0.019372363675922,
+            "se_egt": 0.022310112883681,
+            "overall_att": -0.044267083475884,
+            "overall_se": 0.015570904421145
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "calendar",
+            "egt": 2005.0,
+            "att_egt": -0.078319099062061,
+            "se_egt": 0.030390228543397,
+            "overall_att": -0.044267083475884,
+            "overall_se": 0.015570904421145
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "calendar",
+            "egt": 2006.0,
+            "att_egt": -0.042317531229575,
+            "se_egt": 0.019056257643167,
+            "overall_att": -0.044267083475884,
+            "overall_se": 0.015570904421145
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "type": "calendar",
+            "egt": 2007.0,
+            "att_egt": -0.037059339935977,
+            "se_egt": 0.013747079141118,
+            "overall_att": -0.044267083475884,
+            "overall_se": 0.015570904421145
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "simple",
+            "egt": null,
+            "att_egt": null,
+            "se_egt": null,
+            "overall_att": -0.041968612421543,
+            "overall_se": 0.011444829768215
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "group",
+            "egt": 2004.0,
+            "att_egt": -0.085132985014512,
+            "se_egt": 0.024251216397113,
+            "overall_att": -0.032929240229004,
+            "overall_se": 0.011860308766262
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "group",
+            "egt": 2006.0,
+            "att_egt": -0.020385055751465,
+            "se_egt": 0.01740250325382,
+            "overall_att": -0.032929240229004,
+            "overall_se": 0.011860308766262
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "group",
+            "egt": 2007.0,
+            "att_egt": -0.028789488193824,
+            "se_egt": 0.016167867253692,
+            "overall_att": -0.032929240229004,
+            "overall_se": 0.011860308766262
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "dynamic",
+            "egt": -3.0,
+            "att_egt": 0.02636583174698,
+            "se_egt": 0.014018949322675,
+            "overall_att": -0.080781745333762,
+            "overall_se": 0.018745854711476
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "dynamic",
+            "egt": -2.0,
+            "att_egt": -0.0041297120123,
+            "se_egt": 0.012917470743067,
+            "overall_att": -0.080781745333762,
+            "overall_se": 0.018745854711476
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "dynamic",
+            "egt": -1.0,
+            "att_egt": -0.023464954753838,
+            "se_egt": 0.014441649956452,
+            "overall_att": -0.080781745333762,
+            "overall_se": 0.018745854711476
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "dynamic",
+            "egt": 0.0,
+            "att_egt": -0.021146736691845,
+            "se_egt": 0.01148104439291,
+            "overall_att": -0.080781745333762,
+            "overall_se": 0.018745854711476
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "dynamic",
+            "egt": 1.0,
+            "att_egt": -0.053355865341567,
+            "se_egt": 0.016293073825342,
+            "overall_att": -0.080781745333762,
+            "overall_se": 0.018745854711476
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "dynamic",
+            "egt": 2.0,
+            "att_egt": -0.141080104628588,
+            "se_egt": 0.034836286953618,
+            "overall_att": -0.080781745333762,
+            "overall_se": 0.018745854711476
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "dynamic",
+            "egt": 3.0,
+            "att_egt": -0.107544274673046,
+            "se_egt": 0.032737692643412,
+            "overall_att": -0.080781745333762,
+            "overall_se": 0.018745854711476
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "calendar",
+            "egt": 2004.0,
+            "att_egt": -0.014911237790361,
+            "se_egt": 0.02205569307632,
+            "overall_att": -0.044532331353174,
+            "overall_se": 0.014885027813048
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "calendar",
+            "egt": 2005.0,
+            "att_egt": -0.076996322966051,
+            "se_egt": 0.02835974551015,
+            "overall_att": -0.044532331353174,
+            "overall_se": 0.014885027813048
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "calendar",
+            "egt": 2006.0,
+            "att_egt": -0.046516351525265,
+            "se_egt": 0.020998373312028,
+            "overall_att": -0.044532331353174,
+            "overall_se": 0.014885027813048
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "type": "calendar",
+            "egt": 2007.0,
+            "att_egt": -0.03970541313102,
+            "se_egt": 0.012865859674984,
+            "overall_att": -0.044532331353174,
+            "overall_se": 0.014885027813048
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "simple",
+            "egt": null,
+            "att_egt": null,
+            "se_egt": null,
+            "overall_att": -0.039951275155176,
+            "overall_se": 0.012034012770185
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "group",
+            "egt": 2004.0,
+            "att_egt": -0.079749126574729,
+            "se_egt": 0.026367799435027,
+            "overall_att": -0.031018282228748,
+            "overall_se": 0.012446059320998
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "group",
+            "egt": 2006.0,
+            "att_egt": -0.02290953924954,
+            "se_egt": 0.016703330255162,
+            "overall_att": -0.031018282228748,
+            "overall_se": 0.012446059320998
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "group",
+            "egt": 2007.0,
+            "att_egt": -0.026054410719197,
+            "se_egt": 0.016655435349252,
+            "overall_att": -0.031018282228748,
+            "overall_se": 0.012446059320998
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "dynamic",
+            "egt": -3.0,
+            "att_egt": 0.030506655583293,
+            "se_egt": 0.01503356028013,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "dynamic",
+            "egt": -2.0,
+            "att_egt": -0.000563084626385,
+            "se_egt": 0.01329164473655,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "dynamic",
+            "egt": -1.0,
+            "att_egt": -0.02445874497117,
+            "se_egt": 0.014236402210519,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "dynamic",
+            "egt": 0.0,
+            "att_egt": -0.019931816789259,
+            "se_egt": 0.011826364058058,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "dynamic",
+            "egt": 1.0,
+            "att_egt": -0.050957367065194,
+            "se_egt": 0.016893476268678,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "dynamic",
+            "egt": 2.0,
+            "att_egt": -0.137258738889403,
+            "se_egt": 0.036435664287686,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "dynamic",
+            "egt": 3.0,
+            "att_egt": -0.100811363085404,
+            "se_egt": 0.034359225834673,
+            "overall_att": -0.077239821457315,
+            "overall_se": 0.019964989061849
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "calendar",
+            "egt": 2004.0,
+            "att_egt": -0.010503246220962,
+            "se_egt": 0.023251036368166,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "calendar",
+            "egt": 2005.0,
+            "att_egt": -0.070423158103147,
+            "se_egt": 0.030984766757277,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "calendar",
+            "egt": 2006.0,
+            "att_egt": -0.048815984265043,
+            "se_egt": 0.0201258612605,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "type": "calendar",
+            "egt": 2007.0,
+            "att_egt": -0.037059339935977,
+            "se_egt": 0.013747079141118,
+            "overall_att": -0.041700432131282,
+            "overall_se": 0.01597185188456
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_cells.py::test_r_cells",
+      "metrics": [
+        {
+          "scenario": "nev_dr",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.010503246220962395,
+              "se": 0.023251036368166327
+            },
+            "(2004, 2005)": {
+              "att": -0.07042315810314673,
+              "se": 0.030984766757276648
+            },
+            "(2004, 2006)": {
+              "att": -0.13725873888940324,
+              "se": 0.03643566428768648
+            },
+            "(2004, 2007)": {
+              "att": -0.10081136308540416,
+              "se": 0.03435922583467326
+            },
+            "(2006, 2004)": {
+              "att": 0.006520112424233004,
+              "se": 0.023326805141804713
+            },
+            "(2006, 2005)": {
+              "att": -0.0027508187505188124,
+              "se": 0.019558561035881657
+            },
+            "(2006, 2006)": {
+              "att": -0.004594606952863043,
+              "se": 0.017755196659276284
+            },
+            "(2006, 2007)": {
+              "att": -0.04122447154621747,
+              "se": 0.020229180704106835
+            },
+            "(2007, 2004)": {
+              "att": 0.030506655583292824,
+              "se": 0.015033560280130037
+            },
+            "(2007, 2005)": {
+              "att": -0.0027258928861162626,
+              "se": 0.016395832895534427
+            },
+            "(2007, 2006)": {
+              "att": -0.031087119389688875,
+              "se": 0.0178775113133435
+            },
+            "(2007, 2007)": {
+              "att": -0.02605441071919662,
+              "se": 0.01665543534925217
+            }
+          }
+        },
+        {
+          "scenario": "nyt_dr",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.019372363675922148,
+              "se": 0.022310112883680584
+            },
+            "(2004, 2005)": {
+              "att": -0.07831909906206069,
+              "se": 0.030390228543397242
+            },
+            "(2004, 2006)": {
+              "att": -0.13627434632867796,
+              "se": 0.035403384968910045
+            },
+            "(2004, 2007)": {
+              "att": -0.10081136308540416,
+              "se": 0.03435922583467326
+            },
+            "(2006, 2004)": {
+              "att": -0.002562550942611,
+              "se": 0.02253023514533881
+            },
+            "(2006, 2005)": {
+              "att": -0.0019392460957887436,
+              "se": 0.019042158605818947
+            },
+            "(2006, 2006)": {
+              "att": 0.004660876319976151,
+              "se": 0.01633558424682359
+            },
+            "(2006, 2007)": {
+              "att": -0.04122447154621747,
+              "se": 0.020229180704106835
+            },
+            "(2007, 2004)": {
+              "att": 0.02975936476103115,
+              "se": 0.01453354163865146
+            },
+            "(2007, 2005)": {
+              "att": -0.0024106128000969153,
+              "se": 0.016031296375517846
+            },
+            "(2007, 2006)": {
+              "att": -0.031087119389688875,
+              "se": 0.0178775113133435
+            },
+            "(2007, 2007)": {
+              "att": -0.02605441071919662,
+              "se": 0.01665543534925217
+            }
+          }
+        },
+        {
+          "scenario": "nev_ipw",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.010503246220962395,
+              "se": 0.023251036368166327
+            },
+            "(2004, 2005)": {
+              "att": -0.07042315810314673,
+              "se": 0.030984766757276648
+            },
+            "(2004, 2006)": {
+              "att": -0.13725873888940324,
+              "se": 0.03643566428768648
+            },
+            "(2004, 2007)": {
+              "att": -0.10081136308540416,
+              "se": 0.03435922583467326
+            },
+            "(2006, 2004)": {
+              "att": 0.006520112424233004,
+              "se": 0.023326805141804713
+            },
+            "(2006, 2005)": {
+              "att": -0.0027508187505188124,
+              "se": 0.019558561035881657
+            },
+            "(2006, 2006)": {
+              "att": -0.004594606952863043,
+              "se": 0.017755196659276284
+            },
+            "(2006, 2007)": {
+              "att": -0.04122447154621747,
+              "se": 0.020229180704106835
+            },
+            "(2007, 2004)": {
+              "att": 0.030506655583292824,
+              "se": 0.015033560280130037
+            },
+            "(2007, 2005)": {
+              "att": -0.0027258928861162626,
+              "se": 0.016395832895534427
+            },
+            "(2007, 2006)": {
+              "att": -0.031087119389688875,
+              "se": 0.0178775113133435
+            },
+            "(2007, 2007)": {
+              "att": -0.02605441071919662,
+              "se": 0.01665543534925217
+            }
+          }
+        },
+        {
+          "scenario": "nev_reg_cov",
+          "cells[['att', 'se']].to_dict('index')": {
+            "(2004, 2004)": {
+              "att": -0.014911237790360991,
+              "se": 0.022055693076319587
+            },
+            "(2004, 2005)": {
+              "att": -0.07699632296605127,
+              "se": 0.028359745510149647
+            },
+            "(2004, 2006)": {
+              "att": -0.14108010462858767,
+              "se": 0.03483628695361846
+            },
+            "(2004, 2007)": {
+              "att": -0.10754427467304639,
+              "se": 0.03273769264341198
+            },
+            "(2006, 2004)": {
+              "att": -0.002066058118439538,
+              "se": 0.022122286483577985
+            },
+            "(2006, 2005)": {
+              "att": -0.006968283067270735,
+              "se": 0.01834578562936947
+            },
+            "(2006, 2006)": {
+              "att": 0.0007655250263959102,
+              "se": 0.019195907032878504
+            },
+            "(2006, 2007)": {
+              "att": -0.04153563652932529,
+              "se": 0.01971687364537287
+            },
+            "(2007, 2004)": {
+              "att": 0.026365831746980265,
+              "se": 0.014018949322675113
+            },
+            "(2007, 2005)": {
+              "att": -0.004759835338669518,
+              "se": 0.015669966037328925
+            },
+            "(2007, 2006)": {
+              "att": -0.028502106413859026,
+              "se": 0.018132065892470264
+            },
+            "(2007, 2007)": {
+              "att": -0.028789488193824275,
+              "se": 0.016167867253691823
+            }
+          }
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.r_did_attgt": [
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.010503246220962,
+            "se": 0.023251036368166
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.070423158103147,
+            "se": 0.030984766757277
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.137258738889403,
+            "se": 0.036435664287686
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2004,
+            "att": 0.006520112424233,
+            "se": 0.023326805141805
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.002750818750519,
+            "se": 0.019558561035882
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2006,
+            "att": -0.004594606952863,
+            "se": 0.017755196659276
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.030506655583293,
+            "se": 0.01503356028013
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002725892886116,
+            "se": 0.016395832895534
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.019372363675922,
+            "se": 0.022310112883681
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.078319099062061,
+            "se": 0.030390228543397
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.136274346328678,
+            "se": 0.03540338496891
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2004,
+            "att": -0.002562550942611,
+            "se": 0.022530235145339
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.001939246095789,
+            "se": 0.019042158605819
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2006,
+            "att": 0.004660876319976,
+            "se": 0.016335584246824
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.029759364761031,
+            "se": 0.014533541638651
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002410612800097,
+            "se": 0.016031296375518
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.014911237790361,
+            "se": 0.02205569307632
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.076996322966051,
+            "se": 0.02835974551015
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.141080104628588,
+            "se": 0.034836286953618
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.107544274673046,
+            "se": 0.032737692643412
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2004,
+            "att": -0.00206605811844,
+            "se": 0.022122286483578
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.006968283067271,
+            "se": 0.01834578562937
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2006,
+            "att": 0.000765525026396,
+            "se": 0.019195907032878
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041535636529325,
+            "se": 0.019716873645373
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.02636583174698,
+            "se": 0.014018949322675
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.004759835338669,
+            "se": 0.015669966037329
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.028502106413859,
+            "se": 0.01813206589247
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.028789488193824,
+            "se": 0.016167867253692
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.010503246220962,
+            "se": 0.023251036368166
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.070423158103147,
+            "se": 0.030984766757277
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.137258738889403,
+            "se": 0.036435664287686
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2004,
+            "att": 0.006520112424233,
+            "se": 0.023326805141805
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.002750818750519,
+            "se": 0.019558561035882
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2006,
+            "att": -0.004594606952863,
+            "se": 0.017755196659276
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.030506655583293,
+            "se": 0.01503356028013
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002725892886116,
+            "se": 0.016395832895534
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_cells.py::test_lpop[dr]",
+      "metrics": [
+        {
+          "e.absolute.value": -0.04175149709306422,
+          "e.se": 0.011502919956817874
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.cs_never_dr_lpop": [
+          -0.041751497093064055,
+          0.011502919956817919
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_cells.py::test_lpop[ipw]",
+      "metrics": [
+        {
+          "e.absolute.value": -0.04177708219913919,
+          "e.se": 0.01149971936398139
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.cs_never_ipw_lpop": [
+          -0.041777082199140336,
+          0.011499719363981285
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_cells.py::test_castle[first_post_year-0]",
+      "metrics": [
+        {
+          "e.absolute.value": 0.01940280800157565,
+          "e.se": 0.03838864669140263
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_first_post_year.cs_never_dr": [
+          0.019402808001575664,
+          0.03838864669140263
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_cells.py::test_castle[one_year_earlier--1]",
+      "metrics": [
+        {
+          "e.absolute.value": 0.11038303545755612,
+          "e.se": 0.038724239502177335
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_one_year_earlier.cs_never_dr": [
+          0.11038303545755614,
+          0.03872423950217733
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_diagnostics.py::test_bacon[first_post_year-0]",
+      "metrics": [
+        {
+          "result.weight @ result.estimate": 0.06939842928390741
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_first_post_year.bacon": {
+          "total_weight_treated_vs_never": 0.8988088354342546,
+          "weighted_avg_treated_vs_never": 0.07843799079698618,
+          "total_weight_earlier_vs_later": 0.07707875563779348,
+          "weighted_avg_earlier_vs_later": -0.028577158796277684,
+          "total_weight_later_vs_earlier": 0.0241124089279519,
+          "weighted_avg_later_vs_earlier": 0.04563467569059611
+        },
+        "did_castle.cohort_first_post_year.twfe": [
+          0.0693984292839074,
+          0.05585963526006199
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_diagnostics.py::test_bacon[one_year_earlier--1]",
+      "metrics": [
+        {
+          "result.weight @ result.estimate": 0.08181161693064741
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_one_year_earlier.bacon": {
+          "total_weight_treated_vs_never": 0.9083385711292689,
+          "weighted_avg_treated_vs_never": 0.08796249116793367,
+          "total_weight_earlier_vs_later": 0.05976325162371676,
+          "weighted_avg_earlier_vs_later": -0.005541978751641469,
+          "total_weight_later_vs_earlier": 0.03189817724701447,
+          "weighted_avg_later_vs_earlier": 0.07032063441910767
+        },
+        "did_castle.cohort_one_year_earlier.twfe": [
+          0.0818116169306474,
+          0.0588742180792229
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_imputation.py::test_imputation[bjs-imputation_bjs-None]",
+      "metrics": [
+        {
+          "e.absolute.value": -0.04770991827845242,
+          "e.se": 0.01322248865001657
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.imputation_bjs": [
+          -0.04770991827781727,
+          0.013222488650016434
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_imputation.py::test_imputation[bjs-imputation_bjs-0]",
+      "metrics": [
+        {
+          "e.absolute.value": 0.06689983755213036,
+          "e.se": 0.056693550812678385
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_first_post_year.imputation_bjs": [
+          0.06689983756082649,
+          0.05669355081265517
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_imputation.py::test_imputation[bjs-imputation_bjs--1]",
+      "metrics": [
+        {
+          "e.absolute.value": 0.07980154717142487,
+          "e.se": 0.060883979527583246
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_one_year_earlier.imputation_bjs": [
+          0.0798015471927753,
+          0.06088397952756322
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_imputation.py::test_imputation[gmm-two_stage_gardner-None]",
+      "metrics": [
+        {
+          "e.absolute.value": -0.04770991827845242,
+          "e.se": 0.013478408807759412
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.two_stage_gardner": [
+          -0.04770991827781726,
+          0.013478408807759195
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_imputation.py::test_imputation[gmm-two_stage_gardner-0]",
+      "metrics": [
+        {
+          "e.absolute.value": 0.06689983755213036,
+          "e.se": 0.05701448033288181
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_first_post_year.two_stage_gardner": [
+          0.06689983756082646,
+          0.05701448033288182
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_imputation.py::test_imputation[gmm-two_stage_gardner--1]",
+      "metrics": [
+        {
+          "e.absolute.value": 0.07980154717142487,
+          "e.se": 0.06097898814353703
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_one_year_earlier.two_stage_gardner": [
+          0.07980154719277528,
+          0.06097898814353702
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_launch.py::test_launch",
+      "metrics": [
+        {
+          "observed": -0.0189221990834249,
+          "target": -0.018922199083425167
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.r_did_attgt": [
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.010503246220962,
+            "se": 0.023251036368166
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.070423158103147,
+            "se": 0.030984766757277
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.137258738889403,
+            "se": 0.036435664287686
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2004,
+            "att": 0.006520112424233,
+            "se": 0.023326805141805
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.002750818750519,
+            "se": 0.019558561035882
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2006,
+            "att": -0.004594606952863,
+            "se": 0.017755196659276
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.030506655583293,
+            "se": 0.01503356028013
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002725892886116,
+            "se": 0.016395832895534
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.019372363675922,
+            "se": 0.022310112883681
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.078319099062061,
+            "se": 0.030390228543397
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.136274346328678,
+            "se": 0.03540338496891
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2004,
+            "att": -0.002562550942611,
+            "se": 0.022530235145339
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.001939246095789,
+            "se": 0.019042158605819
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2006,
+            "att": 0.004660876319976,
+            "se": 0.016335584246824
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.029759364761031,
+            "se": 0.014533541638651
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002410612800097,
+            "se": 0.016031296375518
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.014911237790361,
+            "se": 0.02205569307632
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.076996322966051,
+            "se": 0.02835974551015
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.141080104628588,
+            "se": 0.034836286953618
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.107544274673046,
+            "se": 0.032737692643412
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2004,
+            "att": -0.00206605811844,
+            "se": 0.022122286483578
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.006968283067271,
+            "se": 0.01834578562937
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2006,
+            "att": 0.000765525026396,
+            "se": 0.019195907032878
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041535636529325,
+            "se": 0.019716873645373
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.02636583174698,
+            "se": 0.014018949322675
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.004759835338669,
+            "se": 0.015669966037329
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.028502106413859,
+            "se": 0.01813206589247
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.028789488193824,
+            "se": 0.016167867253692
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.010503246220962,
+            "se": 0.023251036368166
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.070423158103147,
+            "se": 0.030984766757277
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.137258738889403,
+            "se": 0.036435664287686
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2004,
+            "att": 0.006520112424233,
+            "se": 0.023326805141805
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.002750818750519,
+            "se": 0.019558561035882
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2006,
+            "att": -0.004594606952863,
+            "se": 0.017755196659276
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.030506655583293,
+            "se": 0.01503356028013
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002725892886116,
+            "se": 0.016395832895534
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_launch.py::test_dose_means",
+      "metrics": [
+        {
+          "e.absolute.value": 4.0,
+          "expected": 4
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_did_regression.py::test_regression[None]",
+      "metrics": [
+        {
+          "ref": "twfe",
+          "e.absolute.value": -0.03654893667406673,
+          "e.se": 0.013265155429338793
+        },
+        {
+          "ref": "sun_abraham",
+          "e.absolute.value": -0.039951275155175825,
+          "e.se": 0.011796277441754195
+        },
+        {
+          "ref": "etwfe_wooldridge",
+          "e.absolute.value": -0.04770991827845282,
+          "e.se": 0.01326495778827858
+        },
+        {
+          "ref": "stacked",
+          "e.absolute.value": -0.03155493662268988,
+          "e.se": 0.01550057023814199
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.twfe": [
+          -0.03654893667406694,
+          0.013265155429338886
+        ],
+        "did_mpdta.sun_abraham": [
+          -0.039951275155176345,
+          0.01179627744175445
+        ],
+        "did_mpdta.etwfe_wooldridge": [
+          -0.04770991827845337,
+          0.013264957788278678
+        ],
+        "did_mpdta.stacked": [
+          -0.031554936622689954,
+          0.015500570238141973
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_regression.py::test_regression[0]",
+      "metrics": [
+        {
+          "ref": "twfe",
+          "e.absolute.value": 0.06939842928390737,
+          "e.se": 0.0558596352600619
+        },
+        {
+          "ref": "sun_abraham",
+          "e.absolute.value": 0.019402808001575705,
+          "e.se": 0.03658939307597173
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_first_post_year.twfe": [
+          0.0693984292839074,
+          0.05585963526006199
+        ],
+        "did_castle.cohort_first_post_year.sun_abraham": [
+          0.019402808001575705,
+          0.0365893930759716
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_regression.py::test_regression[-1]",
+      "metrics": [
+        {
+          "ref": "twfe",
+          "e.absolute.value": 0.0818116169306474,
+          "e.se": 0.05887421807922283
+        },
+        {
+          "ref": "sun_abraham",
+          "e.absolute.value": 0.1103830354575562,
+          "e.se": 0.04131688968586385
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_castle.cohort_one_year_earlier.twfe": [
+          0.0818116169306474,
+          0.0588742180792229
+        ],
+        "did_castle.cohort_one_year_earlier.sun_abraham": [
+          0.11038303545755652,
+          0.04131688968586367
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_regression.py::test_event",
+      "metrics": [
+        {
+          "e.tables['event'][['att', 'se']].to_numpy()": [
+            [
+              -0.005285354532720727,
+              0.00865360250756742
+            ],
+            [
+              -0.011297324648151157,
+              0.008524377171968075
+            ],
+            [
+              -0.0026759918117936045,
+              0.007107778795209471
+            ],
+            [
+              -0.001419312252110747,
+              0.0063271020430666364
+            ],
+            [
+              0.0003396635189716725,
+              0.007390982483441781
+            ],
+            [
+              0.046446854159945504,
+              0.009151868019523397
+            ],
+            [
+              0.06920617547902191,
+              0.010350049421623236
+            ]
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "honest.betahat": [
+          -0.005285354532720713,
+          -0.011297324648151153,
+          -0.0026759918117935906,
+          -0.0014193122521107202,
+          0.00033966351897171026,
+          0.046446854159945546,
+          0.06920617547902198
+        ],
+        "honest.se": [
+          0.00865360250756743,
+          0.008524377171968068,
+          0.007107778795209478,
+          0.006327102043066643,
+          0.0073909824834417805,
+          0.009151868019523423,
+          0.010350049421623278
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_did_simple_reference.py::test_mpdta_pair",
+      "metrics": [
+        {
+          "method": "dr",
+          "cov": [],
+          "e.absolute.value": -0.004594606952863043,
+          "e.se": 0.017755196659276287
+        },
+        {
+          "method": "reg",
+          "cov": [
+            "lpop"
+          ],
+          "e.absolute.value": 0.0007655250263959102,
+          "e.se": 0.019195907032878497
+        },
+        {
+          "method": "dr",
+          "cov": [
+            "lpop"
+          ],
+          "e.absolute.value": 0.0009613949844391621,
+          "e.se": 0.019401475960878958
+        },
+        {
+          "method": "ipw",
+          "cov": [
+            "lpop"
+          ],
+          "e.absolute.value": 0.001208045239730813,
+          "e.se": 0.0194879291034491
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.r_did_attgt": [
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.010503246220962,
+            "se": 0.023251036368166
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.070423158103147,
+            "se": 0.030984766757277
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.137258738889403,
+            "se": 0.036435664287686
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2004,
+            "att": 0.006520112424233,
+            "se": 0.023326805141805
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.002750818750519,
+            "se": 0.019558561035882
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2006,
+            "att": -0.004594606952863,
+            "se": 0.017755196659276
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.030506655583293,
+            "se": 0.01503356028013
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002725892886116,
+            "se": 0.016395832895534
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nev_dr",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.019372363675922,
+            "se": 0.022310112883681
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.078319099062061,
+            "se": 0.030390228543397
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.136274346328678,
+            "se": 0.03540338496891
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2004,
+            "att": -0.002562550942611,
+            "se": 0.022530235145339
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.001939246095789,
+            "se": 0.019042158605819
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2006,
+            "att": 0.004660876319976,
+            "se": 0.016335584246824
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.029759364761031,
+            "se": 0.014533541638651
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002410612800097,
+            "se": 0.016031296375518
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nyt_dr",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.014911237790361,
+            "se": 0.02205569307632
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.076996322966051,
+            "se": 0.02835974551015
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.141080104628588,
+            "se": 0.034836286953618
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.107544274673046,
+            "se": 0.032737692643412
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2004,
+            "att": -0.00206605811844,
+            "se": 0.022122286483578
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.006968283067271,
+            "se": 0.01834578562937
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2006,
+            "att": 0.000765525026396,
+            "se": 0.019195907032878
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041535636529325,
+            "se": 0.019716873645373
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.02636583174698,
+            "se": 0.014018949322675
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.004759835338669,
+            "se": 0.015669966037329
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.028502106413859,
+            "se": 0.01813206589247
+          },
+          {
+            "scenario": "mpdta_nev_reg_cov",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.028789488193824,
+            "se": 0.016167867253692
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2004,
+            "att": -0.010503246220962,
+            "se": 0.023251036368166
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2005,
+            "att": -0.070423158103147,
+            "se": 0.030984766757277
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2006,
+            "att": -0.137258738889403,
+            "se": 0.036435664287686
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2004,
+            "t": 2007,
+            "att": -0.100811363085404,
+            "se": 0.034359225834673
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2004,
+            "att": 0.006520112424233,
+            "se": 0.023326805141805
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2005,
+            "att": -0.002750818750519,
+            "se": 0.019558561035882
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2006,
+            "att": -0.004594606952863,
+            "se": 0.017755196659276
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2006,
+            "t": 2007,
+            "att": -0.041224471546218,
+            "se": 0.020229180704107
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2004,
+            "att": 0.030506655583293,
+            "se": 0.01503356028013
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2005,
+            "att": -0.002725892886116,
+            "se": 0.016395832895534
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2006,
+            "att": -0.031087119389689,
+            "se": 0.017877511313344
+          },
+          {
+            "scenario": "mpdta_nev_ipw",
+            "group": 2007,
+            "t": 2007,
+            "att": -0.026054410719197,
+            "se": 0.016655435349252
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_dml.py::test_dml[plr]",
+      "metrics": [
+        {
+          "key": "plr",
+          "dtype": "float64",
+          "results[-1]": [
+            5923.358031342353,
+            1531.0088497426486
+          ]
+        },
+        {
+          "key": "plr",
+          "dtype": "float32",
+          "results[-1]": [
+            5923.358031342353,
+            1531.0088497426486
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "dml": {
+          "n": 9915,
+          "covariates": [
+            "age",
+            "inc",
+            "educ",
+            "fsize",
+            "marr",
+            "twoearn",
+            "db",
+            "pira",
+            "hown"
+          ],
+          "folds": "номер строки % 5",
+          "learners": "LinearRegression; StandardScaler + LogisticRegression(C=1e6)",
+          "plr": [
+            5923.358031342352,
+            1531.0088497426486
+          ],
+          "irm_ate": [
+            1734.5464262881085,
+            3809.0964969782585
+          ],
+          "trap_float32_unscaled_irm_ate": [
+            4274.811992421442,
+            2377.9116822801934
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_dml.py::test_dml[irm_ate]",
+      "metrics": [
+        {
+          "key": "irm_ate",
+          "dtype": "float64",
+          "results[-1]": [
+            1734.5464262881085,
+            3809.096496978258
+          ]
+        },
+        {
+          "key": "irm_ate",
+          "dtype": "float32",
+          "results[-1]": [
+            1734.5464262881085,
+            3809.096496978258
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "dml": {
+          "n": 9915,
+          "covariates": [
+            "age",
+            "inc",
+            "educ",
+            "fsize",
+            "marr",
+            "twoearn",
+            "db",
+            "pira",
+            "hown"
+          ],
+          "folds": "номер строки % 5",
+          "learners": "LinearRegression; StandardScaler + LogisticRegression(C=1e6)",
+          "plr": [
+            5923.358031342352,
+            1531.0088497426486
+          ],
+          "irm_ate": [
+            1734.5464262881085,
+            3809.0964969782585
+          ],
+          "trap_float32_unscaled_irm_ate": [
+            4274.811992421442,
+            2377.9116822801934
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_experiment.py::test_nsw[mean]",
+      "metrics": [
+        {
+          "method": "mean",
+          "result.absolute": [
+            1794.3423818501024,
+            474.0104511878344,
+            3114.6743125123703
+          ],
+          "result.p_value": 0.00789297830550185,
+          "result.relative": [
+            0.39394527543396385,
+            0.09662119562947236,
+            0.7527779356954835
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.mean": {
+          "control": 4554.801120215196,
+          "treatment": 6349.143502065298,
+          "effect_size": 1794.3423818501024,
+          "effect_size_ci_lower": 474.0104511878344,
+          "effect_size_ci_upper": 3114.6743125123703,
+          "rel_effect_size": 0.39394527543396385,
+          "rel_effect_size_ci_lower": 0.10578036966062054,
+          "rel_effect_size_ci_upper": 0.7572055755529723,
+          "pvalue": 0.00789297830550186,
+          "statistic": 2.6741454879988025
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_experiment.py::test_nsw[ratio]",
+      "metrics": [
+        {
+          "method": "ratio",
+          "result.absolute": [
+            162.19799862059529,
+            34.999330172670454,
+            289.3966670685201
+          ],
+          "result.p_value": 0.012611359241740203,
+          "result.relative": [
+            0.359253505808834,
+            0.07181230040666542,
+            0.707381814216439
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.ratio": {
+          "control": 451.4861956751623,
+          "treatment": 613.6841942957576,
+          "effect_size": 162.19799862059529,
+          "effect_size_ci_lower": 34.999330172670454,
+          "effect_size_ci_upper": 289.3966670685201,
+          "rel_effect_size": 0.359253505808834,
+          "rel_effect_size_ci_lower": 0.07997386311484167,
+          "rel_effect_size_ci_upper": 0.7107544507835373,
+          "pvalue": 0.012611359241740198,
+          "statistic": 2.508816180494362
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_explain.py::test_formulas",
+      "metrics": [
+        {
+          "key": "lmdi.contributions",
+          "result.table.contribution.tolist()": [
+            19.896795582073093,
+            -11.498018552105151,
+            10.401222970032046
+          ]
+        },
+        {
+          "key": "shapley_product",
+          "result.table.contribution.tolist()": [
+            19.933333333333326,
+            -11.566666666666675,
+            10.433333333333334
+          ]
+        },
+        {
+          "table.contribution.to_dict()": {
+            "rate": -6.938893903907228e-18,
+            "mix": 0.037999999999999985
+          }
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "formulas.lmdi.contributions": [
+          19.896795582073104,
+          -11.49801855210516,
+          10.40122297003206
+        ],
+        "formulas.shapley_product": [
+          19.933333333333326,
+          -11.566666666666675,
+          10.433333333333332
+        ],
+        "formulas.kitagawa": {
+          "rate": -0.0,
+          "mix": 0.038
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_factorial.py::test_hand_contrasts",
+      "metrics": [
+        {
+          "e.absolute.value": 5.0,
+          "value": 5
+        },
+        {
+          "e.absolute.value": 10.0,
+          "value": 10
+        },
+        {
+          "e.absolute.value": 4.0,
+          "value": 4
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_factorial.py::test_cluster_nsw[5]",
+      "metrics": [
+        {
+          "width": 5,
+          "len(sizes)": 89,
+          "diff": 1794.3423818501024,
+          "effect.se": 693.9519134546256
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.mean.effect_size": 1794.3423818501024
+      }
+    },
+    {
+      "scenario": "tests/golden/test_factorial.py::test_cluster_nsw[6]",
+      "metrics": [
+        {
+          "width": 6,
+          "len(sizes)": 75,
+          "diff": 1794.3423818501024,
+          "effect.se": 615.8099800229819
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.mean.effect_size": 1794.3423818501024
+      }
+    },
+    {
+      "scenario": "tests/golden/test_factorial.py::test_cace_nsw[True]",
+      "metrics": [
+        {
+          "full": true,
+          "itt": 1794.3423818501024,
+          "first": 1.0,
+          "beta": 1794.3423818501024,
+          "effect.se": 670.9965444673315
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.mean.effect_size": 1794.3423818501024
+      }
+    },
+    {
+      "scenario": "tests/golden/test_factorial.py::test_cace_nsw[False]",
+      "metrics": [
+        {
+          "full": false,
+          "itt": 1794.3423818501024,
+          "first": 0.39999999999999997,
+          "beta": 4485.855954625256,
+          "effect.se": 1709.3435719931788
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.mean.effect_size": 1794.3423818501024
+      }
+    },
+    {
+      "scenario": "tests/golden/test_factorial.py::test_cluster_ratio_wls",
+      "metrics": [
+        {
+          "e.absolute.value": 0.2580275482093664,
+          "e.se": 0.757782245173997,
+          "e.p_value": 0.7349329035813096
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_factorial.py::test_cluster_ratio_nsw",
+      "metrics": [
+        {
+          "effect.absolute.value": 162.19799862059523,
+          "effect.se": 58.03756647195307,
+          "fit.bse['treat']": 58.0375664719533
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.ratio.effect_size": 162.19799862059529
+      }
+    },
+    {
+      "scenario": "tests/golden/test_fieller.py::test_fieller_welch",
+      "metrics": [
+        {
+          "result[1:]": [
+            0.09662136696146083,
+            0.7527782331891955
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.mean_rel_fieller_welch": [
+          0.09662133455349586,
+          0.7527782320970549
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_fieller.py::test_fieller_welch_float64",
+      "metrics": [
+        {
+          "result[1:]": [
+            0.09662119562947236,
+            0.7527779356954835
+          ],
+          "expected": [
+            0.09662119562947047,
+            0.7527779356954836
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_forward_ols.py::test_forward_orthogonal",
+      "metrics": [
+        {
+          "steps.r2": {
+            "0": 0.8,
+            "1": 1.0
+          },
+          "expected": [
+            0.8,
+            1
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_fuzzy.py::test_fuzzy_senate",
+      "metrics": [
+        {
+          "result.absolute": [
+            7.506502364866776,
+            4.09369866145409,
+            10.919306068279463
+          ],
+          "result.se": 1.7412583753234467
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.rd_senate": {
+          "conventional": {
+            "coef": 7.414130749110434,
+            "se": 1.4587159889061863,
+            "ci": [
+              4.55509994718158,
+              10.273161551039289
+            ]
+          },
+          "bias_corrected": {
+            "coef": 7.506502364866762,
+            "se": 1.4587159889061863,
+            "ci": [
+              4.647471562937907,
+              10.365533166795617
+            ]
+          },
+          "robust": {
+            "coef": 7.506502364866762,
+            "se": 1.7412583753234452,
+            "ci": [
+              4.093698661454082,
+              10.919306068279443
+            ]
+          },
+          "h": 17.75439819268528,
+          "b": 28.028088587700314,
+          "n": [
+            595,
+            702
+          ],
+          "n_eff": [
+            360,
+            323
+          ],
+          "settings": "p=1, q=2, треугольное ядро, bwselect=mserd, vce=nn"
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_geo.py::test_geo_prop99",
+      "metrics": [
+        {
+          "'SDID'": "SDID",
+          "e.absolute.value": -15.605397916328565,
+          "ref": -15.603827872733769,
+          "'ratio'": "ratio",
+          "e.iroas": [
+            -7.8026989581642825,
+            -23.68491114364885,
+            8.079513227320287
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.sdid": {
+          "att": -15.603827872733769,
+          "se_placebo_200_seed1": 10.912483304424256,
+          "se_placebo_all_38_donors": 9.368828092774347,
+          "rank_p_all_38_donors": 0.05128205128205128,
+          "noise_level": 5.49440101857951,
+          "zeta_omega": 10.226232571491234,
+          "unit_weights": {
+            "Arkansas": 0.003442,
+            "Colorado": 0.057513,
+            "Connecticut": 0.078287,
+            "Delaware": 0.070368,
+            "Georgia": 0.001588,
+            "Idaho": 0.031468,
+            "Illinois": 0.053388,
+            "Indiana": 0.010135,
+            "Iowa": 0.025939,
+            "Kansas": 0.021605,
+            "Maine": 0.028211,
+            "Minnesota": 0.039495,
+            "Missouri": 0.007803,
+            "Montana": 0.045135,
+            "Nebraska": 0.047853,
+            "Nevada": 0.124489,
+            "New Hampshire": 0.105048,
+            "New Mexico": 0.040568,
+            "North Carolina": 0.032805,
+            "Ohio": 0.031461,
+            "Pennsylvania": 0.015352,
+            "Rhode Island": 0.001042,
+            "South Dakota": 0.004087,
+            "Texas": 0.009778,
+            "Utah": 0.041518,
+            "West Virginia": 0.033569,
+            "Wisconsin": 0.036667,
+            "Wyoming": 0.001386
+          },
+          "time_weights": {
+            "1986": 0.366471,
+            "1987": 0.206453,
+            "1988": 0.427076
+          }
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_geo_methods_numbers.py::test_prediction_sum",
+      "metrics": [
+        {
+          "e.total.value": 6.0,
+          "expected": 6
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_geo_methods_numbers.py::test_trimmed_location",
+      "metrics": [
+        {
+          "e.absolute.value": 3.0,
+          "expected": 3
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_honest.py::test_att_gt_universal",
+      "metrics": [
+        {
+          "bounds": {
+            "low": {
+              "3": -1.6882315795135883e-05
+            },
+            "high": {
+              "3": 0.0874671403372731
+            }
+          },
+          "expected": [
+            [
+              -1.7e-05,
+              0.087467
+            ]
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_honest.py::test_honest",
+      "metrics": [
+        {
+          "key": "relative_magnitudes_C-LF",
+          "gap": 0.0003571709708303436
+        },
+        {
+          "key": "smoothness_FLCI",
+          "gap": 0.00026213549014214577
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "honest": {
+          "diff_diff_plug_in_RM_2014": {
+            "0.5": [
+              0.02477421196948832,
+              0.06811949635040274
+            ],
+            "1": [
+              0.020463545551309553,
+              0.07243016276858151
+            ],
+            "1.5": [
+              0.01615287913313078,
+              0.07674082918676028
+            ],
+            "2": [
+              0.011842212714952005,
+              0.08105149560493906
+            ]
+          },
+          "event_years": [
+            2008,
+            2009,
+            2010,
+            2011,
+            2012,
+            2014,
+            2015
+          ],
+          "rows": 344,
+          "states": 43,
+          "betahat": [
+            -0.005285354532720713,
+            -0.011297324648151153,
+            -0.0026759918117935906,
+            -0.0014193122521107202,
+            0.00033966351897171026,
+            0.046446854159945546,
+            0.06920617547902198
+          ],
+          "se": [
+            0.00865360250756743,
+            0.008524377171968068,
+            0.007107778795209478,
+            0.006327102043066643,
+            0.0073909824834417805,
+            0.009151868019523423,
+            0.010350049421623278
+          ],
+          "sigma": [
+            [
+              7.488483635897732e-05,
+              6.0398740956444306e-05,
+              4.444619818461196e-05,
+              3.385764706089225e-05,
+              4.328011254743607e-05,
+              4.765880478777995e-05,
+              2.425128699754149e-05
+            ],
+            [
+              6.0398740956444306e-05,
+              7.266500616997032e-05,
+              3.7893302212881495e-05,
+              2.8665780251485035e-05,
+              4.543320628403795e-05,
+              4.428850119318115e-05,
+              2.824655042984637e-05
+            ],
+            [
+              4.444619818461193e-05,
+              3.7893302212881474e-05,
+              5.052051940162949e-05,
+              2.6736794324839234e-05,
+              2.7781935676740827e-05,
+              3.060644108905568e-05,
+              9.637533882668971e-06
+            ],
+            [
+              3.385764706089225e-05,
+              2.8665780251485035e-05,
+              2.6736794324839258e-05,
+              4.003222026337809e-05,
+              2.4128599757164207e-05,
+              2.3808682090736272e-05,
+              2.923878143363845e-06
+            ],
+            [
+              4.328011254743605e-05,
+              4.543320628403794e-05,
+              2.7781935676740827e-05,
+              2.412859975716417e-05,
+              5.4626622070543225e-05,
+              3.682531051743195e-05,
+              9.722947502418294e-06
+            ],
+            [
+              4.765880478777996e-05,
+              4.4288501193181155e-05,
+              3.060644108905571e-05,
+              2.380868209073626e-05,
+              3.682531051743195e-05,
+              8.37566882467756e-05,
+              6.32139796253379e-05
+            ],
+            [
+              2.4251286997541487e-05,
+              2.8246550429846366e-05,
+              9.637533882668996e-06,
+              2.923878143363835e-06,
+              9.722947502418324e-06,
+              6.321397962533791e-05,
+              0.00010712352303004436
+            ]
+          ],
+          "published_R_HonestDiD_2014": {
+            "relative_magnitudes_C-LF": {
+              "0.5": [
+                0.0241,
+                0.0673
+              ],
+              "1": [
+                0.0171,
+                0.072
+              ],
+              "1.5": [
+                0.00859,
+                0.0796
+              ],
+              "2": [
+                -0.00107,
+                0.0883
+              ]
+            },
+            "smoothness_FLCI": {
+              "0": [
+                0.0259,
+                0.0607
+              ],
+              "0.01": [
+                0.0132,
+                0.0787
+              ],
+              "0.02": [
+                0.00286,
+                0.0907
+              ],
+              "0.03": [
+                -0.00714,
+                0.101
+              ],
+              "0.04": [
+                -0.0171,
+                0.111
+              ],
+              "0.05": [
+                -0.0271,
+                0.121
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_honest.py::test_honest_benchmark",
+      "metrics": [
+        {
+          "kind": "relative",
+          "breakdown": "2.0"
+        },
+        {
+          "kind": "smoothness",
+          "breakdown": "0.03"
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_interference.py::test_network_numbers",
+      "metrics": [
+        {
+          "e.absolute.value": 4.0,
+          "expected": 4
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_interference.py::test_cluster_numbers",
+      "metrics": [
+        {
+          "[e.absolute.value for e in table]": [
+            3.0,
+            1.0,
+            4.0,
+            2.5
+          ],
+          "expected": [
+            3,
+            1,
+            4,
+            2.5
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_interference.py::test_simulated_probabilities",
+      "metrics": [
+        {
+          "e.absolute.value": 3.859379155743001,
+          "expected": 3.857142857142857
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_iv.py::test_card[False-tsls]",
+      "metrics": [
+        {
+          "method.__name__": "tsls",
+          "mode": "classic",
+          "max(errors)": 3.803100057098163e-10
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.card": {
+          "n": 3003,
+          "controls": "exper + black + south + married + smsa",
+          "ols": [
+            0.07117285097180247,
+            0.0034824052009311593
+          ],
+          "tsls_classic": [
+            0.12416423548802413,
+            0.0499558022529212
+          ],
+          "tsls_robust": [
+            0.12416423548802413,
+            0.0491577302986172
+          ],
+          "first_stage_F_classic": 15.76666113865426,
+          "first_stage_F_HC1": 16.515285602776313,
+          "anderson_rubin_ci_classic": [
+            0.027397566306130224,
+            0.2552873489901633
+          ],
+          "anderson_rubin_ci_HC1": [
+            0.031098289811023465,
+            0.25444517350229984
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_iv.py::test_card[False-liml]",
+      "metrics": [
+        {
+          "method.__name__": "liml",
+          "mode": "classic",
+          "max(errors)": 3.803100057098163e-10
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.card": {
+          "n": 3003,
+          "controls": "exper + black + south + married + smsa",
+          "ols": [
+            0.07117285097180247,
+            0.0034824052009311593
+          ],
+          "tsls_classic": [
+            0.12416423548802413,
+            0.0499558022529212
+          ],
+          "tsls_robust": [
+            0.12416423548802413,
+            0.0491577302986172
+          ],
+          "first_stage_F_classic": 15.76666113865426,
+          "first_stage_F_HC1": 16.515285602776313,
+          "anderson_rubin_ci_classic": [
+            0.027397566306130224,
+            0.2552873489901633
+          ],
+          "anderson_rubin_ci_HC1": [
+            0.031098289811023465,
+            0.25444517350229984
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_iv.py::test_card[True-tsls]",
+      "metrics": [
+        {
+          "method.__name__": "tsls",
+          "mode": "HC1",
+          "max(errors)": 3.803100057098163e-10
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.card": {
+          "n": 3003,
+          "controls": "exper + black + south + married + smsa",
+          "ols": [
+            0.07117285097180247,
+            0.0034824052009311593
+          ],
+          "tsls_classic": [
+            0.12416423548802413,
+            0.0499558022529212
+          ],
+          "tsls_robust": [
+            0.12416423548802413,
+            0.0491577302986172
+          ],
+          "first_stage_F_classic": 15.76666113865426,
+          "first_stage_F_HC1": 16.515285602776313,
+          "anderson_rubin_ci_classic": [
+            0.027397566306130224,
+            0.2552873489901633
+          ],
+          "anderson_rubin_ci_HC1": [
+            0.031098289811023465,
+            0.25444517350229984
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_iv.py::test_card[True-liml]",
+      "metrics": [
+        {
+          "method.__name__": "liml",
+          "mode": "HC1",
+          "max(errors)": 3.803100057098163e-10
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.card": {
+          "n": 3003,
+          "controls": "exper + black + south + married + smsa",
+          "ols": [
+            0.07117285097180247,
+            0.0034824052009311593
+          ],
+          "tsls_classic": [
+            0.12416423548802413,
+            0.0499558022529212
+          ],
+          "tsls_robust": [
+            0.12416423548802413,
+            0.0491577302986172
+          ],
+          "first_stage_F_classic": 15.76666113865426,
+          "first_stage_F_HC1": 16.515285602776313,
+          "anderson_rubin_ci_classic": [
+            0.027397566306130224,
+            0.2552873489901633
+          ],
+          "anderson_rubin_ci_HC1": [
+            0.031098289811023465,
+            0.25444517350229984
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_iv.py::test_liml_reference",
+      "metrics": [
+        {
+          "e.absolute.value": 1.0319635221528634,
+          "expected": 1.0319635221528634
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_iv.py::test_diagnostics_card",
+      "metrics": [
+        {
+          "nparts": [
+            [
+              0.031098289811019517,
+              0.2544451735022971
+            ]
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.card": {
+          "n": 3003,
+          "controls": "exper + black + south + married + smsa",
+          "ols": [
+            0.07117285097180247,
+            0.0034824052009311593
+          ],
+          "tsls_classic": [
+            0.12416423548802413,
+            0.0499558022529212
+          ],
+          "tsls_robust": [
+            0.12416423548802413,
+            0.0491577302986172
+          ],
+          "first_stage_F_classic": 15.76666113865426,
+          "first_stage_F_HC1": 16.515285602776313,
+          "anderson_rubin_ci_classic": [
+            0.027397566306130224,
+            0.2552873489901633
+          ],
+          "anderson_rubin_ci_HC1": [
+            0.031098289811023465,
+            0.25444517350229984
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_iv_dml.py::test_fixed_folds[False]",
+      "metrics": [
+        {
+          "method.__name__": "dml_pliv",
+          "'max absolute error'": "max absolute error",
+          "error": 2.6645352591003757e-15
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_iv_dml.py::test_fixed_folds[True]",
+      "metrics": [
+        {
+          "method.__name__": "dml_iivm",
+          "'max absolute error'": "max absolute error",
+          "error": 4.440892098500626e-16
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_kalman_reference.py::test_prop99",
+      "metrics": [
+        {
+          "model.loglike": -38.44786905220934,
+          "model.params": {
+            "sigma2.irregular": 0.0,
+            "sigma2.level": 4.195902206235182,
+            "beta.x1": 0.755957790348318
+          },
+          "att": -20.855724299379897,
+          "se[-1]": 7.0958316267243955
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "timeseries.local_level_with_donor_mean": {
+          "params": {
+            "sigma2.irregular": 8.316552790126197e-11,
+            "sigma2.level": 4.195879132537666,
+            "beta.x1": 0.75595251678979
+          },
+          "loglike": -38.44786905315063,
+          "att_mean": -20.85578634589086,
+          "forecast_se_last": 7.095812116355558
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_linear.py::test_card",
+      "metrics": [
+        {
+          "key": "ols",
+          "fit.coef[-1]": 0.0711728509718019,
+          "fit.se[-1]": 0.0034824052009311463
+        },
+        {
+          "key": "tsls_classic",
+          "fit.coef[-1]": 0.12416423554987377,
+          "fit.se[-1]": 0.049955802257506614
+        },
+        {
+          "key": "tsls_robust",
+          "fit.coef[-1]": 0.12416423554987377,
+          "fit.se[-1]": 0.04915773030415512
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.card.n": 3003,
+        "rd_iv.card.ols": [
+          0.07117285097180247,
+          0.0034824052009311593
+        ],
+        "rd_iv.card.tsls_classic": [
+          0.12416423548802413,
+          0.0499558022529212
+        ],
+        "rd_iv.card.tsls_robust": [
+          0.12416423548802413,
+          0.0491577302986172
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_linear.py::test_twfe",
+      "metrics": [
+        {
+          "'TWFE'": "TWFE",
+          "fit.se": [
+            0.013265155429338793
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.twfe_cr1": {
+          "beta": -0.036548936674066945,
+          "se_raw_sandwich": 0.013238619810293693,
+          "se_G/(G-1)*(N-1)/(N-K), K=1+T": 0.013265155429338883,
+          "se_G/(G-1)": 0.013251878321188274,
+          "se_G/(G-1)*(N-1)/(N-K), K=T": 0.013262496815136544,
+          "N": 2500,
+          "G": 500,
+          "T": 5
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_linear.py::test_segmented",
+      "metrics": [
+        {
+          "fit.coef": [
+            132.22578914663163,
+            -1.7794736477543882,
+            -20.05809662955464,
+            -1.4946523787141435
+          ],
+          "fit.se": [
+            4.788704239802043,
+            0.42749849755058694,
+            5.38825265963182,
+            0.4400832986614136
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "timeseries.segmented_ols_hac2": {
+          "columns": [
+            "const",
+            "t",
+            "level_change",
+            "slope_change"
+          ],
+          "coef": [
+            132.22578914663166,
+            -1.7794736477543895,
+            -20.058096629554655,
+            -1.4946523787141341
+          ],
+          "se": [
+            4.7887042398020565,
+            0.42749849755058794,
+            5.3882526596318225,
+            0.44008329866141355
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_logit_reference.py::test_nhefs",
+      "metrics": [
+        {
+          "'NHEFS max coefficient error'": "NHEFS max coefficient error",
+          "error": 1.554312234475219e-14
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nhefs.formula": "C(sex) + C(race) + age + I(age**2) + C(education) + smokeintensity + I(smokeintensity**2) + smokeyrs + I(smokeyrs**2) + C(exercise) + C(active) + wt71 + I(wt71**2)",
+        "observational.nhefs.propensity_range": [
+          0.051000763946673126,
+          0.7768887018776454
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_logit_reference.py::test_sipp",
+      "metrics": [
+        {
+          "'SIPP max probability error'": "SIPP max probability error",
+          "error": 0.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_longterm.py::test_linear_identity",
+      "metrics": [
+        {
+          "r.absolute.value": 7.0,
+          "expected": 7
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_longterm.py::test_binary_tail_couplings",
+      "metrics": [
+        {
+          "result.tables['sensitivity'].ate.tolist()": [
+            -1.0,
+            -0.5,
+            0.0,
+            0.5,
+            1.0
+          ],
+          "expected": [
+            -1,
+            -0.5,
+            0,
+            0.5,
+            1
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_low_rank.py::test_mc_prop99",
+      "metrics": [
+        {
+          "r.absolute.value": -19.990692662404744,
+          "r.meta['lambda']": 17.038629962238012
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.published_sdid_paper_table1.MC": [
+          -20.2,
+          11.5
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_many.py::test_hartung_knapp",
+      "metrics": [
+        {
+          "result.meta['tau2']": 7.547619047619046,
+          "expected": 7.5476190476190474
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_match.py::test_reuse_variance",
+      "metrics": [
+        {
+          "e.absolute.value": 4.0,
+          "expected": 4
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_maturity.py::test_hand_calculated",
+      "metrics": [
+        {
+          "rows.at_risk.tolist()": [
+            6,
+            4,
+            2
+          ],
+          "expected": [
+            6,
+            4,
+            2
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_mediation.py::test_four_cells",
+      "metrics": [
+        {
+          "[e.absolute.value for e in effects]": [
+            2.749999999999989,
+            2.000000000000011,
+            4.75
+          ],
+          "[2.75, 2, 4.75]": [
+            2.75,
+            2,
+            4.75
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_mmm.py::test_roi_moments",
+      "metrics": [
+        {
+          "prior.mean() * 40": 120.0,
+          "expected": 120
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_mmm.py::test_roi_small_relative_error",
+      "metrics": [
+        {
+          "mean": 5000.000000000002,
+          "expected": 5000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_mmm.py::test_roi_large_budget",
+      "metrics": [
+        {
+          "prior.mean() * 500000": 1499999.9999999998,
+          "expected": 1500000
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_mmm.py::test_roi_high_revenue",
+      "metrics": [
+        {
+          "prior.mean()": 47.99999999999999,
+          "expected": 48
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_monitoring.py::test_five_looks[obrien_fleming]",
+      "metrics": [
+        {
+          "spending": "obrien_fleming",
+          "np.max(np.abs(np.subtract(actual, expected)))": 7.674067425966768e-08
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "formulas.lan_demets_five_looks": {
+          "obrien_fleming": [
+            4.876884948776835,
+            3.357011919395887,
+            2.6802800251558123,
+            2.289816706801498,
+            2.031031966569411
+          ],
+          "pocock": [
+            2.4379766880500378,
+            2.426813837232961,
+            2.4101937959185458,
+            2.3966453282786935,
+            2.385984467478537
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_monitoring.py::test_five_looks[pocock]",
+      "metrics": [
+        {
+          "spending": "pocock",
+          "np.max(np.abs(np.subtract(actual, expected)))": 1.041440103044522e-07
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "formulas.lan_demets_five_looks": {
+          "obrien_fleming": [
+            4.876884948776835,
+            3.357011919395887,
+            2.6802800251558123,
+            2.289816706801498,
+            2.031031966569411
+          ],
+          "pocock": [
+            2.4379766880500378,
+            2.426813837232961,
+            2.4101937959185458,
+            2.3966453282786935,
+            2.385984467478537
+          ]
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_mpdta_absorb.py::test_mpdta_twfe",
+      "metrics": [
+        {
+          "x @ y / (x @ x)": -0.03654893667406698
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.twfe_cr1.beta": -0.036548936674066945
+      }
+    },
+    {
+      "scenario": "tests/golden/test_mpdta_absorb.py::test_mpdta_untreated_singletons",
+      "metrics": [
+        {
+          "singleton.sum()": 20,
+          "expected": 20
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_neighbours.py::test_joint_se",
+      "metrics": [
+        {
+          "net.absolute.value": 1.0,
+          "expected": 1
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_nsw_report.py::test_nsw_report",
+      "metrics": [
+        {
+          "naive": -8497.516148132978,
+          "balanced": 1340.1204347626917,
+          "trial": 1794.3423818501024
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nsw": {
+          "n": 445,
+          "treated": 185,
+          "experiment": [
+            1794.3423818501005,
+            632.8533924143658
+          ],
+          "experiment_se_HC2": 670.9965444673311,
+          "experiment_regression_adjusted": 1608.2577538484002,
+          "cps_controls": 15992,
+          "cps_naive": -8497.516148134668,
+          "cps_ols": 728.3387382654371,
+          "covariates": "age + I(age**2) + educ + I(educ**2) + marr + nodegree + black + hisp + re74 + re75",
+          "entropy_balancing_att": 1340.1209783499671,
+          "entropy_balancing_max_imbalance": 1.0268334411922542e-09,
+          "entropy_balancing_ess": 400.77346782384404
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_obs.py::test_nhefs",
+      "metrics": [
+        {
+          "key": "g_formula_ate",
+          "e.absolute.value": 3.4357990304610997,
+          "error": 4.241051954068098e-13
+        },
+        {
+          "key": "ipw_hajek_ate",
+          "e.absolute.value": 3.440535429646127,
+          "error": 2.220446049250313e-15
+        },
+        {
+          "key": "overlap_weights_ato",
+          "e.absolute.value": 3.461148559122779,
+          "error": 1.7763568394002505e-15
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nhefs.g_formula_ate": 3.4357990304606756,
+        "observational.nhefs.ipw_hajek_ate": 3.440535429646129,
+        "observational.nhefs.overlap_weights_ato": 3.4611485591227806
+      }
+    },
+    {
+      "scenario": "tests/golden/test_obs.py::test_nsw[cps_ols]",
+      "metrics": [
+        {
+          "key": "cps_ols",
+          "value": 728.3387382656338,
+          "error": 1.9667822925839573e-10
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nsw.cps_ols": 728.3387382654371
+      }
+    },
+    {
+      "scenario": "tests/golden/test_obs.py::test_nsw[experiment_regression_adjusted]",
+      "metrics": [
+        {
+          "key": "experiment_regression_adjusted",
+          "value": 1608.2577538486457,
+          "error": 2.455635694786906e-10
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nsw.experiment_regression_adjusted": 1608.2577538484002
+      }
+    },
+    {
+      "scenario": "tests/golden/test_overlap.py::test_nsw_overlap",
+      "metrics": [
+        {
+          "raw.balance.before.abs().max()": 2.427746815040785,
+          "a.balance.after.abs().max()": 1.6653983027598276e-13,
+          "ess": 400.7734680703511
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "observational.nsw.entropy_balancing_ess": 400.77346782384404
+      }
+    },
+    {
+      "scenario": "tests/golden/test_policy.py::test_net_contrasts",
+      "metrics": [
+        {
+          "p.value": {
+            "none": [
+              5.499999999988598,
+              5.329535056655356,
+              5.670464943321839
+            ],
+            "all": [
+              3.499999999988597,
+              3.3915223087766626,
+              3.6084776912005316
+            ]
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_pyfixest.py::test_twfe",
+      "metrics": [
+        {
+          "e.absolute.value": -0.03654893667406694,
+          "e.se": 0.013265155429338886
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "did_mpdta.twfe": [
+          -0.03654893667406694,
+          0.013265155429338886
+        ]
+      }
+    },
+    {
+      "scenario": "tests/golden/test_qini.py::test_qini",
+      "metrics": [
+        {
+          "curve.qini_auc": -0.025297325168310927,
+          "curve.uplift_auc": -0.036096794106197774
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "experiments.uplift_nsw_score_minus_re75": {
+          "qini_auc_sklift": -0.025297325168310916,
+          "uplift_auc_sklift": -0.036096794106197774
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_qte.py::test_firpo",
+      "metrics": [
+        {
+          "result.absolute.value": 1.0,
+          "expected": 1
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_qte.py::test_transport",
+      "metrics": [
+        {
+          "observed": 11.0,
+          "expected": 11
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_qte.py::test_weighted_median_bounds",
+      "metrics": [
+        {
+          "[row.absolute[1:] for row in rows]": [
+            [
+              1.0,
+              1.0
+            ],
+            [
+              0.0,
+              2.0
+            ],
+            [
+              1.0,
+              1.0
+            ]
+          ],
+          "expected": [
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_rdd.py::test_senate",
+      "metrics": [
+        {
+          "name": "conventional",
+          "row.tolist()": [
+            7.414130749110512,
+            1.4587159889061871,
+            4.555099947181656,
+            10.273161551039369
+          ]
+        },
+        {
+          "name": "bias_corrected",
+          "row.tolist()": [
+            7.506502364866776,
+            1.4587159889061871,
+            4.64747156293792,
+            10.365533166795633
+          ]
+        },
+        {
+          "name": "robust",
+          "row.tolist()": [
+            7.506502364866776,
+            1.7412583753234485,
+            4.09369866145409,
+            10.919306068279463
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "rd_iv.rd_senate": {
+          "conventional": {
+            "coef": 7.414130749110434,
+            "se": 1.4587159889061863,
+            "ci": [
+              4.55509994718158,
+              10.273161551039289
+            ]
+          },
+          "bias_corrected": {
+            "coef": 7.506502364866762,
+            "se": 1.4587159889061863,
+            "ci": [
+              4.647471562937907,
+              10.365533166795617
+            ]
+          },
+          "robust": {
+            "coef": 7.506502364866762,
+            "se": 1.7412583753234452,
+            "ci": [
+              4.093698661454082,
+              10.919306068279443
+            ]
+          },
+          "h": 17.75439819268528,
+          "b": 28.028088587700314,
+          "n": [
+            595,
+            702
+          ],
+          "n_eff": [
+            360,
+            323
+          ],
+          "settings": "p=1, q=2, треугольное ядро, bwselect=mserd, vce=nn"
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_refute.py::test_exact_rank",
+      "metrics": [
+        {
+          "c.statistic": 0.09090909090909091,
+          "expected": 0.09090909090909091
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_refute.py::test_short_its_confirmation",
+      "metrics": [
+        {
+          "c.params['adjusted_low']": -1.080740949911685,
+          "expected": -1.0807409499116876
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_resample_reference.py::test_six_units",
+      "metrics": [
+        {
+          "observed": 0.13333333333333333,
+          "expected": 0.13333333333333333
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_resample_reference.py::test_direct_refits[webb]",
+      "metrics": [
+        {
+          "result.statistic": -1.270135655518282,
+          "t": -1.270135655518282
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_resample_reference.py::test_direct_refits[rademacher]",
+      "metrics": [
+        {
+          "result.statistic": -1.270135655518282,
+          "t": -1.270135655518282
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_sc.py::test_sc[False]",
+      "metrics": [
+        {
+          "target": "California",
+          "att": -19.513629768420863,
+          "result.meta['pre_rmspe']": 1.6564002103337505,
+          "result.p_value": 0.07692307692307693
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.sc_outcomes_only": {
+          "att": -19.51362976841933,
+          "pre_rmspe": 1.65640021033407,
+          "effect_2000": -26.596643181587126,
+          "weights": {
+            "Colorado": 0.014811,
+            "Connecticut": 0.10909,
+            "Montana": 0.23184,
+            "Nevada": 0.204923,
+            "New Hampshire": 0.045429,
+            "Utah": 0.393908
+          }
+        },
+        "synth.placebo_in_space.rmspe_ratio": 12.439968869609555,
+        "synth.placebo_in_space.p": 0.07692307692307693
+      }
+    },
+    {
+      "scenario": "tests/golden/test_sc.py::test_sc[True]",
+      "metrics": [
+        {
+          "target": "Basque Country (Pais Vasco)",
+          "att": -1.0351601741220862,
+          "result.meta['pre_rmspe']": 0.07555837393047801,
+          "result.p_value": 0.4117647058823529
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.basque_outcomes_only": {
+          "pre_years": [
+            1955,
+            1969
+          ],
+          "att_1975_1997": -1.0351601741220617,
+          "pre_rmspe": 0.07555837393047805,
+          "weights": {
+            "Baleares (Islas)": 0.311075,
+            "Madrid (Comunidad De)": 0.483128,
+            "Rioja (La)": 0.205797
+          }
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_sdid.py::test_prop99",
+      "metrics": [
+        {
+          "r.absolute.value": -15.605397916328565,
+          "r.se": 9.368416094803107,
+          "r.p_value": 0.05128205128205128
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.sdid": {
+          "att": -15.603827872733769,
+          "se_placebo_200_seed1": 10.912483304424256,
+          "se_placebo_all_38_donors": 9.368828092774347,
+          "rank_p_all_38_donors": 0.05128205128205128,
+          "noise_level": 5.49440101857951,
+          "zeta_omega": 10.226232571491234,
+          "unit_weights": {
+            "Arkansas": 0.003442,
+            "Colorado": 0.057513,
+            "Connecticut": 0.078287,
+            "Delaware": 0.070368,
+            "Georgia": 0.001588,
+            "Idaho": 0.031468,
+            "Illinois": 0.053388,
+            "Indiana": 0.010135,
+            "Iowa": 0.025939,
+            "Kansas": 0.021605,
+            "Maine": 0.028211,
+            "Minnesota": 0.039495,
+            "Missouri": 0.007803,
+            "Montana": 0.045135,
+            "Nebraska": 0.047853,
+            "Nevada": 0.124489,
+            "New Hampshire": 0.105048,
+            "New Mexico": 0.040568,
+            "North Carolina": 0.032805,
+            "Ohio": 0.031461,
+            "Pennsylvania": 0.015352,
+            "Rhode Island": 0.001042,
+            "South Dakota": 0.004087,
+            "Texas": 0.009778,
+            "Utah": 0.041518,
+            "West Virginia": 0.033569,
+            "Wisconsin": 0.036667,
+            "Wyoming": 0.001386
+          },
+          "time_weights": {
+            "1986": 0.366471,
+            "1987": 0.206453,
+            "1988": 0.427076
+          }
+        },
+        "synth.did_2x2": -27.349111083614964
+      }
+    },
+    {
+      "scenario": "tests/golden/test_sdid.py::test_all_231_pairs",
+      "metrics": [
+        {
+          "len(effect.tables['placebo'])": 231,
+          "expected": 231
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_segments.py::test_hand_calculation",
+      "metrics": [
+        {
+          "[e.absolute.value for e in table]": [
+            1.5,
+            4.5
+          ],
+          "expected": [
+            1.5,
+            4.5
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_segments.py::test_binary_sampling_variance",
+      "metrics": [
+        {
+          "table[0].meta['raw_se'] ** 2": 0.1284722222222222,
+          "expected": 0.1284722222222222
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_segments.py::test_known_variance_limit",
+      "metrics": [
+        {
+          "overall": 0.045500263896358445,
+          "expected": 0.04550026389636
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_select.py::test_dr_loss",
+      "metrics": [
+        {
+          "loss": 6.5,
+          "expected": 6.5
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_sens.py::test_darfur",
+      "metrics": [
+        {
+          "result": [
+            0.09731581928495713,
+            0.023256537809811156,
+            0.13877635389358928,
+            0.07625796554485836,
+            0.021873093341110057
+          ],
+          "'max error'": "max error",
+          "np.max(abs(r.bounds[b.columns].values - b.values))": 4.529709940470639e-14
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "sensitivity": {
+          "darfur": {
+            "estimate": 0.09731581928495622,
+            "se": 0.023256537809811073,
+            "t_statistic": 4.184449984808241,
+            "r2yd_x": 0.021873093341109814,
+            "rv_q": 0.13877635389358856,
+            "rv_qa": 0.07625796554485756,
+            "f2yd_x": 0.022362224361892325,
+            "dof": 783.0
+          },
+          "darfur_bounds_female": [
+            {
+              "k": 1,
+              "r2dz_x": 0.009164286675048587,
+              "r2yz_dx": 0.12464092303637038,
+              "adjusted_estimate": 0.07522027121445021,
+              "adjusted_se": 0.021873327743756905,
+              "adjusted_t": 3.438903860246853
+            },
+            {
+              "k": 2,
+              "r2dz_x": 0.018328573350097174,
+              "r2yz_dx": 0.24932406419997644,
+              "adjusted_estimate": 0.052915172384453146,
+              "adjusted_se": 0.02035006207796341,
+              "adjusted_t": 2.6002462391381944
+            },
+            {
+              "k": 3,
+              "r2dz_x": 0.02749286002514576,
+              "r2yz_dx": 0.37405047103809613,
+              "adjusted_estimate": 0.030396023464156485,
+              "adjusted_se": 0.018670064817092127,
+              "adjusted_t": 1.628062021312826
+            }
+          ],
+          "evalue": {
+            "rr_3.9": 7.263034344160047,
+            "ci_lower_1.8": 3.0
+          }
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_sens.py::test_evalue",
+      "metrics": [
+        {
+          "r": {
+            "point": 7.263034344160047,
+            "limit": 3.0,
+            "message": "To explain away the estimate, equally strong associations with exposure and outcome require risk ratios of 7.26 each (3 for the interval)."
+          }
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "sensitivity.evalue": {
+          "rr_3.9": 7.263034344160047,
+          "ci_lower_1.8": 3.0
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_series.py::test_series_reference",
+      "metrics": [
+        {
+          "e.absolute.value": -20.855724299379897,
+          "e.tables['forecast'].se.iloc[-1]": 7.0958316267243955,
+          "e.meta['loglike']": -38.44786905220934
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "timeseries.segmented_ols_hac2": {
+          "columns": [
+            "const",
+            "t",
+            "level_change",
+            "slope_change"
+          ],
+          "coef": [
+            132.22578914663166,
+            -1.7794736477543895,
+            -20.058096629554655,
+            -1.4946523787141341
+          ],
+          "se": [
+            4.7887042398020565,
+            0.42749849755058794,
+            5.3882526596318225,
+            0.44008329866141355
+          ]
+        },
+        "timeseries.local_level_with_donor_mean": {
+          "params": {
+            "sigma2.irregular": 8.316552790126197e-11,
+            "sigma2.level": 4.195879132537666,
+            "beta.x1": 0.75595251678979
+          },
+          "loglike": -38.44786905315063,
+          "att_mean": -20.85578634589086,
+          "forecast_se_last": 7.095812116355558
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_shift_share.py::test_four_shocks",
+      "metrics": [
+        {
+          "e.absolute.value": 2.0,
+          "expected": 2
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_sim_market.py::test_budget",
+      "metrics": [
+        {
+          "means": [
+            0.017724709595393302,
+            0.0975745810744387,
+            0.017362438974538864
+          ]
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_simplex_prop99.py::test_prop99",
+      "metrics": [
+        {
+          "'max weight error'": "max weight error",
+          "np.max(np.abs(fit.weights - expected))": 4.1650377949342676e-07
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.sc_outcomes_only.weights": {
+          "Colorado": 0.014811,
+          "Connecticut": 0.10909,
+          "Montana": 0.23184,
+          "Nevada": 0.204923,
+          "New Hampshire": 0.045429,
+          "Utah": 0.393908
+        }
+      }
+    },
+    {
+      "scenario": "tests/golden/test_staggered_random.py::test_two_waves",
+      "metrics": [
+        {
+          "result.absolute.value": 3.0,
+          "expected": 3
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback.py::test_known_exposure",
+      "metrics": [
+        {
+          "e.absolute.value": 1.4285714285714284,
+          "expected": 1.4285714285714286
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback.py::test_joint_probability[random-4]",
+      "metrics": [
+        {
+          "result.absolute.value": 4.0,
+          "expected": 4.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback.py::test_joint_probability[balanced-6]",
+      "metrics": [
+        {
+          "result.absolute.value": 6.0,
+          "expected": 6.0
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback_design.py::test_theorem_two_and_normal_mde",
+      "metrics": [
+        {
+          "plan.mde": 2.8015852181129683,
+          "expected": 2.801585218112968
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback_design.py::test_shared_shock_penalty",
+      "metrics": [
+        {
+          "plan.floor": 2.214847587074149,
+          "expected": 2.2148475870741486
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback_randomization.py::test_four_blocks[balanced-0.3333333333333333]",
+      "metrics": [
+        {
+          "p": 0.3355732885342293,
+          "truth": 0.3333333333333333
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback_randomization.py::test_four_blocks[random-0.125]",
+      "metrics": [
+        {
+          "p": 0.12411751764964701,
+          "truth": 0.125
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback_randomization.py::test_two_blocks[carryover-0.125]",
+      "metrics": [
+        {
+          "p": 0.125317493650127,
+          "truth": 0.125
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback_randomization.py::test_two_blocks[anticipation-0.25]",
+      "metrics": [
+        {
+          "p": 0.25439491210175796,
+          "truth": 0.25
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_switchback_randomization.py::test_balanced_carryover_exact_tail",
+      "metrics": [
+        {
+          "check.statistic": 0.06666666666666667,
+          "truth": 0.06666666666666667
+        },
+        {
+          "check.statistic": 0.06666666666666667,
+          "truth": 0.06666666666666667
+        },
+        {
+          "check.statistic": 0.06666666666666667,
+          "truth": 0.06666666666666667
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_synth_adjustments.py::test_two_donors",
+      "metrics": [
+        {
+          "observed": 1.0,
+          "expected": 1
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_synth_adjustments.py::test_prop99_cv",
+      "metrics": [
+        {
+          "result.tables['weights'].weight.sum()": 1.0,
+          "expected": 1
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_synth_adjustments.py::test_refit_rank",
+      "metrics": [
+        {
+          "e.absolute.value": 5.0,
+          "expected": 5
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_synth_inference.py::test_prop99",
+      "metrics": [
+        {
+          "theta": 0,
+          "r.p_value": 0.12903225806451613,
+          "r.absolute": [
+            -19.513629768420863,
+            -125.60491916720326,
+            9.249150270212025
+          ]
+        },
+        {
+          "theta": -20,
+          "r.p_value": 0.3548387096774194,
+          "r.absolute": [
+            0.48637023157913833,
+            -105.60491916688915,
+            29.249150270956196
+          ]
+        }
+      ],
+      "status": "passed",
+      "references": {
+        "synth.placebo_in_space": {
+          "rmspe_ratio": 12.439968869609555,
+          "rank": 3,
+          "units": 39,
+          "p": 0.07692307692307693
+        },
+        "synth.conformal_moving_block.p_theta_0": 0.12903225806451613,
+        "synth.conformal_moving_block.p_theta_-20": 0.3548387096774194
+      }
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[learner-options0]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.001436607963128,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.001436607963128
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[learner-options1]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0008726862740198,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0008726862740198
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[learner-options2]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0007144107982775,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0007144107982775
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[tree-options0]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.001436607963128,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.001436607963128
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[tree-options1]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0008726862740198,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0008726862740198
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[tree-options2]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0007144107982775,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0007144107982775
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[bcf-options0]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.001436607963128,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.001436607963128
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[bcf-options1]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0008726862740198,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0008726862740198
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[bcf-options2]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0007144107982775,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0007144107982775
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[forest-options0]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.001436607963128,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.001436607963128
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[forest-options1]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0008726862740198,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0008726862740198
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_random_assignment[forest-options2]",
+      "metrics": [
+        {
+          "'AIPW'": "AIPW",
+          "ref": 1.0007144107982775,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.0007144107982775
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_trimmed_decomposition[False]",
+      "metrics": [
+        {
+          "'trim weighted'": "trim weighted",
+          "weighted": false,
+          "'AIPW'": "AIPW",
+          "ref": 1.185458439990858,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.1854584399908579
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "scenario": "tests/golden/test_uplift.py::test_trimmed_decomposition[True]",
+      "metrics": [
+        {
+          "'trim weighted'": "trim weighted",
+          "weighted": true,
+          "'AIPW'": "AIPW",
+          "ref": 1.1867703493137323,
+          "'score mean'": "score mean",
+          "model.scores.mean()": 1.1867703493137323
+        }
+      ],
+      "status": "passed"
+    }
+  ]
+}
