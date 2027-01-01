@@ -271,6 +271,7 @@
   "sc.ttest": "Cross-fitted t-test. Minimum p-value {statistic:.5g}",
   "sc.time_split": "Time split with affine gap and AR(1) bound {bound}. Minimum p-value {statistic:.5g}",
   "sc.coarse": "A result with p < 0.05 is impossible.",
+  "sc.exact": "Weights reproduce the pre-launch history exactly for {statistic:.0f} of {units} units, so their ranks tie. Use a longer history or synth.sdid.",
   "sc.short": "Extend the pre-period or shorten the post-period for this inference method.",
   "sc.empty": "No accepted constant shift on the grid. Check for changing effects.",
   "sc.balance": "Supply a balanced panel with finite outcomes for every unit and period.",

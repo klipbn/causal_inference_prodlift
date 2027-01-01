@@ -38,11 +38,20 @@ class Fit:
     def rmspe(self, mask: Mask) -> float:
         return float(np.sqrt(self.mean(self.gap**2, mask)))
 
+    def exact(self, mask: Mask) -> bool:
+        """Recognize a gap within rounding of the donor spread, as the hull test does."""
+        y = self.arrays.Y[:, mask]
+        spread = float(np.abs(y[self.donors] - y[self.target]).max())
+        return self.rmspe(mask) <= 1e-8 * spread
+
     def ratio(self) -> float:
-        before, after = self.rmspe(self.pre), self.rmspe(self.post)
-        if before == 0:
-            return np.inf if after else 0.0
-        return after / before
+        """Divide post by pre RMSPE. Exact histories tie at infinity.
+
+        Otherwise rounding noise in the denominator would order them.
+        """
+        if self.exact(self.pre):
+            return 0.0 if self.exact(self.post) else np.inf
+        return self.rmspe(self.post) / self.rmspe(self.pre)
 
     def placebo(self, index: int) -> "Fit":
         """Refit a donor without ever using treated outcomes as controls."""
