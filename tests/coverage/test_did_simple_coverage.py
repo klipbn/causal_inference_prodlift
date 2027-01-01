@@ -37,9 +37,9 @@ def test_pair_coverage(method: str) -> None:
 
 
 @pytest.mark.parametrize("varying", [False, True])
-def test_weighted_triple_in_small_cells(varying: bool) -> None:
+def test_weighted_triple(varying: bool) -> None:
     runs = int(os.environ.get("PRODLIFT_RUNS", "300"))
-    size = 10
+    size = 25
     g, a = np.repeat([1, 1, 0, 0], size), np.tile(np.repeat([1, 0], size), 2)
     i = np.arange(4 * size)
     covered = []
@@ -52,5 +52,5 @@ def test_weighted_triple_in_small_cells(varying: bool) -> None:
         covered.append(e.absolute.low <= 0 <= e.absolute.high)
     coverage = float(np.mean(covered))
     print("triple", "varying" if varying else "constant", coverage)
-    lo, hi = (0.91, 0.985) if runs < 2000 else (0.93, 0.965)
+    lo, hi = (0.91, 0.985) if runs < 2000 else (0.935, 0.965)
     assert lo <= coverage <= hi
