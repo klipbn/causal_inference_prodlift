@@ -39,7 +39,8 @@ Percentages are simulated coverage of nominal 95% intervals.
 - `refute.run` and `bridge.dowhy.refute` accept `models`, so results fitted with your own models can be replayed. `Study.refute` accepts `placebo_outcome`.
 - `Study.report("report.html")` writes HTML. The suffix selects the format unless you pass one.
 - Skipped checks keep their reason in JSON. UUID, decimal, time and byte labels survive a round trip, and results print plain numbers instead of `np.float64(...)`.
-- `numpy` 2.4 and 2.5 both pass the full type check and the independent audit.
+- `obs.ipw` no longer refuses valid data on Macs with older NumPy builds, which warn about correct matrix products.
+- NumPy 2.4 and 2.5 both pass the full type check and the independent audit.
 
 ### Known limitations
 

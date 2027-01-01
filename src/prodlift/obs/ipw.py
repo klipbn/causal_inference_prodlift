@@ -1,3 +1,4 @@
+import re
 import warnings
 
 import numpy as np
@@ -30,7 +31,9 @@ def _inputs(cs: CrossSection, estimand: str) -> tuple[Vector, Vector, Vector, Ve
 def _propensity(x: Vector, d: Vector, w: Vector) -> Vector:
     # The ridge fallback for separation would invalidate the likelihood scores.
     with warnings.catch_warnings():
-        warnings.simplefilter("error", RuntimeWarning)
+        # Some NumPy builds for macOS warn about correct matrix products.
+        message = re.escape(diagnostic("logit.separation"))
+        warnings.filterwarnings("error", message, RuntimeWarning)
         try:
             p = logit.fit(d, x, weights=w).predict(x)
         except RuntimeWarning as exc:
