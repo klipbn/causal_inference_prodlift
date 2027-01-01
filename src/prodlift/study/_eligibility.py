@@ -4,11 +4,56 @@ from fnmatch import fnmatchcase
 
 import numpy as np
 
-from ..core.contracts import CrossSection, _DefaultCutoff
+from ..core._tables import Table
+from ..core.aggregates import Aggregates
+from ..core.contracts import CrossSection, Panel, Trial, _DefaultCutoff
+
+
+def _numeric(cs: CrossSection, column: str) -> bool:
+    try:
+        values = cs.data[column].to_numpy(dtype=float)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return bool(np.isfinite(values).all())
+
+
+def _observational(cs: CrossSection, name: str) -> str | None:
+    """Mirror the input requirements of the adjustment estimators."""
+    d = cs.treatment
+    if not d or not _numeric(cs, d) or cs.data[d].nunique() < 2:
+        return "treatment"
+    if name != "obs.dml_plr" and not cs.data[d].isin([0, 1]).all():
+        return "treatment"
+    if name in ("obs.dml_irm", "obs.dml_plr", "obs.match") and (
+        cs.weight or cs.cluster or not cs.covariates
+    ):
+        return "rows"
+    if name == "obs.tmle" and not cs.data[cs.outcome].between(0, 1).all():
+        return "params"
+    return None
+
+
+def next_step(data: Table, assignment: str, flags: set[str]) -> str | None:
+    """Name the choice that would make a method available."""
+    if assignment != "random":
+        return None
+    if isinstance(data, CrossSection):
+        return "trial"
+    if isinstance(data, Panel):
+        return None if flags & {"none", "alone", "reversal"} else "waves"
+    if isinstance(data, Trial):
+        if len(data.metrics) > 1:
+            return "metric"
+        frame = data.data.table if isinstance(data.data, Aggregates) else data.data
+        return "variant" if frame[data.variant].nunique() > 2 else None
+    return None
 
 
 def cross_rule(cs: CrossSection, name: str) -> tuple[str | None, int]:
     d = cs.treatment
+    if name.startswith("obs."):
+        reason = _observational(cs, name)
+        return reason, 100 if reason else 0 if name == "obs.aipw" else 10
     if name.startswith("rdd."):
         if (
             not cs.running
@@ -29,13 +74,7 @@ def cross_rule(cs: CrossSection, name: str) -> tuple[str | None, int]:
             return None, 1 if sharp else 0
         return (None if sharp else "input"), 0
     if name.startswith("iv."):
-        if not d or cs.weight or cs.cluster:
-            return "instrument", 100
-        try:
-            treatment = cs.data[d].to_numpy(dtype=float)
-        except (TypeError, ValueError, OverflowError):
-            return "instrument", 100
-        if not np.isfinite(treatment).all():
+        if not d or cs.weight or cs.cluster or not _numeric(cs, d):
             return "instrument", 100
         if name == "iv.shift_share":
             # Shares and shocks supply the instrument at declaration.
@@ -64,6 +103,8 @@ _EXCLUDE = (
     ("few", "did.*", "did_donors", ""),
     ("clusters", "did.*", "clusters", ""),
     ("pairs", "did.*", "pairs", ""),
+    ("gaps", "did.two_by_two", "incomplete", ""),
+    ("gaps", "did.switchers", "incomplete", ""),
     ("flat", "did.*", "flat", ""),
     ("flat", "series.*", "flat", ""),
     ("overlap", "did.att_gt", "overlap", ""),
@@ -74,6 +115,8 @@ _EXCLUDE = (
     ("baseline", "*", "baseline", "did.two_by_two"),
     ("constant", "synth.*", "constant", ""),
     ("incomplete", "synth.*", "incomplete", "synth.robust"),
+    ("treated_gaps", "synth.robust", "incomplete", ""),
+    ("incomplete", "switchback.effect", "incomplete", ""),
     ("weights", "synth.sdid", "weights", ""),
     ("few", "synth.factor", "factor_cv", ""),
     ("few", "synth.sdid", "few", ""),
