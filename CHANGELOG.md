@@ -8,7 +8,7 @@
 python -m pip install --upgrade prodlift==0.10.0
 ```
 
-Calls written for 0.9.0 still run and saved JSON still loads. Some results change on the same data, so read the next section before you compare a new report with an old one. [API compatibility](https://klipbn.github.io/causal_inference_prodlift/api-stability.html) lists the changed defaults.
+Calls written for 0.9.0 still run, with one exception in the table below, and saved JSON still loads. Some results change on the same data, so read the next section before you compare a new report with an old one. [API compatibility](https://klipbn.github.io/causal_inference_prodlift/api-stability.html) lists the changed defaults.
 
 ### Results that change
 
@@ -25,12 +25,19 @@ Percentages are simulated coverage of nominal 95% intervals.
 | `series.its` | 80–88% with 60 periods, 76% with persistent errors over a year. | 93–97% from 36 periods, or 89–93% at autocorrelation 0.8. |
 | `geo.tbr`, `synth.factor` | 75–85% at autocorrelation 0.5. | 91–94%. Independent errors give nearly the same interval as before. |
 | `synth.factor` with many treated units | 46–82% with 20–40 treated units and a weak shock shared by everyone. Without factors the donors were ignored. | 92–97%. The donor mean path is removed as well, and the interval allows for errors that treated units share. |
+| `rdd.sharp`, `rdd.fuzzy`, `rdd.kink` with clusters | 61–89% with 30–120 clusters when a rule applies to whole clusters, such as districts above a score. | 93–99%. Each cluster is scored by a fit without it. Designs where one cluster carries a side of the cutoff are refused. |
+| `rdd.density` with clusters | 56% false alarms with ten rows per cluster. | 5%. Rows of one cluster with the same score count once. |
+| `obs.ipw`, `obs.regression`, `obs.cbps`, `obs.entropy_balance` with clusters | 80–91% with 8–20 clusters. | 92–99%, with Student quantiles from the arm with fewer clusters. A single treated cluster gets an estimate without an interval. |
+| `obs.aipw`, `obs.tmle`, `uplift.learner`, `mediation.natural` with clusters | 87–94% with 8–20 clusters. | 91–99%, by the same rule. |
+| `experiment.cluster`, and `mean` or `ratio` on clustered trials, when one arm is small | 78–92% with three to ten treated clusters out of 100. | 93–95%, with the Bell-McCaffrey correction. Arms with enough clusters keep the same numbers. |
 | `synth.staggered`, `synth.robust`, `synth.matrix_completion`, `synth.trop` with several treated units | 88–93% with 5–50 treated units beside 20–200 donors. Placebo groups shared almost all members. | 94–98%, with independent random groups. Estimates are unchanged. |
 
 ### Claims and warnings
 
 - **A handful of treated clusters.** With one, two or three treated clusters beside 30 controls, DiD intervals covered about 27%, 68% and 80%. DiD estimators now predict the coverage from the design and add `did.few_clusters`. Below 70% the claim drops to an association. Use placebo inference with `synth.sdid`.
 - **Skewed metrics in unequal arms.** With a 10/90 split, intervals for rare conversions and heavy-tailed revenue covered 67–89% at 200–1,000 units. Experiments on independent units now add `experiment.skew` and name the sample size this split needs. Equal arms were and remain accurate. Aggregated data carry no skewness, so the warning needs unit rows.
+- **Small or skewed clusters.** Clustered trials add `experiment.few_clusters` when an arm averages noise like two or three equal clusters, and `experiment.skew_clusters` when rare or heavy-tailed totals need more clusters at this split.
+- **Unused clusters.** Synthetic controls, geo methods and `interference.exposure` treat units as independent. They used to ignore a declared cluster in silence. The result now says so when a cluster joins several units.
 - **Unused donors.** `synth.factor` reports an association when donors do not improve the forecast of treated units. In 0.9.0 it compared these units with their own history without saying so.
 - **Weak exposure.** `experiment.cace` stops calling the effect causal when the first-stage F is below 10.
 - **Hidden variance in SDID.** The result warns when bootstrap meets a launch date with one unit or when the jackknife reuses donors that fitted the time weights.

@@ -37,7 +37,8 @@ releases ahead.
 
 ## Changes since 0.9.0
 
-Calls written for 0.9.0 still run, and JSON saved by 0.9.0 still loads.
+Calls written for 0.9.0 still run, except the threshold designs in the last
+row. JSON saved by 0.9.0 still loads.
 
 | Call | What changed |
 | --- | --- |
@@ -45,6 +46,7 @@ Calls written for 0.9.0 still run, and JSON saved by 0.9.0 still loads.
 | `Study.report` | The suffix of `path` selects the format. In 0.9.0, `report("report.html")` saved Markdown. Pass `format="md"` to keep that. |
 | `Study.refute`, `refute.run`, `bridge.dowhy.refute` | New optional keywords. `placebo_outcome` now works from a study, and `models` supplies client models for a replay. |
 | `Effect.summary` | States the p-value when a method has no standard error. |
+| `rdd.sharp`, `rdd.fuzzy`, `rdd.kink` | Refuse clustered data when the fit on one side cannot do without one of its clusters. In 0.9.0 the interval left out the noise of that cluster. |
 
 Several methods return different estimates, intervals or claims for the same
 data. The [release notes](https://github.com/klipbn/causal_inference_prodlift/blob/main/CHANGELOG.md)
