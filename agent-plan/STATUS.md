@@ -289,6 +289,8 @@
 
 ## Готово к релизу
 
+Состояние на 31 декабря 2026 года. [Результаты выпуска](#выпуск-090) приведены ниже.
+
 **prodlift 0.9.0** в ветке `autopilot`. [PR № 1](https://github.com/klipbn/causal_inference_prodlift/pull/1) открыт для ревью. [CI коммита cd14f9c](https://github.com/klipbn/causal_inference_prodlift/actions/runs/52992888616) прошёл на Linux с Python 3.11–3.15, macOS и Windows. Слияния, тега и публикации не было.
 
 Закрыты 105 задач в 14 фазах, три с оговорками. В каталоге 83 метода. Из них 28 certified, 48 validated, 7 experimental при плане 29, 48 и 6. Во всём реестре с диагностикой и мостами — 123 записи, соответственно 36, 70 и 17.
@@ -329,6 +331,6 @@ Wheel 438 894 байта и sdist прошли Twine и проверку сос�
 1. ✅ В PyPI зарегистрирован ожидающий издатель для `release.yml`. Проверены правила GitHub для `pypi` (теги `v*`, подтверждение владельца), main (PR, 12 проверок, запрет force push) и Pages (Actions, теги `v*`).
 2. ✅ Обновлены страницы GitHub, PyPI и руководства на двух языках. Проверены 13 тестов описания, примеров, выпуска и упаковки. Twine принял оба архива. В wheel 438 323 байт.
 3. ✅ В чистых клонах e0ff335 прошли make check (1 410 тестов, 14 пропусков), audit (21), build, public, docs, evidence. С дополнительными зависимостями PRODLIFT_REQUIRE_DATA=1 make golden (172) и make coverage (196, 2 000 повторов) прошли без пропусков. Ожидаемые отказы T7.3 и T8.3 совпали с описанием. В wheel воспроизведены примеры README и PyPI на 3.11 и 3.15.
-4. ▶ Дождаться CI для PR № 1 и после слияния в main. Выпустить тег и GitHub Release.
-5. После подтверждения окружения проверить публикацию, подписи и установку из PyPI.
-6. Обновить журнал и открыть следующую версию для разработки через PR.
+4. ✅ [PR № 1](https://github.com/klipbn/causal_inference_prodlift/pull/1) слит в main на f507f8a после [28 успешных проверок](https://github.com/klipbn/causal_inference_prodlift/actions/runs/53143662251). [CI в main](https://github.com/klipbn/causal_inference_prodlift/actions/runs/53150358325) прошёл. На коммит слияния отправлен аннотированный тег v0.9.0. [Сайт](https://klipbn.github.io/causal_inference_prodlift/) доступен, 15 ссылок проверены. Опубликован [GitHub Release](https://github.com/klipbn/causal_inference_prodlift/releases/tag/v0.9.0).
+5. ✅ [Сборка выпуска](https://github.com/klipbn/causal_inference_prodlift/actions/runs/53154888949) и обе проверки установки прошли. Архивы GitHub побайтно совпали с локальными. Владелец подтвердил развёртывание. На [PyPI](https://pypi.org/project/prodlift/0.9.0/) проверены описание, ссылки, SHA-256 и обе подписи издателя. На Python 3.11 и 3.15 в чистых окружениях из PyPI выполнены quickstart и пример со страницы пакета. Оба дали HTML-отчёты.
+6. ▶ Подготовлена версия 0.10.0.dev0 для разработки. Обновить журнал и отправить изменения через PR.
