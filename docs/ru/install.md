@@ -28,7 +28,11 @@ import prodlift as lift
 
 panel = lift.sim.panel(40, 20, start=12, effect=8, seed=42).data
 decision = lift.Decision(
-    unit_value=120, scale=300, cost=9_000_000, horizon=26, min_effect=5
+    unit_value=120,
+    scale=300,
+    cost=9_000_000,
+    horizon=26,
+    min_effect=5,
 )
 study = lift.Study(
     panel,

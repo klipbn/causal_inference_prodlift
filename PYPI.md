@@ -33,7 +33,11 @@ study = lift.Study(
     question="Did delivery increase orders?",
     assignment="staged",
     decision=lift.Decision(
-        unit_value=120, scale=300, horizon=26, cost=9_000_000, min_effect=5
+        unit_value=120,
+        scale=300,
+        horizon=26,
+        cost=9_000_000,
+        min_effect=5,
     ),
     lang="en",
 )
