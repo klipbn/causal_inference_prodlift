@@ -58,6 +58,7 @@ Percentages are simulated coverage of nominal 95% intervals.
 
 - **Persistent series.** `series.its` still covers 89–93% at autocorrelation 0.8 with up to 120 periods. Collect a longer history.
 - **Few units.** `qte.changes_in_changes` covered 80–89% with four units in a group. `obs.ipw` covered 86–88% with 25–50 treated units. `did.staggered_random` covered 89–96% with two to four units per launch date.
+- **Two or three treated clusters.** `experiment.cluster` covered 86–88% with two treated clusters and 90–93% with three. For orders with a 5% conversion rate it covered 70% with four treated clusters out of 40. The result warns. Randomize more clusters.
 - **Jackknife in SDID.** It covered 72–93% when donors did not outnumber treated units. The result warns. Prefer placebo or bootstrap inference.
 - **Fixed effects.** Very large shifts relative to within-group variation can change numerical rank. Center the data before aggregation and check the precision warnings.
 - **Switchbacks.** With one market and 12 blocks, the carryover test had 8.65% power under random assignment and 0% under balanced assignment. A negative result cannot rule out carryover. Only `switchback.randomization_test` is experimental.
