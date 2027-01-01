@@ -175,3 +175,17 @@ def test_nested_config_paths(fmt, monkeypatch):
     assert question in report
     assert all(item in report for item in public)
     assert s.journal.events[-1]["params"] == params
+
+
+def test_alternative_keeps_its_warning():
+    """A narrow alternative interval must not look as solid as the main one."""
+    p = lift.sim.panel(28, 20, start=12, effect=6, treated=3, staggered=False, seed=11).data
+    s = lift.Study(p, question="Did it work?", assignment="staged")
+    s.declare("synth.sdid", robustness=["did.att_gt"])
+    assert not any(c.id == "did.few_clusters" for c in s.run().effect.checks)
+    for lang, text in (
+        ("en", "Warning · Expect a 95%"),
+        ("ru", "Предупреждение · Интервал на 95%"),
+    ):
+        assert f"did.att_gt · {text}" in s.report(lang=lang)
+        assert text in s.report(format="html", lang=lang)

@@ -37,6 +37,7 @@ Percentages are simulated coverage of nominal 95% intervals.
 - `Study.plan()` offers only methods that can run on the data. It used to recommend mediation without a mediator and AIPW for doses, and one missing row excluded every DiD estimator.
 - A robustness method that fails no longer discards the declared result.
 - `refute.run` and `bridge.dowhy.refute` accept `models`, so results fitted with your own models can be replayed. `Study.refute` accepts `placebo_outcome`.
+- Reports print the warnings of alternative estimates next to their intervals.
 - `Study.report("report.html")` writes HTML. The suffix selects the format unless you pass one.
 - Skipped checks keep their reason in JSON. UUID, decimal, time and byte labels survive a round trip, and results print plain numbers instead of `np.float64(...)`.
 - `obs.ipw` no longer refuses valid data on Macs with older NumPy builds, which warn about correct matrix products.
