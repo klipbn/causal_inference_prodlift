@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def panel(y):
@@ -26,7 +27,7 @@ def test_shift():
     for e in rows:
         assert e.absolute.value == 7
         assert e.tables["quantiles"].eval("band_low <= low and high <= band_high").all()
-        assert lift.rerun(e, cs).to_json() == e.to_json()
+        assert same(lift.rerun(e, cs), e)
     for q in [0, 1, [], [0.1, np.nan]]:
         with pytest.raises(lift.DataProblem):
             lift.qte.effect(cs, q=q)

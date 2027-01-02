@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def frame() -> pd.DataFrame:
@@ -69,7 +70,7 @@ def test_ratio_and_replay() -> None:
     panel = lift.Panel(d, "i", "t", "y", cohort="g", denominator="den", weight="w")
     e = lift.did.att_gt(panel, level=0.9)
     assert e.absolute.value == pytest.approx((8 / 8 - 13 / 5) - (6 / 8 - 4 / 4))
-    assert lift.rerun(e, panel).absolute == e.absolute
+    assert same(lift.rerun(e, panel), e)
     assert lift.rerun(e, panel, level=0.95).absolute.high > e.absolute.high
 
 

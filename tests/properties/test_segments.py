@@ -4,6 +4,7 @@ import pytest
 
 import prodlift as lift
 from prodlift.uplift import gates, learner, segments
+from tests.compare import same
 
 
 def sample() -> lift.CrossSection:
@@ -28,7 +29,7 @@ def test_identifies_extremes() -> None:
     assert raw[-1].meta["special"]
     assert raw[-1].absolute.value == raw[-1].meta["raw"]
     for e in [raw[-1], table[-1]]:
-        assert lift.rerun(lift.Effect.from_json(e.to_json()), cs).absolute == e.absolute
+        assert same(lift.rerun(lift.Effect.from_json(e.to_json()), cs), e)
 
 
 def test_overlap_and_bad_groups() -> None:

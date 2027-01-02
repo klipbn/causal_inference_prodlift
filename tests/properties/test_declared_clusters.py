@@ -8,6 +8,7 @@ from scipy.stats import t as student
 
 import prodlift as lift
 from prodlift.core.registry import _unused_cluster
+from tests.compare import same
 
 ESTIMATORS = ("ipw", "regression", "cbps", "entropy_balance", "aipw")
 
@@ -36,12 +37,7 @@ def test_smaller_arm_sets_the_degrees_of_freedom(name, treated, split, df) -> No
     assert e.absolute.high - e.absolute.value == pytest.approx(half, rel=1e-9)
     assert e.p_value == pytest.approx(2 * student.sf(abs(e.absolute.value) / e.se, df), rel=1e-9)
     assert e.n["clusters"] == 12
-    # Matrix products on Intel Macs can change the last digit between calls.
-    again = lift.rerun(e, cs)
-    same = pytest.approx([e.absolute.low, e.absolute.high, e.se], rel=1e-12)
-    assert [again.absolute.low, again.absolute.high, again.se] == same
-    assert again.meta["df"] == df and again.n == e.n
-    assert [(c.id, c.status) for c in again.checks] == [(c.id, c.status) for c in e.checks]
+    assert same(lift.rerun(e, cs), e)
 
 
 @pytest.mark.parametrize("name", ESTIMATORS)
@@ -126,6 +122,6 @@ def test_density_counts_a_cluster_once() -> None:
     a, b = (
         lift.rdd.density(lift.CrossSection(d, "y", running="s", cluster="c")) for d in (once, many)
     )
-    assert a == b
+    assert same(a, b)
     rows = lift.rdd.density(lift.CrossSection(many, "y", running="s"))
     assert abs(rows.statistic) > 2 * abs(a.statistic)

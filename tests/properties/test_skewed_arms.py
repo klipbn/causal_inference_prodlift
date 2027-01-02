@@ -8,6 +8,7 @@ import pytest
 
 import prodlift as lift
 from prodlift.core.checks import Check
+from tests.compare import same
 
 E = lift.experiment
 
@@ -98,7 +99,7 @@ def test_aggregates_carry_no_skewness() -> None:
     table = lift.Trial(t.aggregates(), "a", 0, t.metrics, expected_split=t.expected_split)
     a, b = E.mean(t, metric="y"), E.mean(table, metric="y")
     assert skew(a) is not None and skew(b) is None
-    assert a.absolute == b.absolute and a.p_value == b.p_value
+    assert same((a.absolute, a.p_value), (b.absolute, b.p_value))
 
 
 @pytest.mark.parametrize("share", [0.1, 0.5])

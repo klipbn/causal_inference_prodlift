@@ -6,6 +6,7 @@ import pytest
 
 import prodlift as lift
 from prodlift.core import registry
+from tests.compare import same
 
 
 def panel() -> lift.Panel:
@@ -21,7 +22,7 @@ def test_failed_alternative_keeps_the_primary_result() -> None:
     s = study(lang="en")
     s.declare("did.att_gt", robustness=["did.two_by_two", "did.imputation"])
     result = s.run()
-    assert result.effect.absolute == lift.did.att_gt(panel()).absolute
+    assert same(result.effect.absolute, lift.did.att_gt(panel()).absolute)
     assert [e.method for e in result.robustness] == ["did.imputation"]
     assert result.money is not None and result.verdict is not None and not result.exploratory
     check = next(c for c in result.effect.checks if c.id == "study.robustness")
@@ -104,4 +105,4 @@ def test_alternatives_estimate_the_declared_metric_and_arm() -> None:
     s.declare("experiment.mean", metric="a", variant=2, robustness=["experiment.cuped"])
     result = s.run()
     direct = lift.experiment.cuped(trial, metric="a", variant=2)
-    assert result.robustness[0].absolute == direct.absolute and result.effect.outcome == "a"
+    assert same(result.robustness[0].absolute, direct.absolute) and result.effect.outcome == "a"

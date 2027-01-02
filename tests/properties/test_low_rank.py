@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def panel(y: np.ndarray) -> lift.Panel:
@@ -53,7 +54,7 @@ def test_shift(name: str) -> None:
     s = method(panel(y))
     assert s.absolute.value - r.absolute.value == pytest.approx(7)
     assert r.summary("ru") and r.summary("en")
-    assert lift.rerun(r, panel(y)).to_json() == s.to_json()
+    assert same(lift.rerun(r, panel(y)), s)
 
 
 @pytest.mark.parametrize("name", ["matrix_completion", "trop"])

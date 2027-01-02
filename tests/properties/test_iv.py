@@ -5,6 +5,7 @@ import pandas as pd
 
 from prodlift import Claim, CrossSection, Effect, decide_claim, iv
 from prodlift.iv.anderson_rubin import _quadratic
+from tests.compare import same
 
 
 def test_sets():
@@ -85,7 +86,7 @@ def test_weak_summary_and_replay():
     assert restored.summary("ru").startswith("Слабый инструмент")
     assert restored.summary("en").startswith("Weak instrument")
     assert "∞)" in restored.summary("en")
-    assert rerun(restored, cs).meta["ar"] == e.meta["ar"]
+    assert same(rerun(restored, cs).meta["ar"], e.meta["ar"])
 
 
 def test_joint_wald():
@@ -154,7 +155,8 @@ def test_declared_exclusion_replay():
             assert "user" in restored.summary("en") and "пользовател" in restored.summary("ru")
             assert rerun(restored, cs, assume_exclusion=False).claim == Claim.ASSOCIATION
             assert rerun(restored, cs, exclusion=None).claim == Claim.ASSOCIATION
-            assert e.meta["ar"] == iv.anderson_rubin(cs, robust=robust, level=0.9, seed=17).parts
+            parts = iv.anderson_rubin(cs, robust=robust, level=0.9, seed=17).parts
+            assert same(e.meta["ar"], parts)
             assert rerun(restored, cs, level=0.95).absolute.low < e.absolute.low
             assert iv.effective_f(cs, level=0.9, seed=17).status == "pass"
 
@@ -278,7 +280,7 @@ def test_zero_first_stage_report():
             result = study.run()
             assert result.effect is result.money is None
             assert result.verdict.code == "no_claim"
-            assert any(c.critical and c.params.get("ar") == ar for c in result.plan.checks)
+            assert any(c.critical and same(c.params.get("ar"), ar) for c in result.plan.checks)
             for lang, warning in (("en", "point estimate"), ("ru", "точечн")):
                 report = study.report(lang=lang, format="json")
                 first = json.loads(report)["summary"]

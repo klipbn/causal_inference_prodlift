@@ -6,6 +6,7 @@ from scipy.stats import t as student
 import prodlift as pl
 from prodlift.rdd import sharp
 from prodlift.rdd._local import neighbors
+from tests.compare import same
 
 
 @pytest.mark.parametrize("kernel", ["uniform", "triangular", "epanechnikov"])
@@ -17,7 +18,7 @@ def test_reproduction(kernel: str, p: int) -> None:
     e = sharp(cs, h=0.6, b=0.85, kernel=kernel, p=p)
     assert e.absolute.value == pytest.approx(5)
     assert abs(e.tables["estimates"].iloc[0].coef - 5) > 1e-3
-    assert pl.rerun(e, cs).absolute == e.absolute
+    assert same(pl.rerun(e, cs), e)
 
 
 def test_ties() -> None:
@@ -118,7 +119,7 @@ def test_cluster_rule(g: int, method: str) -> None:
     if g == 5:
         assert np.isinf(e.absolute.high) and e.p_value >= 2 / 32
     if 6 <= g < 30:
-        assert e.absolute == pl.rerun(e, cs).absolute
+        assert same(pl.rerun(e, cs), e)
         assert e.absolute != pl.rerun(e, cs, seed=41).absolute
         assert (e.absolute.low <= 0 <= e.absolute.high) == (e.p_value > 0.05)
 
@@ -162,7 +163,7 @@ def test_smaller_side_sets_the_degrees_of_freedom() -> None:
     assert e.p_value == pytest.approx(2 * student.sf(abs(e.absolute.value) / e.se, 5), rel=1e-9)
     # Full compliance and the inversion of the same scores must agree.
     full = pl.rdd.fuzzy(districts(8), h=1, b=1)
-    assert full.absolute == e.absolute
+    assert same(full.absolute, e.absolute)
     partial = pl.rdd.fuzzy(districts(8, take_up=0.95), h=1, b=1)
     assert partial.absolute.low < partial.absolute.value < partial.absolute.high
 

@@ -4,6 +4,7 @@ import pytest
 
 import prodlift as lift
 from prodlift import experiment as ex
+from tests.compare import same
 
 
 def study(t):
@@ -50,7 +51,7 @@ def test_joint():
         e.absolute.value, abs=1e-9
     )
     assert r.effect.se == pytest.approx(e.se)
-    assert lift.rerun(r.effect, t).absolute == r.effect.absolute
+    assert same(lift.rerun(r.effect, t).absolute, r.effect.absolute)
 
 
 def test_market_safeguards():
@@ -75,7 +76,7 @@ def test_holdout_declaration():
     e = s.run().effect
     assert e.total.value == 4
     assert e.claim == "causal"
-    assert lift.rerun(e, t).total == e.total
+    assert same(lift.rerun(e, t).total, e.total)
 
 
 def test_paired_precision():
@@ -104,7 +105,7 @@ def test_shared_budget_panel(lang: str, source: str) -> None:
     assert s.run().effect.claim == "association"
     s.declare("geo.lift", spend=120)
     e = s.run().effect
-    assert e.absolute == lift.geo.lift(p, 120).absolute
+    assert same(e.absolute, lift.geo.lift(p, 120).absolute)
     assert e.claim == "association"
     assert any(c.id == "study.geo_budget" and c.critical and c.status == "fail" for c in e.checks)
 

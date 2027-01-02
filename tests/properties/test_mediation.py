@@ -4,6 +4,7 @@ import pytest
 
 import prodlift as lift
 from prodlift import mediation
+from tests.compare import same
 
 
 def test_decomposition():
@@ -17,8 +18,8 @@ def test_decomposition():
     )
     direct, indirect, total = mediation.natural(cs, seed=7)
     assert abs(direct.absolute.value + indirect.absolute.value - total.absolute.value) < 1e-9
-    assert total.absolute == lift.rerun(total, cs).absolute
-    assert total.absolute.value == lift.obs.aipw(cs, seed=7).absolute.value
+    assert same(total, lift.rerun(total, cs))
+    assert same(total.absolute.value, lift.obs.aipw(cs, seed=7).absolute.value)
     for e in direct, indirect, total:
         assert e.claim == "causal_if"
         assert "mediator" in e.summary("en")

@@ -1,13 +1,14 @@
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def test_precision() -> None:
     panel = lift.sim.panel(600, 10, start=4, rho=0.7).data
     result = lift.did.staggered_random(panel)
     assert result.se < lift.did.att_gt(panel).se
-    assert lift.rerun(result, panel).absolute == result.absolute
+    assert same(lift.rerun(result, panel), result)
 
 
 @pytest.mark.parametrize("treated", [30, 60])
