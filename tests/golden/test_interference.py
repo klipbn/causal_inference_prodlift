@@ -4,6 +4,7 @@ import pytest
 
 from prodlift import CrossSection, rerun
 from prodlift.interference import exposure, two_stage
+from tests.compare import same
 
 
 def contact(z: int, neighbors: tuple[int, ...]) -> int:
@@ -17,7 +18,7 @@ def test_network_numbers() -> None:
     expected = 4
     print(e.absolute.value, expected)
     assert e.absolute.value == expected
-    assert rerun(e, cs).absolute == e.absolute
+    assert same(rerun(e, cs).absolute, e.absolute)
     # Isolated first unit has twice the probability of complete control.
     graph[0] = []
     assert exposure(cs, graph, contact, 0.5).absolute.value == pytest.approx(6 - 7 / 3)
@@ -34,7 +35,7 @@ def test_cluster_numbers() -> None:
     expected = [3, 1, 4, 2.5]
     print([e.absolute.value for e in table], expected)
     assert [e.absolute.value for e in table] == expected
-    assert rerun(table[2], cs).absolute == table[2].absolute
+    assert same(rerun(table[2], cs).absolute, table[2].absolute)
 
     assert table[1].se == pytest.approx(np.sqrt(2 / 3))
 
@@ -48,4 +49,4 @@ def test_simulated_probabilities() -> None:
     expected = 6 - 3.75 / 1.75
     print(e.absolute.value, expected)
     assert e.absolute.value == pytest.approx(expected, abs=0.02)
-    assert rerun(type(e).from_json(e.to_json()), cs).absolute == e.absolute
+    assert same(rerun(type(e).from_json(e.to_json()), cs), e)

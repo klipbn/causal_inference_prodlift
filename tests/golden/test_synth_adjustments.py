@@ -3,6 +3,7 @@ import pytest
 
 import prodlift as lift
 from prodlift import synth
+from tests.compare import same
 
 
 def test_two_donors() -> None:
@@ -38,10 +39,8 @@ def test_prop99_cv() -> None:
     expected = 1
     print(result.tables["weights"].weight.sum(), expected)
     assert result.tables["weights"].weight.sum() == pytest.approx(expected)
-    assert (
-        result.absolute.value
-        == synth.penalized(panel, penalty=result.meta["penalty"]).absolute.value
-    )
+    chosen = synth.penalized(panel, penalty=result.meta["penalty"])
+    assert same(result.absolute, chosen.absolute)
 
 
 def test_refit_rank() -> None:

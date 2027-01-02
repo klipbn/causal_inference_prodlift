@@ -2,6 +2,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def test_hand_contrasts():
@@ -24,7 +25,7 @@ def test_hand_contrasts():
         e = fn(t, metric="m", **kwargs)
         print(e.absolute.value, value)
         assert e.absolute.value == pytest.approx(value, abs=1e-9)
-        assert lift.rerun(e, t).to_json() == e.to_json()
+        assert same(lift.rerun(e, t), e)
 
 
 # Generated clusters and contacts on NSW check arithmetic only.

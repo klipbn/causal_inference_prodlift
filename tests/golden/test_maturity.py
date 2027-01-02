@@ -2,6 +2,7 @@ import pandas as pd
 import pytest
 
 from prodlift.longterm import maturity, maturity_from_table
+from tests.compare import same
 
 
 def test_hand_calculated() -> None:
@@ -14,7 +15,7 @@ def test_hand_calculated() -> None:
     expected = [6, 4, 2]
     print(rows.at_risk.tolist(), expected)
     assert rows.at_risk.tolist() == expected
-    assert rows.matured == agg.matured
+    assert same(rows.matured, agg.matured)
     pd.testing.assert_frame_equal(rows.table, agg.table)
     assert rows.matured.value == pytest.approx(2 / 6 + 1 / 4 + 1 / 2)
     a, b, c = 2 / 36, 1 / 16, 1 / 4

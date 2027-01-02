@@ -2,6 +2,7 @@ import pytest
 
 from prodlift import CrossSection, Effect, iv, rerun
 from prodlift.data import load
+from tests.compare import same
 
 
 @pytest.mark.parametrize("method", [iv.tsls, iv.liml])
@@ -18,7 +19,7 @@ def test_card(golden, method, robust):
     # Card uses the pre-deletion sample size for the F quantile only.
     f_df = None if robust else len(load("close_college")) - len(cs.covariates) - 2
     e = method(cs, robust=robust, f_df=f_df)
-    assert rerun(Effect.from_json(e.to_json()), cs).meta["ar"] == e.meta["ar"]
+    assert same(rerun(Effect.from_json(e.to_json()), cs).meta["ar"], e.meta["ar"])
     if not robust:
         assert method(cs, robust=False).meta["ar"][0] == pytest.approx(
             _classic_bounds(cs), rel=1e-6, abs=0
