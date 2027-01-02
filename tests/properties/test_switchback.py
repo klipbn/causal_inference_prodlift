@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from prodlift import Panel, refute, rerun, switchback
+from prodlift import NotIdentified, Panel, Study, refute, rerun, switchback
 from tests.compare import same
 
 
@@ -44,3 +44,25 @@ def test_random_reversals_only():
 
     p = sim.panel(20, 30, switchback=True).data
     assert Study(p, question="Lift?", assignment="random").plan().recommended == "switchback.effect"
+
+
+@pytest.mark.parametrize("first", [False, True])
+def test_any_planned_schedule_can_be_analysed(first: bool) -> None:
+    # Half of the plans for one market begin switched on. They need no history.
+    plans = (switchback.design(120, 1, 1, seed=seed) for seed in range(40))
+    plan = next(x for x in plans if x.schedule[0, 0] == first)
+    on = plan.schedule[0].astype(int)
+    noise = np.random.default_rng(3).normal(size=len(on))
+    df = pd.DataFrame({"i": 0, "t": range(len(on)), "d": on, "y": 2 * on + noise})
+    p = Panel(df, "i", "t", "y", treated="d")
+    e = switchback.effect(p, 1, starts=plan.starts, assignment=plan.assignment)
+    assert e.absolute.low < 2 < e.absolute.high and e.absolute.low > 0
+    study = Study(p, question="Did the promotion help?", assignment="random")
+    study.declare("switchback.effect", carryover=1, starts=plan.starts, assignment=plan.assignment)
+    assert study.run().effect is not None
+
+
+def test_a_permanent_launch_still_needs_history() -> None:
+    df = pd.DataFrame({"i": [0, 0, 1, 1], "t": [0, 1] * 2, "d": 1, "y": range(4)})
+    with pytest.raises(NotIdentified):
+        Panel(df, "i", "t", "y", treated="d")

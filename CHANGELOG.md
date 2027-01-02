@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 (Unreleased)
+
+- **Switchbacks that begin switched on.** `Panel` refused them with "Include observations before the intervention", although `switchback.effect` needs no history. About half of the one-market schedules from `switchback.design` begin this way.
+
 ## 0.10.0 (2027-01-02)
 
 **Intervals you can trust on small and awkward data.** Methods with intervals were simulated on short histories, few clusters, many treated units, tied fits and partial launch weeks. Where a nominal 95% interval covered much less than promised, it is now wider, or the result or the method guide says so.

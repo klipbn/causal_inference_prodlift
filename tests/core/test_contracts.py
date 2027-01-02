@@ -116,8 +116,11 @@ def test_types():
 
 
 def test_all_started_then_stopped():
-    with pytest.raises(lift.NotIdentified):
-        lift.Panel(frame().assign(d=[1, 0, 1, 0]), "i", "t", "y", treated="d")
+    # A switchback may begin switched on, but DiD has no unit left to compare with.
+    p = lift.Panel(frame().assign(d=[1, 0, 1, 0]), "i", "t", "y", treated="d")
+    for estimate in (lift.did.switchers, lift.did.att_gt, lift.synth.sdid):
+        with pytest.raises(lift.NotIdentified):
+            estimate(p)
 
 
 def test_dates():
