@@ -1,13 +1,28 @@
 # Changelog
 
-## 0.11.0 (Unreleased)
+## 0.11.0 (2027-01-02)
+
+**All 123 methods described in English and Russian.** The README helps you pick a method by a picture of your data, shows 15 examples with their output and lists every method by the question it answers, with required arguments. The site has the same examples in both languages and the list of methods in Russian. Tests run every example and compare the output with the page.
+
+```sh
+python -m pip install --upgrade prodlift==0.11.0
+```
+
+[README](https://github.com/klipbn/causal_inference_prodlift/blob/v0.11.0/README.md) · [Описание на русском](https://github.com/klipbn/causal_inference_prodlift/blob/v0.11.0/README.ru.md) · [Examples on the site](https://klipbn.github.io/causal_inference_prodlift/guide.html) · [Примеры на сайте](https://klipbn.github.io/causal_inference_prodlift/ru/guide.html) · [API compatibility](https://klipbn.github.io/causal_inference_prodlift/api-stability.html)
+
+Calls written for 0.10.0 still run, and saved JSON still loads. A comparison of 74 calls to DiD, synthetic control, time series, geo, experiment, threshold and observational methods found the same numbers, claims and warnings in both versions.
+
+### Fixed
+
+Writing the examples exposed these defects. Version 0.10.0 has all of them.
 
 - **Switchbacks that begin switched on.** `Panel` refused them with "Include observations before the intervention", although `switchback.effect` needs no history. About half of the one-market schedules from `switchback.design` begin this way.
 - **`rdd.density` can pass.** It warned about low power on any data, even with 50,000 rows, because it never computed the power. It now passes with at least 50% power against a jump of half the density at the cutoff.
 - **`synth.sdid` and `geo.lift` no longer depend on the SciPy version.** With more past periods than donors, many sets of period weights fit equally well. SciPy 1.13 and 1.14 could leave the search at the wrong one. In a campaign with 18 donors and 60 days, a third of the placebo estimates moved, by up to a sixth of the standard error. Results on SciPy 1.15 and later stay the same.
 - **Clearer notes.** Results of parametric tests no longer end with "Minimum p-value 0". Checks whose power cannot be computed say so, and their notes no longer contain a double full stop.
 - **Numbers follow the language of the text.** One Russian sentence could contain both 4,65 and 705.00. Russian texts now write a decimal comma everywhere, with a semicolon between the limits of an interval. In both languages `summary()` rounds Anderson-Rubin sets, horizon estimates and targeting gains by the width of the interval.
-- **A complete description in English and Russian.** The README helps you pick a method by a picture of your data, shows 15 examples with their output and lists all 123 methods by the question they answer, with required arguments. The site has the same examples in both languages and the list of methods in Russian. Tests run every example and compare the output with the page.
+
+The [known limitations of 0.10.0](https://github.com/klipbn/causal_inference_prodlift/releases/tag/v0.10.0) still apply.
 
 ## 0.10.0 (2027-01-02)
 

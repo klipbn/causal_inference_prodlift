@@ -1,6 +1,6 @@
-# API compatibility for 0.10.0
+# API compatibility for 0.11.0
 
-These rules apply to 0.10.0 and subsequent 0.x releases. For installation
+These rules apply to 0.11.0 and subsequent 0.x releases. For installation
 and a working example, see [First report](install.md).
 
 ## What callers can rely on
@@ -30,12 +30,24 @@ possible in 0.12. Optional keywords preserving existing calls are additive.
 Document numerical corrections and their impact even when signatures stay
 unchanged. Keep reading the 0.1.0.dev0 Effect fixture.
 
-Support at least the three latest stable Python minor versions. The 0.10.0
+Support at least the three latest stable Python minor versions. The 0.11.0
 matrix covers CPython 3.11–3.15. Optional integrations can have narrower
 dependency ranges. Announce retirement of older interpreters two minor
 releases ahead.
 
-## Changes since 0.9.0
+## Changes since 0.10.0
+
+Calls written for 0.10.0 still run, and no signature changed. JSON saved by
+0.10.0 still loads.
+
+| Call | What changed |
+| --- | --- |
+| `Panel` | Accepts exposure that begins switched on and later switches off, as in a switchback. In 0.10.0 this raised `NotIdentified`. |
+| `rdd.density` | The status can be `pass`. `params["power"]` is a number, and `params["density"]` is new. |
+| `synth.sdid`, `geo.lift` | SciPy 1.13 and 1.14 give the same results as later releases. On these two versions, estimates can move when past periods outnumber donors. |
+| Texts in Russian | Numbers have a decimal comma. Read `absolute`, `se` and `params` instead of parsing the text. |
+
+## Changes from 0.9.0 to 0.10.0
 
 Calls written for 0.9.0 still run, except the threshold designs in the last
 row. JSON saved by 0.9.0 still loads.
@@ -55,7 +67,7 @@ list each numerical correction and who is affected.
 ## Review against design §9
 
 Compare {download}`design §9 <../agent-plan/design.md>` with the
-{download}`0.10.0 signatures <../tests/api.txt>`. The ranges below refer to
+{download}`0.11.0 signatures <../tests/api.txt>`. The ranges below refer to
 the source lines of these two files. All listed entry points exist.
 Use keyword arguments after the input for portability. Several functions
 also accept positional arguments, marked `POSITIONAL_OR_KEYWORD`.

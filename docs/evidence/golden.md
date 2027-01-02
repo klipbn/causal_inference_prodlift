@@ -1,6 +1,6 @@
 # Reference checks
 
-2027-01-01 UTC · Full suite · Python 3.13.15, prodlift 0.10.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, econml 0.17.1, causalml 0.18.0, stochtree 0.4.5, causalpy 0.9.0, pyfixest 0.70.1, causal-learn 0.1.4.9, linearmodels 7.1, statsmodels 0.15.0.
+2027-01-02 UTC · Full suite · Python 3.13.15, prodlift 0.11.0, numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, econml 0.17.1, causalml 0.18.0, stochtree 0.4.5, causalpy 0.9.0, pyfixest 0.70.1, causal-learn 0.1.4.9, linearmodels 7.1, statsmodels 0.15.0.
 
 Refresh with `make golden EVIDENCE_DIR=tools/evidence`, then run `make evidence` to render the saved results.
 See `tools/evidence/golden.json` for the recorded values and full test IDs.
