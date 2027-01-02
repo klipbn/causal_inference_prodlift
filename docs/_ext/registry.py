@@ -11,6 +11,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import prodlift as lift
+from docs._ext import shared
+from docs._ext.catalog import purpose
 from prodlift.core.i18n import messages
 from prodlift.core.registry import MethodSpec
 
@@ -330,14 +332,16 @@ def render(spec: MethodSpec, limit: str, proof: str) -> str:
         tier = f"```{{warning}}\n{tier} — {limit}\n\nNo registered {missing}.\n```"
         limit = "Avoid confirmatory use. " + limit
     context = [spec.kind, spec.needs.__name__, *spec.designs, *spec.estimands]
+    use = purpose(key, "en")
     return (
         "\n\n".join(
             [
                 MARK,
                 f"# {key}",
+                catalogue[f"method.{key}"],
                 tier,
                 "## When to use",
-                catalogue[f"method.{key}"],
+                use if use.endswith("?") else use + ".",
                 " · ".join(f"`{x}`" for x in context),
                 "## Assumptions",
                 "\n".join(f"- {a}" for a in assumptions),
@@ -370,9 +374,8 @@ def generate(src: Path) -> None:
         spec = lift.method(key)
         pages[key] = render(spec, limits[key], evidence(spec, values, tables))
     entries = "\n".join(pages)
-    pages["index"] = (
-        f"{MARK}\n\n# Method reference\n\n```{{toctree}}\n:maxdepth: 1\n\n{entries}\n```\n"
-    )
+    index = shared.methods("en", "{}.md")
+    pages["index"] = f"{MARK}\n\n{index}\n```{{toctree}}\n:hidden:\n\n{entries}\n```\n"
     for path in folder.glob("*.md"):
         if path.stem not in pages and path.read_text(encoding="utf-8").startswith(MARK):
             path.unlink()
@@ -380,6 +383,7 @@ def generate(src: Path) -> None:
         path = folder / f"{key}.md"
         if not path.exists() or path.read_text(encoding="utf-8") != content:
             path.write_text(content, encoding="utf-8")
+    shared.generate(src)
 
 
 def check_doi(app: Sphinx, uri: str) -> str | None:

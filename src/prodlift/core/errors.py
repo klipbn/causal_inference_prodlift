@@ -71,6 +71,12 @@ def _stats_message(key: str, lang: str | None = None) -> str:
     return tr("stats." + key, lang)
 
 
+def _set_message(parts: tuple[tuple[float, float], ...], lang: str | None) -> str:
+    from .effect import _format_ar
+
+    return _stats_message("set", lang) + " " + _format_ar(parts, lang)
+
+
 def invalid_data(field: str) -> DataProblem:
     """Build a localized input error for numerical routines."""
     from .i18n import tr

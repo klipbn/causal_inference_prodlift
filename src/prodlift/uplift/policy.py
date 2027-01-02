@@ -11,7 +11,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import ndtri
 
 from ..core.contracts import CrossSection
-from ..core.effect import Interval
+from ..core.effect import Interval, _rounded
 from ..core.errors import invalid_field
 from ..core.i18n import tr
 from ..core.registry import method
@@ -231,7 +231,7 @@ class Policy:
             [self._rules(lang), tr("policy.spend", lang, share=self.share, cost=self.cost)]
         )
         for key, v in self.value.items():
-            lines.append(tr("policy." + key, lang, gain=v.value, low=v.low, high=v.high))
+            lines.append(tr("policy." + key, lang, **_rounded(v, lang)))
         return "\n".join(lines)
 
     def __str__(self) -> str:

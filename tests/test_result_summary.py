@@ -49,5 +49,5 @@ def test_edges() -> None:
     assert "∅" in lift.iv.IntervalSet(()).summary("ru")
     rays = lift.iv.IntervalSet(((-np.inf, -1), (2, np.inf)))
     assert "(-∞, -1] ∪ [2, ∞)" in rays.summary("en")
-    assert "0.5" in lift.did.HonestResult(pd.DataFrame(), 0.5).summary("ru")
+    assert "0,5" in lift.did.HonestResult(pd.DataFrame(), 0.5).summary("ru")
     assert "10" in lift.geo.GeoDesign((1,), (2,), 0.1, 0.05, 4, 4).summary("en")

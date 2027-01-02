@@ -17,7 +17,7 @@ from numpy.typing import NDArray
 from ._codec import decode, encode
 from .checks import Check
 from .errors import MissingExtra
-from .i18n import language, tr
+from .i18n import _localized, language, tr
 
 
 class Claim(StrEnum):
@@ -115,24 +115,36 @@ def decide_claim(
     return Claim.CAUSAL if assignment == "random" else Claim.CAUSAL_IF
 
 
-def _number(value: float, digits: int | None, lang: str) -> str:
+def _number(value: float, digits: int | None, lang: str | None) -> str:
     if math.isnan(value):
         return "—"
     if math.isinf(value):
         return "-∞" if value < 0 else "∞"
     if digits is None:
-        result = f"{value:,.6g}"
-    else:
-        result = f"{round(value, digits):,.{max(digits, 0)}f}"
-    return result.replace(",", " ").replace(".", ",") if language(lang) == "ru" else result
+        return _localized(value, ",.6g", lang)
+    return _localized(round(value, digits), f",.{max(digits, 0)}f", lang)
 
 
-def _format_ar(parts: tuple[tuple[float, float], ...], lang: str) -> str:
+def _digits(width: float | None) -> int | None:
+    """Keep two significant digits of a standard error or half an interval."""
+    known = width is not None and width > 0 and math.isfinite(width)
+    return 1 - math.floor(math.log10(width)) if width and known else None
+
+
+def _rounded(x: Interval, lang: str | None) -> dict[str, str]:
+    """Write an estimate and its limits with the digits that the interval supports."""
+    digits = _digits((x.high - x.low) / 2)
+    return {name: _number(v, digits, lang) for name, v in x._asdict().items()}
+
+
+def _format_ar(parts: tuple[tuple[float, float], ...], lang: str | None) -> str:
+    """Round one interval by its width. Keep more digits when the set has gaps."""
+    digits = _digits((parts[0][1] - parts[0][0]) / 2) if len(parts) == 1 else None
     return (
         " ∪ ".join(
-            ("(-∞" if a == -math.inf else "[" + _number(a, None, lang))
-            + ("; " if lang == "ru" else ", ")
-            + ("∞)" if b == math.inf else _number(b, None, lang) + "]")
+            ("(-∞" if a == -math.inf else "[" + _number(a, digits, lang))
+            + ("; " if language(lang) == "ru" else ", ")
+            + ("∞)" if b == math.inf else _number(b, digits, lang) + "]")
             for a, b in parts
         )
         or "∅"
@@ -199,18 +211,10 @@ class Effect:
         if self.method.startswith("qte."):
             label = f"{self.outcome} ({self.estimand})"
             if self.inference == "bounds":
-                return (
-                    label
-                    + ". "
-                    + tr("qte.bounds", locale, low=self.absolute.low, high=self.absolute.high)
-                )
+                return f"{label}. " + tr("qte.bounds", locale, **_rounded(self.absolute, locale))
         else:
             label = self.outcome
-        digits = (
-            1 - math.floor(math.log10(self.se))
-            if self.se and self.se > 0 and math.isfinite(self.se)
-            else None
-        )
+        digits = _digits(self.se)
         estimate = _number(self.absolute.value, digits, locale)
         if self.se is not None:
             estimate += " ± " + _number(self.se, digits, locale)
@@ -244,7 +248,7 @@ class Effect:
                     weak,
                     outcome + tr(label, lang),
                     estimate,
-                    f"· {inference} {self.level * 100:g}% {self._ar_set(lang)}",
+                    f"· {inference} {_localized(self.level * 100, 'g', lang)}% {self._ar_set(lang)}",
                 ],
             )
         )

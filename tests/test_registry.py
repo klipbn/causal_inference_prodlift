@@ -231,6 +231,7 @@ def test_phase_eleven_examples(lang: str, capsys: pytest.CaptureFixture[str]) ->
         main = runpy.run_path(str(ROOT / "examples" / f"{script}.py"))["main"]
         main(lang)
         output = capsys.readouterr().out
-        assert all(number in output for number in numbers)
+        shown = [n.replace(".", ",") if lang == "ru" else n for n in numbers]
+        assert all(number in output for number in shown)
         assert ("п.п." if lang == "ru" else "pp") in output
         assert not re.search(r"из-за|причин|эффект|caus|effect|due to|reason", output.casefold())

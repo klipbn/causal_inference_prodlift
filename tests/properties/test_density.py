@@ -39,3 +39,11 @@ def test_placebos() -> None:
     assert density(CrossSection(data, "y", running="x")).params["repeat_share"] == pytest.approx(
         1 / len(x)
     )
+
+
+@pytest.mark.parametrize(("rows", "status"), [(5000, "pass"), (100, "warn")])
+def test_density_passes_only_with_enough_rows(rows: int, status: str) -> None:
+    x = np.random.default_rng(1).uniform(20, 80, rows)
+    result = density(CrossSection(pd.DataFrame({"x": x, "y": 0.0}), "y", running="x", cutoff=50))
+    assert result.status == status
+    assert result.params["density"] == pytest.approx(1 / 60, rel=0.3)

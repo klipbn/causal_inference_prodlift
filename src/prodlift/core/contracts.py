@@ -114,11 +114,9 @@ class Panel(Table):
                 np.minimum.reduceat(g, starts), index=df[self.unit].iloc[starts], dtype=g.dtype
             )
             object.__setattr__(self, "_onsets", onsets)
-        # Identification requires a usable observation before treatment.
-        if bad.any():
-            df = df.loc[~bad]
-            d = d[~bad]
-        if d.all() or (d[df[self.time] == df[self.time].min()].sum() == df[self.unit].nunique()):
+        # A permanent launch needs usable history. Exposure that switches off has
+        # its own untreated periods, so a switchback may begin switched on.
+        if d[~bad].all():
             raise NotIdentified(tr("data.before"))
 
     def fingerprint(self) -> str:

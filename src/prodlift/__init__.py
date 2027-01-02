@@ -3,7 +3,7 @@
 from importlib import import_module
 from typing import Any
 
-__version__ = "0.11.0.dev0"
+__version__ = "0.11.0"
 
 _EXPORTS: dict[str, str] = {
     "Contributions": "explain",

@@ -17,10 +17,8 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parent
 project = "prodlift"
-extensions = ["myst_nb", "sphinx.ext.autodoc", "numpydoc"]
-if (ROOT / "_ext/registry.py").is_file():
-    sys.path.insert(0, str(ROOT / "_ext"))
-    extensions.append("registry")
+sys.path.insert(0, str(ROOT.parent))
+extensions = ["myst_nb", "sphinx.ext.autodoc", "numpydoc", "docs._ext.registry"]
 
 nb_execution_mode = "force"
 nb_execution_timeout = 60

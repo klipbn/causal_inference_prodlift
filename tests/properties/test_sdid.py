@@ -31,7 +31,27 @@ def test_cells(mode: str) -> None:
     assert a.se is not None and a.se > 0
     assert b.tables["cohorts"].cells.tolist() == [12, 6]
     assert b.inference == mode
-    assert "p" in b.summary("ru") and "p" in b.summary("en")
+    # Only a rank test has a smallest p-value to warn about.
+    assert ("Minimum p-value" in b.summary("en")) == (mode == "placebo")
+    assert ("Минимальное p-значение" in b.summary("ru")) == (mode == "placebo")
+
+
+def test_long_history_ignores_solver_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Many mixes of 30 days reproduce 8 donors. SciPy releases start the search differently."""
+
+    def fail(*_: object) -> None:
+        raise RuntimeError
+
+    for seed in range(20):
+        y = np.random.default_rng(seed).normal(size=(10, 37))
+        data = panel(y, [30] * 2 + [0] * 8)
+        usual = lift.synth.sdid(data, inference="jackknife")
+        with monkeypatch.context() as other:
+            other.setattr("prodlift.stats.simplex.nnls", fail)
+            restarted = lift.synth.sdid(data, inference="jackknife")
+        assert restarted.absolute.value == pytest.approx(usual.absolute.value, abs=1e-9)
+        weights = usual.tables["time_weights"].weight
+        assert restarted.tables["time_weights"].weight.to_numpy() == pytest.approx(weights)
 
 
 def test_fixed_jackknife() -> None:

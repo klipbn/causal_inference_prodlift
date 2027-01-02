@@ -66,7 +66,7 @@ def test_catalog():
             assert np.isfinite(e.absolute.value) and e.claim == "association"
         for filename in ("README.md", "README.ru.md"):
             rows = (Path(__file__).parents[2] / filename).read_text(encoding="utf-8")
-            assert rows.count(f"| `{name}` |") == 1
+            assert rows.count(f"| [`{name}`](") == 1
 
 
 def test_sensitivity_requires_result_for_current_estimate():
