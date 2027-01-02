@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from prodlift import Panel, refute, rerun, switchback
+from tests.compare import same
 
 
 def test_washout():
@@ -33,7 +34,7 @@ def test_cluster_replay_and_schedule():
     )
     e = switchback.effect(p, starts=tuple(range(0, 80, 4)), seed=16)
     assert e.n["blocks"] == 20
-    assert rerun(Effect.from_json(e.to_json()), p).absolute == e.absolute
+    assert same(rerun(Effect.from_json(e.to_json()), p), e)
     with pytest.raises(DataProblem):
         switchback.effect(p, starts=(0, 8))
 

@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def panel() -> lift.Panel:
@@ -30,7 +31,7 @@ def test_history_and_launch() -> None:
     assert r.meta["effective_donors"] == pytest.approx(2)
     assert r.meta["in_hull"]
     assert r.level == 0.9 and r.meta["seed"] == 9
-    assert lift.rerun(s, p).absolute.value == s.absolute.value
+    assert same(lift.rerun(s, p), s)
 
 
 def test_outside() -> None:

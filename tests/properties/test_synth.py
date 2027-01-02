@@ -4,6 +4,7 @@ import pytest
 
 import prodlift as lift
 from prodlift import synth
+from tests.compare import same
 
 
 def test_limits() -> None:
@@ -16,7 +17,7 @@ def test_limits() -> None:
     baseline = synth.sc(panel).absolute.value
     assert abs(synth.augmented(panel, ridge=1e12).absolute.value - baseline) < 1e-6
     assert abs(synth.penalized(panel, penalty=1e-12).absolute.value - baseline) < 1e-6
-    assert synth.staggered(panel).absolute.value == synth.augmented(panel).absolute.value
+    assert same(synth.staggered(panel).absolute.value, synth.augmented(panel).absolute.value)
     assert abs(synth.penalized(panel, penalty=2).absolute.value - baseline) > 1e-5
     df.loc[df.i == 1, "g"] = 11
     staged = lift.Panel(df, "i", "t", "y", cohort="g")

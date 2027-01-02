@@ -1,6 +1,7 @@
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def test_protocol() -> None:
@@ -176,7 +177,7 @@ def test_protocol_snapshot_and_redeclaration() -> None:
     assert s.result.protocol.params == weighted
     again = s.run()
     assert again.protocol.before_run and not again.exploratory
-    assert again.effect.absolute.value == first.effect.absolute.value
+    assert same(again.effect.absolute, first.effect.absolute)
     row = again.plan.table.set_index("method").loc[name]
     assert row["size"] == 0 and row.status == "eligible"
     assert not any(c.id == "study.size" for c in again.effect.checks)

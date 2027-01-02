@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from prodlift import Series, series
+from tests.compare import same
 
 
 class Biased:
@@ -216,7 +217,7 @@ def test_ignore_flat_regressor_only(level: str) -> None:
 
     actual = fit(("x", "z"))
     expected = fit(("z",))
-    assert actual.absolute == expected.absolute
+    assert same(actual.absolute, expected.absolute)
     assert any(c.id == "series.shift" and c.params["control"] == "x" for c in actual.checks)
 
 

@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from prodlift import Claim, CrossSection, Effect, iv, rerun
+from tests.compare import same
 
 
 @pytest.mark.parametrize("method", [iv.dml_pliv, iv.dml_iivm])
@@ -18,11 +19,11 @@ def test_iv_claim(method, controls):
     assert method(cs, assume_exclusion=True, exclusion=" ").claim == Claim.ASSOCIATION
     e = method(cs, assume_exclusion=True, exclusion=reason)
     assert e.claim == Claim.CAUSAL_IF
-    assert rerun(Effect.from_json(e.to_json()), cs).absolute == e.absolute
+    assert same(rerun(Effect.from_json(e.to_json()), cs), e)
     if not controls:
         means = df.groupby("z").mean().diff().iloc[-1]
         assert e.absolute.value == pytest.approx(means.y / means.d)
-        assert e.absolute == iv.tsls(cs).absolute
+        assert same(e.absolute, iv.tsls(cs).absolute)
     weak = CrossSection(df.assign(d=d), "y", "d", controls, ("z",))
     result = method(weak, assume_exclusion=True, exclusion=reason)
     assert result.checks[0].id == "iv.weak"

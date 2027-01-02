@@ -4,6 +4,7 @@ import pytest
 
 import prodlift as lift
 from prodlift import experiment
+from tests.compare import same
 
 
 def sample():
@@ -72,7 +73,7 @@ def test_out_of_fold():
     t = lift.Trial(sample(), "v", 0, (lift.Mean("m", "y"),))
     experiment.cupac(t, metric="m", features=["x"], model=Guard())
     e = experiment.cupac(t, metric="m", features=["x"], seed=42)
-    assert lift.rerun(e, t).to_json() == e.to_json()
+    assert same(lift.rerun(e, t), e)
 
 
 def test_multivariate_ratio():

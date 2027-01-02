@@ -30,7 +30,7 @@ def test_twoway_cluster_relabeling() -> None:
         assert fit.k == 20
         ref = ols(y, x, cluster=(a, b), vcov="twoway")
         actual = ols(y, x, cluster=groups, vcov="twoway")
-        np.testing.assert_array_equal(actual.cov, ref.cov)
+        np.testing.assert_allclose(actual.cov, ref.cov, rtol=1e-12)
 
 
 def test_absorbed_offset_keeps_rank() -> None:

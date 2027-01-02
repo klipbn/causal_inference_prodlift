@@ -6,6 +6,7 @@ import prodlift as lift
 from prodlift.core.contracts import CrossSection
 from prodlift.core.errors import DataProblem, NotIdentified
 from prodlift.obs._overlap import diagnose, make_effect
+from tests.compare import same
 
 
 def sample():
@@ -63,7 +64,7 @@ def test_ipw_rejects_separation_only(monkeypatch):
     monkeypatch.setattr(logit, "fit", noisy)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        assert lift.obs.ipw(cs).absolute == expected
+        assert same(lift.obs.ipw(cs).absolute, expected)
         separated = CrossSection(cs.data.assign(x=cs.data.d), "y", "d", ("x",))
         with pytest.raises(NotIdentified, match="logistic"):
             lift.obs.ipw(separated)

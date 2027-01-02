@@ -6,6 +6,7 @@ import pytest
 
 import prodlift as lift
 from prodlift.longterm import Maturity, maturity_from_table
+from tests.compare import same
 
 
 def profile(late: int = 50) -> Maturity:
@@ -183,7 +184,7 @@ def test_window_refutations_use_original_calibration() -> None:
             assert effect.se == pytest.approx(8 / 3 * np.sqrt(0.01 / 3))
         names = ["noise_covariate", "leave_one_out"]
         checks = study.refute(names).checks
-        assert study.refute(names).checks == checks
+        assert same(study.refute(names).checks, checks)
         noise, omitted = checks
         assert noise.statistic is not None and omitted.statistic is not None
         assert noise.status == ("pass" if panel.maturity is not None else "fail")

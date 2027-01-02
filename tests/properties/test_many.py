@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def test_inverse_variance() -> None:
@@ -40,8 +41,8 @@ def test_families() -> None:
         lift.experiment.mean(t, metric="c"),
     ]
     assert [e.outcome for e in results] == ["a", "b", "c"]
-    assert [e.meta["p_raw"] for e in results] == [e.p_value for e in raw]
-    assert results[1].p_value == raw[1].p_value
+    assert same([e.meta["p_raw"] for e in results], [e.p_value for e in raw])
+    assert same(results[1].p_value, raw[1].p_value)
     assert [results[i].p_value for i in (0, 2)] == [
         e.p_value for e in lift.EffectTable(raw[::2]).adjust()
     ]
@@ -84,7 +85,7 @@ def test_replay_synthesis() -> None:
         for x in range(5)
     ]
     for e in (*lift.experiment.shrinkage(effects), lift.meta.pool(effects)):
-        assert lift.rerun(e, effects).to_json() == e.to_json()
+        assert same(lift.rerun(e, effects), e)
 
 
 @pytest.mark.sql

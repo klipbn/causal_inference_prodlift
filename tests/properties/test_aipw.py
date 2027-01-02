@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def sample():
@@ -23,7 +24,7 @@ def test_bounded(target):
     for e in (a, t):
         assert e.absolute.value == np.median(e.tables["splits"].estimate)
         assert e.claim == lift.Claim.ASSOCIATION
-        assert lift.rerun(e, cs).absolute == e.absolute
+        assert same(lift.rerun(e, cs), e)
         assert e.to_json()
 
 

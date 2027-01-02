@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def trial(g=40):
@@ -29,7 +30,7 @@ def test_review():
         (t, lift.experiment.ratio, "cluster_delta"),
     ]:
         direct = fn(data, metric="m")
-        assert lift.rerun(direct, data).to_json() == direct.to_json()
+        assert same(lift.rerun(direct, data), direct)
         for e in (direct, study(data).run().effect, lift.experiment.analyze(data)[0]):
             assert e.method == "experiment.cluster"
             assert e.inference == inference
@@ -243,7 +244,7 @@ def test_wild_warning() -> None:
     assert e.inference == "wild_cluster_permutation"
     assert e.meta["min_p_value"] == 2 / 70
     assert {"complete_cluster_randomization", "constant_additive_effect"} <= set(e.assumptions)
-    assert lift.rerun(e, data).to_json() == e.to_json()
+    assert same(lift.rerun(e, data), e)
     (warning,) = [check for check in e.checks if check.id == "experiment.wild_unequal"]
     assert warning.status == "warn"
     for lang in ("ru", "en"):

@@ -4,6 +4,7 @@ import pytest
 
 import prodlift as lift
 from prodlift import experiment
+from tests.compare import same
 
 
 @pytest.mark.parametrize(
@@ -23,7 +24,7 @@ def test_arms(metric):
             fn(trial, metric="m", variant=arm)
     e = fn(trial, metric="m", variant="C")
     assert e.absolute.value == (10 if name == "ratio" else 20)
-    assert lift.rerun(e, trial).to_json() == e.to_json()
+    assert same(lift.rerun(e, trial), e)
     summary = lift.Trial(trial.aggregates(), "v", "B", (metric,), strata="s")
     if name == "quantile":
         assert e.observed == 27.75
@@ -38,7 +39,7 @@ def test_arms(metric):
     study = lift.Study(trial, question="Y?", assignment="random")
     study.declare("experiment." + name, metric="m", variant="C")
     result = study.run().effect
-    assert result.absolute == e.absolute
+    assert same(result.absolute, e.absolute)
     assert result.claim == lift.Claim.CAUSAL
     pair = lift.Trial(frame.iloc[:20], "v", "B", (metric,))
     assert (
@@ -81,7 +82,7 @@ def test_cluster_switch(g, mode):
     np.testing.assert_allclose(
         [e.absolute.value, e.se], [fit.coef[1], np.sqrt(fit.cov[1, 1])], atol=1e-10
     )
-    assert lift.rerun(e, t).to_json() == e.to_json()
+    assert same(lift.rerun(e, t), e)
     if g == 4:
         assert e.p_value >= 1 / 6 and np.isneginf(e.absolute.low)
 

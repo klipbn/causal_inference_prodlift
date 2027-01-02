@@ -6,6 +6,7 @@ import pytest
 
 import prodlift as lift
 from prodlift.refute import run
+from tests.compare import same
 
 
 def sample(early=False, odd=False):
@@ -62,7 +63,7 @@ def test_noise():
     p = lift.sim.panel(n=100, periods=6, start=4, seed=17).data
     e = lift.did.att_gt(p)
     a = run(e, p, ["noise_covariate"])
-    assert a == run(e, p, ["noise_covariate"])
+    assert same(a, run(e, p, ["noise_covariate"]))
     assert a.checks[0].statistic is not None
 
 

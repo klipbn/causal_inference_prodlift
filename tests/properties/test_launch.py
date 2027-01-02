@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 Fit = Callable[[lift.Panel], lift.Effect]
 COMMON: dict[str, dict[str, Any]] = {
@@ -140,7 +141,7 @@ def test_explicit_launch_horizon_is_flagged() -> None:
     assert "did.launch" in {c.id for c in e.checks}
     default = lift.did.switchers(panel(d))
     assert default.meta["params"]["horizon"] is None
-    assert default.absolute == lift.did.switchers(panel(d), horizon=1).absolute
+    assert same(default.absolute, lift.did.switchers(panel(d), horizon=1).absolute)
     assert "did.launch" not in {c.id for c in default.checks}
 
 

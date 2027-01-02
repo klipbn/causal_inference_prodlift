@@ -10,6 +10,7 @@ from scipy.stats import ttest_ind
 import prodlift as lift
 from prodlift.core.checks import Check
 from prodlift.experiment.cluster import _cr2, _ratio_arm
+from tests.compare import same
 
 
 def trial(treated: int, clusters: int, size: int = 5, seed: int = 2, ratio: bool = False):
@@ -39,7 +40,7 @@ def test_equal_clusters_reproduce_welch(treated: int, clusters: int, ratio: bool
     assert e.p_value == pytest.approx(ref.pvalue, rel=1e-9)
     assert (e.absolute.low, e.absolute.high) == pytest.approx((low, high), rel=1e-9)
     assert note(e, "few_clusters") is None
-    assert lift.rerun(e, t).to_json() == e.to_json()
+    assert same(lift.rerun(e, t), e)
 
 
 @pytest.mark.parametrize("ratio", [False, True])

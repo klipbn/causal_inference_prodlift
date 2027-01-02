@@ -8,6 +8,7 @@ import prodlift as lift
 from prodlift.refute import run
 from prodlift.stats.linear import Ridge
 from prodlift.stats.logit import Logit
+from tests.compare import same
 
 
 def rows(instrument: bool = False) -> lift.CrossSection:
@@ -55,7 +56,7 @@ def test_replay_asks_for_models(name: str) -> None:
         with pytest.raises(lift.DataProblem) as error:
             lift.rerun(known, data)
         assert all(key in str(error.value) for key in models)
-        assert lift.rerun(known, data, **models).absolute == effect.absolute
+        assert same(lift.rerun(known, data, **models).absolute, effect.absolute)
     partial = dict(list(models.items())[1:])
     with pytest.raises(lift.DataProblem, match=next(iter(models))):
         lift.rerun(effect, data, **partial)
@@ -73,7 +74,7 @@ def test_refutation_uses_supplied_models(name: str) -> None:
     checks = run(effect, data, tests, placebo_outcome="placebo", models=models).checks
     assert {c.status for c in checks} <= {"pass", "fail"} and checks[1].status == "pass"
     default, _ = fit(name)
-    assert checks == run(default, data, tests, placebo_outcome="placebo").checks
+    assert same(checks, run(default, data, tests, placebo_outcome="placebo").checks)
 
 
 def test_gates_replay_asks_for_the_score() -> None:
@@ -82,7 +83,7 @@ def test_gates_replay_asks_for_the_score() -> None:
     effect = lift.uplift.gates(data, model, 2, repeats=3)[0]
     with pytest.raises(lift.DataProblem, match="score"):
         lift.rerun(effect, data)
-    assert lift.rerun(effect, data, score=model).absolute == effect.absolute
+    assert same(lift.rerun(effect, data, score=model).absolute, effect.absolute)
 
 
 def test_study_keeps_declared_models() -> None:

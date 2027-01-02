@@ -6,6 +6,7 @@ import prodlift as lift
 from prodlift.core.contracts import Mean, Ratio, Trial
 from prodlift.core.errors import DataProblem
 from prodlift.experiment import cuped, mean, ratio, sequential
+from tests.compare import same
 
 
 @pytest.mark.parametrize(
@@ -27,8 +28,7 @@ def test_running(metric, base):
     t = Trial(data, "v", 0, (metric,))
     e = sequential(t, metric="m", planned_n=1000)
     fixed = base(t, metric="m")
-    assert e.absolute.value == fixed.absolute.value
-    assert e.se == fixed.se
+    assert same([e.absolute.value, e.se], [fixed.absolute.value, fixed.se])
     assert e.absolute.low < fixed.absolute.low
     assert e.p_value is e.relative is None
     assert e.meta["can_stop"] and "stop" in e.summary("en") and "останов" in e.summary("ru")
