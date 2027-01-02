@@ -1,0 +1,251 @@
+[
+  {
+    "id": "plan",
+    "en": "Plan an experiment and check it",
+    "ru": "Спланировать и проверить эксперимент",
+    "methods": {
+      "design.sample_size": {"en": "How many control units you need to notice an effect of a given size", "ru": "Сколько участников нужно в контроле, чтобы заметить эффект заданного размера"},
+      "design.mde": {"en": "The smallest effect you can notice with the traffic you have", "ru": "Какой наименьший эффект можно заметить на имеющемся трафике"},
+      "design.srm": {"en": "Did the groups come out in the planned proportion? A mismatch usually means broken assignment or lost rows", "ru": "Совпали ли доли групп с планом. Расхождение обычно означает сбой назначения или потерянные строки"},
+      "design.aa": {"en": "Are the standard errors right? Splits past data at random many times, where the true effect is zero", "ru": "Верны ли стандартные ошибки. Много раз случайно делит историю, где эффекта нет"},
+      "design.backtest": {"en": "How a method behaves on your own history before the launch: false alarms, bias and power", "ru": "Как метод ведёт себя на вашей истории до запуска: ложные срабатывания, смещение и мощность"}
+    }
+  },
+  {
+    "id": "ab",
+    "en": "A/B tests",
+    "ru": "A/B-тесты",
+    "methods": {
+      "experiment.mean": {"en": "Difference in average orders, revenue or conversion", "ru": "Разница средних: заказы, выручка, конверсия"},
+      "experiment.ratio": {"en": "Difference in a ratio of sums, such as CTR or average order value, when one user has many views or orders", "ru": "Разница отношений сумм, например CTR или среднего чека, когда у пользователя много показов или заказов"},
+      "experiment.quantile": {"en": "Difference in a median or another quantile, such as the 95th percentile of load time", "ru": "Разница медиан или других квантилей, например 95-го перцентиля времени загрузки"},
+      "experiment.cuped": {"en": "The same difference with a narrower interval, thanks to the metric measured before the test", "ru": "Та же разница с более узким интервалом за счёт метрики до эксперимента"},
+      "experiment.cupac": {"en": "Like CUPED, with a prediction built from several features known before the test", "ru": "Как CUPED, но с прогнозом по нескольким признакам, известным до эксперимента"},
+      "experiment.stratified": {"en": "Compares users inside countries, platforms or other strata and combines the results with common weights", "ru": "Сравнивает участников внутри стран, платформ и других страт и объединяет результаты с общими весами"},
+      "experiment.cluster": {"en": "Whole cities, stores or teams were assigned at random", "ru": "Случайно назначали целые города, магазины или команды"},
+      "experiment.sequential": {"en": "You look at the test every day and want to stop as soon as the result is clear", "ru": "Вы смотрите на тест каждый день и хотите остановить его, как только результат ясен"},
+      "experiment.cace": {"en": "Only some assigned users saw the change. Gives the effect on those who saw it because they were assigned", "ru": "Изменение увидела только часть группы. Даёт эффект для тех, кто увидел его благодаря назначению"},
+      "experiment.interaction": {"en": "Two tests ran at once. Does one change the effect of the other?", "ru": "Два теста шли одновременно. Меняет ли один из них эффект другого"},
+      "experiment.holdout": {"en": "What all launches of a period gave together, against users who got none of them", "ru": "Что дали все запуски за период вместе, в сравнении с группой, которая их не видела"},
+      "experiment.cannibalization": {"en": "Did a product grow at the expense of its neighbors? Gives an interval for the net change", "ru": "Вырос ли продукт за счёт соседних. Даёт интервал для суммарного изменения"},
+      "experiment.budget_split": {"en": "Groups share an advertising budget, so each advertiser's limit is split between them", "ru": "У групп общий рекламный бюджет, поэтому лимит каждого рекламодателя делят между ними"},
+      "experiment.shrinkage": {"en": "Many launches at once. Pulls noisy estimates towards the average, so the best one is overstated less", "ru": "Много запусков сразу. Подтягивает шумные оценки к среднему, чтобы лучшая была меньше завышена"}
+    }
+  },
+  {
+    "id": "staged",
+    "en": "Staged rollouts: difference in differences",
+    "ru": "Поэтапный запуск: разность разностей",
+    "methods": {
+      "did.att_gt": {"en": "Launch dates differ and some units have not launched yet. Start here", "ru": "Даты запуска разные, у части объектов запуска ещё не было. Начните с него"},
+      "did.imputation": {"en": "Predicts each outcome without the launch from untouched rows and averages the gaps. A good second opinion", "ru": "Восстанавливает исход без запуска по незатронутым строкам и усредняет разницу. Хорошая вторая оценка"},
+      "did.etwfe": {"en": "One regression with a separate effect for every cohort and date. Also fits counts and yes/no outcomes", "ru": "Одна регрессия с отдельным эффектом для каждой когорты и даты. Подходит и для счётчиков, и для бинарных исходов"},
+      "did.interaction_weighted": {"en": "Effect by week since launch that stays correct when cohorts react differently. Needs units that never launched", "ru": "Эффект по неделям после запуска, верный и при разной реакции когорт. Нужны объекты без запуска"},
+      "did.stacked": {"en": "Gives each cohort its own window with clean controls, then combines the windows", "ru": "Строит для каждой когорты своё окно с чистым контролем, затем объединяет окна"},
+      "did.lp": {"en": "Effect one, two and more periods after launch, each from its own regression on clean controls", "ru": "Эффект через один, два и более периодов после запуска: отдельная регрессия с чистым контролем для каждого"},
+      "did.switchers": {"en": "The feature is switched on and off. Gives the effect of the first switch", "ru": "Функцию включают и выключают. Даёт эффект первого переключения"},
+      "did.staggered_random": {"en": "Launch dates were drawn at random, which makes the interval narrower", "ru": "Даты запуска назначены случайно, за счёт этого интервал уже"},
+      "did.triple": {"en": "Only some units in a launched group were eligible. The rest show what changed anyway", "ru": "В запущенной группе подходила только часть объектов. Остальные показывают, что изменилось бы и так"},
+      "did.continuous": {"en": "One launch date, different doses, such as ad spend per city", "ru": "Запуск одновременный, а доза разная, например расходы на рекламу в городе"},
+      "did.twfe": {"en": "The classic regression with unit and period effects. Correct when the effect is the same for everyone", "ru": "Классическая регрессия с эффектами объектов и периодов. Верна, если эффект у всех одинаковый"},
+      "did.two_by_two": {"en": "Two groups, one period before and one after", "ru": "Две группы, один период до и один после"},
+      "did.bacon": {"en": "Which comparisons make up a did.twfe estimate and which of them mislead", "ru": "Из каких сравнений складывается оценка did.twfe и какие из них вводят в заблуждение"},
+      "did.honest": {"en": "How far the trends may diverge before the conclusion changes", "ru": "Насколько могут разойтись тренды, прежде чем вывод изменится"},
+      "did.pretrend_power": {"en": "Could the check before launch have caught a divergence that matters?", "ru": "Могла ли проверка до запуска заметить существенное расхождение трендов"}
+    }
+  },
+  {
+    "id": "region",
+    "en": "One or a few regions: synthetic control",
+    "ru": "Один или несколько регионов: синтетический контроль",
+    "methods": {
+      "synth.sdid": {"en": "One or several regions. Allows a constant gap with the control. Start here", "ru": "Один или несколько регионов. Допускает постоянный разрыв с контролем. Начните с него"},
+      "synth.sc": {"en": "One region. A weighted mix of other regions repeats its history", "ru": "Один регион. Взвешенная смесь других регионов повторяет его историю"},
+      "synth.augmented": {"en": "The mix repeats the history poorly. A ridge regression corrects what is left", "ru": "Смесь плохо повторяет историю. Остаток исправляет гребневая регрессия"},
+      "synth.penalized": {"en": "Prefers donors that resemble the region itself over distant ones that only average out", "ru": "Предпочитает доноров, похожих на сам регион, далёким, которые совпадают с ним только в среднем"},
+      "synth.forward": {"en": "The history is short. Picks donors one by one and averages them", "ru": "История короткая. Отбирает доноров по одному и усредняет их"},
+      "synth.robust": {"en": "Donors are noisy or have gaps in their data. Removes the noise first", "ru": "Данные доноров шумные или с пропусками. Сначала убирает шум"},
+      "synth.factor": {"en": "Regions react to shared events, such as a season, with different strength", "ru": "Регионы с разной силой реагируют на общие события, например на сезон"},
+      "synth.matrix_completion": {"en": "Fills in the outcomes without the launch from the pattern of the whole table", "ru": "Восстанавливает исходы без запуска по структуре всей таблицы"},
+      "synth.staggered": {"en": "Regions launched on different dates. Blends separate and shared weights", "ru": "Регионы запускали в разные даты. Совмещает отдельные и общие веса"},
+      "synth.multi_outcome": {"en": "Several metrics of one region with a single set of weights", "ru": "Несколько метрик одного региона с одним набором весов"},
+      "synth.trop": {"en": "Combines weights by time, weights by similarity and hidden common factors", "ru": "Совмещает веса по времени, веса по сходству и скрытые общие факторы"}
+    }
+  },
+  {
+    "id": "geo",
+    "en": "Geo experiments and return on ad spend",
+    "ru": "Геоэксперименты и окупаемость рекламы",
+    "methods": {
+      "geo.design": {"en": "Which regions to take, for how long, and what lift you will be able to notice", "ru": "Какие регионы взять, на какой срок и какой прирост получится заметить"},
+      "geo.lift": {"en": "Extra revenue from a regional campaign and the return on each unit of spend (iROAS)", "ru": "Дополнительная выручка региональной кампании и доход на рубль расходов (iROAS)"},
+      "geo.tbr": {"en": "Predicts the total of the test regions from the total of the control regions", "ru": "Прогнозирует сумму по тестовым регионам из суммы по контрольным"},
+      "geo.trimmed_match": {"en": "Randomized pairs of regions, some with outliers. Drops the most extreme pairs", "ru": "Случайно разделённые пары регионов, среди которых есть выбросы. Отсекает самые крайние пары"}
+    }
+  },
+  {
+    "id": "switchback",
+    "en": "Switching one market on and off",
+    "ru": "Включение и выключение на одном рынке",
+    "methods": {
+      "switchback.design": {"en": "A schedule of on and off blocks and the effect it can detect", "ru": "Расписание включений и эффект, который оно позволит заметить"},
+      "switchback.effect": {"en": "Always on against always off, allowing for what carries over from the previous block", "ru": "«Всегда включено» против «всегда выключено» с учётом последействия предыдущего блока"},
+      "switchback.randomization_test": {"en": "Is there any effect at all, any carryover or any reaction ahead of time?", "ru": "Есть ли вообще эффект, последействие или реакция заранее"}
+    }
+  },
+  {
+    "id": "series",
+    "en": "Only a time series",
+    "ru": "Есть только временной ряд",
+    "methods": {
+      "series.its": {"en": "The trend before launch was steady and linear. Gives the change in level and slope", "ru": "До запуска был устойчивый линейный тренд. Даёт изменение уровня и наклона"},
+      "series.structural": {"en": "The level and the season drift. Forecasts with predictors that the launch did not touch", "ru": "Уровень и сезонность плавают. Строит прогноз по признакам, на которые запуск не влиял"},
+      "series.counterfactual": {"en": "Uses your own forecasting model and corrects it by its past errors", "ru": "Берёт вашу модель прогноза и поправляет её на прошлые ошибки"}
+    }
+  },
+  {
+    "id": "cutoff",
+    "en": "A cutoff decides who gets the change",
+    "ru": "Изменение получают по порогу",
+    "methods": {
+      "rdd.sharp": {"en": "Everyone past the cutoff gets the change. Gives the effect next to the cutoff", "ru": "Изменение получают все, кто выше порога. Даёт эффект рядом с порогом"},
+      "rdd.fuzzy": {"en": "Crossing the cutoff only raises the chance of getting the change", "ru": "Переход через порог лишь повышает шанс получить изменение"},
+      "rdd.kink": {"en": "The slope of a rule changes at the cutoff, such as a subsidy rate", "ru": "У порога меняется наклон правила, например ставка субсидии"},
+      "rdd.local_randomization": {"en": "There are few rows near the cutoff. Treats a narrow window as an experiment", "ru": "Рядом с порогом мало строк. Считает узкое окно экспериментом"},
+      "rdd.density": {"en": "Did people adjust their score to get past the cutoff?", "ru": "Подгоняли ли участники свой балл, чтобы пройти порог"},
+      "rdd.placebo_cutoffs": {"en": "Are there jumps at false cutoffs, or in features that should not change?", "ru": "Есть ли скачки у ложных порогов и в признаках, которые меняться не должны"}
+    }
+  },
+  {
+    "id": "invitation",
+    "en": "A random push: instrumental variables",
+    "ru": "Случайный стимул: инструментальные переменные",
+    "methods": {
+      "iv.tsls": {"en": "A random invitation changes who takes part. Gives the effect on those who responded to it", "ru": "Случайное приглашение влияет на участие. Даёт эффект для тех, кто на него откликнулся"},
+      "iv.liml": {"en": "The same with several instruments. Less biased when they are weak", "ru": "То же с несколькими инструментами. Меньше смещается, если они слабые"},
+      "iv.dml_pliv": {"en": "Many features to adjust for, one effect for everyone", "ru": "Нужно учесть много признаков, эффект у всех одинаковый"},
+      "iv.dml_iivm": {"en": "Many features, a yes/no push and yes/no uptake, effects that vary", "ru": "Много признаков, стимул и участие бинарные, эффект у всех разный"},
+      "iv.anderson_rubin": {"en": "An interval that stays correct even when the instrument is weak", "ru": "Интервал, который остаётся верным даже при слабом инструменте"},
+      "iv.effective_f": {"en": "Is the instrument strong enough to rely on?", "ru": "Достаточно ли силён инструмент, чтобы на него опираться"},
+      "iv.shift_share": {"en": "Shared shocks reach regions through their industry or product shares", "ru": "Общие шоки доходят до регионов через доли отраслей или продуктов"}
+    }
+  },
+  {
+    "id": "choice",
+    "en": "People chose for themselves",
+    "ru": "Люди выбрали сами",
+    "methods": {
+      "obs.aipw": {"en": "Users switched the feature on themselves. Models both the choice and the outcome. Start here", "ru": "Пользователи сами включили функцию. Моделирует и выбор, и исход. Начните с него"},
+      "obs.regression": {"en": "A few features with a nearly linear link to the outcome", "ru": "Признаков немного, связь с исходом близка к линейной"},
+      "obs.ipw": {"en": "You know what the choice depends on. Weights make the groups alike", "ru": "Понятно, от чего зависит выбор. Веса делают группы похожими"},
+      "obs.entropy_balance": {"en": "Weights that make the averages of all features match exactly", "ru": "Веса, при которых средние всех признаков совпадают точно"},
+      "obs.cbps": {"en": "A model of the choice that is tuned to balance the features", "ru": "Модель выбора, настроенная на баланс признаков"},
+      "obs.match": {"en": "Compares each user with the most similar ones from the other group", "ru": "Сравнивает каждого с самыми похожими участниками из другой группы"},
+      "obs.tmle": {"en": "Like AIPW, for outcomes with limits, such as conversion", "ru": "Как AIPW, но для ограниченных метрик, например конверсии"},
+      "obs.dml_plr": {"en": "Many features, or a numeric treatment such as price. Gives one slope", "ru": "Много признаков или числовое воздействие, например цена. Даёт один наклон"},
+      "obs.dml_irm": {"en": "Many features and a yes/no treatment, with your own machine learning models", "ru": "Много признаков и бинарное воздействие, можно передать свои ML-модели"},
+      "obs.negative_control": {"en": "Looks for hidden differences in a metric that the change could not affect", "ru": "Ищет скрытые различия по метрике, на которую изменение повлиять не могло"}
+    }
+  },
+  {
+    "id": "targeting",
+    "en": "Who benefits: uplift and targeting",
+    "ru": "Кому это помогает: uplift и таргетинг",
+    "methods": {
+      "uplift.learner": {"en": "Predicts the effect for each user from features (S, T, X, R and DR learners)", "ru": "Прогнозирует эффект для каждого по признакам (модели S, T, X, R и DR)"},
+      "uplift.policy": {"en": "Whom to contact given the value, the cost and the budget, and how much it will bring", "ru": "Кому делать предложение при заданных ценности, цене контакта и бюджете и сколько это принесёт"},
+      "uplift.rate": {"en": "Does the model rank users better than a random order?", "ru": "Ранжирует ли модель пользователей лучше случайного порядка"},
+      "uplift.qini": {"en": "Qini and uplift curves for a yes/no outcome", "ru": "Кривые Qini и uplift для бинарного исхода"},
+      "uplift.gates": {"en": "The actual effect in groups from the lowest prediction to the highest", "ru": "Фактический эффект в группах от низкого прогноза к высокому"},
+      "uplift.segments": {"en": "The effect in segments chosen in advance, with a correction for multiple tests", "ru": "Эффект в заранее выбранных сегментах с поправкой на множественные сравнения"}
+    }
+  },
+  {
+    "id": "beyond",
+    "en": "Distributions, spillovers and mechanisms",
+    "ru": "Распределения, влияние на соседей и механизмы",
+    "methods": {
+      "qte.effect": {"en": "The effect on a median or a tail when people chose for themselves", "ru": "Эффект на медиану или хвост, если люди выбирали сами"},
+      "qte.changes_in_changes": {"en": "The effect on a median or a tail for two groups before and after a launch", "ru": "Эффект на медиану или хвост для двух групп до и после запуска"},
+      "interference.exposure": {"en": "Users affect their friends. Compares users by what their neighbors got", "ru": "Пользователи влияют на знакомых. Сравнивает их по тому, что получили соседи"},
+      "interference.two_stage": {"en": "Clusters had different shares of treated users. Separates the direct effect from the spillover", "ru": "В кластерах изменение получила разная доля людей. Отделяет прямой эффект от влияния на соседей"},
+      "mediation.natural": {"en": "How much of the effect goes through an intermediate step", "ru": "Какая часть эффекта идёт через промежуточный шаг"},
+      "dag.test": {"en": "Do the data contradict the causal graph you drew?", "ru": "Не противоречат ли данные причинному графу, который вы нарисовали"}
+    }
+  },
+  {
+    "id": "delayed",
+    "en": "Results that arrive late",
+    "ru": "Результаты, которые приходят с задержкой",
+    "methods": {
+      "longterm.maturity": {"en": "Conversions are still arriving. Shows the visible share by day and the corrected rate", "ru": "Конверсии ещё приходят. Показывает видимую долю по дням и конверсию с поправкой"},
+      "longterm.ppi": {"en": "The final metric is known for some users. Adds predictions for the rest and corrects their error", "ru": "Итоговая метрика известна не у всех. Добавляет прогноз для остальных и исправляет его ошибку"},
+      "longterm.surrogate_index": {"en": "Only early signals are known. Predicts the long-term effect from them", "ru": "Известны только ранние сигналы. Прогнозирует по ним долгосрочный эффект"}
+    }
+  },
+  {
+    "id": "explain",
+    "en": "Why a metric moved",
+    "ru": "Почему изменилась метрика",
+    "methods": {
+      "explain.kitagawa": {"en": "Did the rates fall, or did the mix of users shift?", "ru": "Упали сами показатели или изменился состав аудитории"},
+      "explain.lmdi": {"en": "Revenue = traffic × conversion × order value. Gives the contribution of each factor", "ru": "Выручка = трафик × конверсия × чек. Даёт вклад каждого множителя"},
+      "explain.shapley": {"en": "The contribution of each input to any formula", "ru": "Вклад каждого параметра в любую формулу"},
+      "explain.segments": {"en": "Finds the segments that moved the average most and guards against chance findings", "ru": "Находит сегменты, которые сильнее всего сдвинули среднее, и защищает от случайных находок"}
+    }
+  },
+  {
+    "id": "robustness",
+    "en": "Try to break the conclusion",
+    "ru": "Проверить вывод на прочность",
+    "methods": {
+      "refute.run": {"en": "A false launch date, dropped units, a random predictor, an injected effect and other checks in one call", "ru": "Ложная дата запуска, исключение объектов, случайный признак, внесённый эффект и другие проверки одним вызовом"},
+      "sens.tipping_point": {"en": "How large a bias would change the decision", "ru": "Какое смещение изменило бы решение"},
+      "sens.ovb": {"en": "How strong a missing feature must be to erase a regression result", "ru": "Насколько сильным должен быть неучтённый признак, чтобы обнулить результат регрессии"},
+      "sens.dml_ovb": {"en": "The same question for double machine learning", "ru": "Тот же вопрос для Double ML"},
+      "sens.evalue": {"en": "The same question for a risk ratio", "ru": "Тот же вопрос для отношения рисков"},
+      "sens.rosenbaum": {"en": "The same question for matched pairs", "ru": "Тот же вопрос для подобранных пар"}
+    }
+  },
+  {
+    "id": "decide",
+    "en": "Decide and combine results",
+    "ru": "Принять решение и объединить результаты",
+    "methods": {
+      "decide.money": {"en": "Turns the effect into net profit, given the unit value, scale, horizon and cost", "ru": "Переводит эффект в чистую прибыль по ценности единицы, масштабу, сроку и затратам"},
+      "decide.verdict": {"en": "Ship, stop or collect more data", "ru": "Внедрять, остановить или собрать больше данных"},
+      "meta.pool": {"en": "One effect from several studies or markets", "ru": "Один эффект из нескольких исследований или рынков"}
+    }
+  },
+  {
+    "id": "simulate",
+    "en": "Simulated data with a known answer",
+    "ru": "Симуляции с известным ответом",
+    "methods": {
+      "sim.trial": {"en": "A randomized test (`Trial`)", "ru": "Рандомизированный тест (`Trial`)"},
+      "sim.panel": {"en": "Cities by week, with launches (`Panel`)", "ru": "Города по неделям с запусками (`Panel`)"},
+      "sim.cross_section": {"en": "Users who chose the feature themselves (`CrossSection`)", "ru": "Пользователи, которые сами выбрали функцию (`CrossSection`)"},
+      "sim.threshold": {"en": "Users on both sides of a cutoff (`CrossSection`)", "ru": "Пользователи по обе стороны порога (`CrossSection`)"},
+      "sim.series": {"en": "One series and a predictor that the launch did not touch (`Series`)", "ru": "Один ряд и признак, на который запуск не влиял (`Series`)"},
+      "sim.market": {"en": "Advertisers with a shared budget (`Trial`)", "ru": "Рекламодатели с общим бюджетом (`Trial`)"},
+      "sim.coverage": {"en": "How often the interval of any method contains the true effect", "ru": "Как часто интервал любого метода содержит истинный эффект"}
+    }
+  },
+  {
+    "id": "bridges",
+    "en": "Bridges to other packages",
+    "ru": "Связь с другими пакетами",
+    "methods": {
+      "bridge.pyfixest.feols": {"en": "A regression with many fixed effects from pyfixest", "ru": "Регрессия с большим числом фиксированных эффектов из pyfixest"},
+      "bridge.causalpy.synthetic_control": {"en": "Bayesian synthetic control from CausalPy", "ru": "Байесовский синтетический контроль из CausalPy"},
+      "bridge.causalml.tree": {"en": "An honest causal tree from CausalML", "ru": "Честное причинное дерево из CausalML"},
+      "bridge.stochtree.bcf": {"en": "A Bayesian causal forest from stochtree", "ru": "Байесовский причинный лес из stochtree"},
+      "bridge.dowhy.refute": {"en": "A placebo check with shuffled treatment from DoWhy", "ru": "Плацебо-проверка с перемешанным воздействием из DoWhy"},
+      "bridge.dowhy.attribute": {"en": "Which link of a causal graph moved the average, with DoWhy", "ru": "Какая связь причинного графа сдвинула среднее, с помощью DoWhy"},
+      "bridge.causal_learn.pc": {"en": "A hypothesis about the causal graph from causal-learn", "ru": "Гипотеза о причинном графе из causal-learn"},
+      "bridge.crosscheck": {"en": "Recomputes the estimate in another package and shows the gap", "ru": "Пересчитывает оценку в другом пакете и показывает расхождение"},
+      "bridge.mmm.roi_prior": {"en": "Turns an experiment into an ROI prior for Meridian", "ru": "Превращает эксперимент в априорное распределение ROI для Meridian"},
+      "bridge.mmm.lift_tests": {"en": "Exports experiments as lift tests for PyMC-Marketing", "ru": "Выгружает эксперименты как lift-тесты для PyMC-Marketing"}
+    }
+  }
+]

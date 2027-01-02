@@ -5,7 +5,9 @@ import runpy
 from pathlib import Path
 
 import prodlift as lift
+from docs._ext.catalog import purpose
 from docs._ext.registry import CONTRASTS, generate
+from prodlift.core.i18n import messages
 
 
 def test_method_pages(tmp_path: Path) -> None:
@@ -19,8 +21,10 @@ def test_method_pages(tmp_path: Path) -> None:
         spec = lift.method(row.id)
         page = (folder / f"{row.id}.md").read_text(encoding="utf-8")
         assert row.id in index.splitlines()
-        intro = page.split("## When")[0]
+        intro, use = page.split("## When")[:2]
         assert f"**{row.tier}**" in intro
+        assert messages("en")[f"method.{row.id}"] in intro
+        assert purpose(row.id, "en") in use
         if row.tier == "experimental":
             assert "```{warning}" in intro and len(intro.split("experimental**")[1]) > 50
         for title in (

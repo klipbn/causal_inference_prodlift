@@ -11,6 +11,8 @@ from pathlib import Path
 from tarfile import open as open_tar
 from zipfile import ZipFile
 
+import prodlift as lift
+
 
 def test_light_import() -> None:
     code = """
@@ -37,6 +39,12 @@ def test_pypi_page(tmp_path: Path) -> None:
     assert project["urls"]["Documentation"] in links
     assert all(link.startswith("https://") for link in links)
     (example,) = re.findall(r"^```python\n(.*?)^```", page, re.MULTILINE | re.DOTALL)
+    assert example in Path("README.md").read_text(encoding="utf-8")
+    # A published page cannot be edited, so it links to the files of its own version.
+    own = lift.__version__.split(".dev")[0]
+    assert set(re.findall(r"/v(\d[\w.]*)/", page)) == {own}
+    tiers = lift.methods().tier.value_counts()
+    assert all(f"{count} `{tier}`" in page for tier, count in tiers.items())
     result = subprocess.run(
         [sys.executable, "-I", "-c", example],
         cwd=tmp_path,
