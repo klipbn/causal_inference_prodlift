@@ -2,9 +2,9 @@
 
 **Did the launch work, and was it worth the money?**
 
-[По-русски](https://github.com/klipbn/causal_inference_prodlift/blob/v0.11.0/README.ru.md) · [Documentation](https://klipbn.github.io/causal_inference_prodlift/) · [Examples](https://klipbn.github.io/causal_inference_prodlift/guide.html) · [All methods](https://klipbn.github.io/causal_inference_prodlift/methods/index.html) · [Changelog](https://github.com/klipbn/causal_inference_prodlift/blob/v0.11.0/CHANGELOG.md)
+[По-русски](https://github.com/klipbn/causal_inference_prodlift/blob/v0.12.0/README.ru.md) · [Documentation](https://klipbn.github.io/causal_inference_prodlift/) · [Examples](https://klipbn.github.io/causal_inference_prodlift/guide.html) · [All methods](https://klipbn.github.io/causal_inference_prodlift/methods/index.html) · [Changelog](https://github.com/klipbn/causal_inference_prodlift/blob/v0.12.0/CHANGELOG.md)
 
-![After delivery launches, weekly orders per city rise from about 12 to about 20, while the estimate without delivery stays near 12. The effect is 7.66 orders with a 95% interval from 7.15 to 8.18. Breaking even takes 9.62, so the verdict is stop.](https://raw.githubusercontent.com/klipbn/causal_inference_prodlift/v0.11.0/docs/_static/readme/cover-en-light.svg)
+![After delivery launches, weekly orders per city rise from about 12 to about 20, while the estimate without delivery stays near 12. The effect is 7.66 orders with a 95% interval from 7.15 to 8.18. Breaking even takes 9.62, so the verdict is stop.](https://raw.githubusercontent.com/klipbn/causal_inference_prodlift/v0.12.0/docs/_static/readme/cover-en-light.svg)
 
 You tell prodlift who got a change and when. It finds the comparisons your data allow, estimates the effect with an interval, tries to break the result and works out whether the change pays for itself. Use it for A/B tests and for changes that nobody randomized: staged launches, regional campaigns, price cutoffs, features that people switch on themselves.
 
