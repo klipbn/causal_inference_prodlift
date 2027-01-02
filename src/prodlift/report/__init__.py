@@ -73,6 +73,12 @@ def _evidence(r: StudyResult, lang: str, original: str) -> list[str]:
                 lines.append(tr("study." + row.reason_key, lang))
     for alt in r.robustness:
         lines.append(f"{alt.method} · {alt.claim.value} · {_absolute(alt, lang)}")
+        # An alternative interval can be too narrow while the main one is not.
+        lines.extend(
+            f"{alt.method} · {tr('report.' + c.status, lang)} · {c.text(lang)}"
+            for c in alt.checks
+            if c.status in ("warn", "fail") and c.params.get("summary")
+        )
     return list(dict.fromkeys(lines))
 
 

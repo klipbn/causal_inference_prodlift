@@ -115,3 +115,22 @@ def test_short_prediction(level: str) -> None:
     if level in ("fixed", "local"):
         low, high = (0.935, 0.965) if runs >= 2000 else (0.91, 0.985)
         assert low <= 1 - misses / runs <= high
+
+
+@pytest.mark.parametrize(("pre", "post", "rho"), [(40, 20, 0.0), (80, 40, 0.5)])
+def test_short_autocorrelated_its(pre: int, post: int, rho: float) -> None:
+    """Monthly and weekly histories, where a plain HAC interval covers 80-88%."""
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(42)
+    rows = []
+    for _ in range(runs):
+        y = rng.normal(size=pre + post + 50)
+        for t in range(1, len(y)):
+            y[t] += rho * y[t - 1]
+        frame = pd.DataFrame({"t": range(pre + post), "y": 100 + y[50:]})
+        e = series.its(Series(frame, "t", "y", pre))
+        rows.append((e.absolute.low <= 0 <= e.absolute.high, e.absolute.value, e.se))
+    coverage, bias, se = np.mean(rows, axis=0)
+    print("its", pre, post, rho, runs, coverage, bias / se)
+    low, high, limit = (0.935, 0.965, 0.1) if runs >= 2000 else (0.91, 0.985, 0.2)
+    assert low <= coverage <= high and abs(bias) <= limit * se

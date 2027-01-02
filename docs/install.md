@@ -78,6 +78,8 @@ displaced pickup orders, [add a second outcome](recipes.md).
 Replace the simulation line with this block. Supply one row per city and week,
 a common integer week scale and the first launch week repeated for each city
 (zero for never treated). Keep untreated cities and pre-launch weeks.
+If cities launched partway through that week, add
+`cohort_meaning="includes_launch"` to leave the partial week out of the effect.
 
 ```python
 import pandas as pd

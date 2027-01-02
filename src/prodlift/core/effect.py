@@ -38,6 +38,11 @@ class Interval(NamedTuple):
     high: float
 
 
+def _plain(value: Any) -> Any:
+    """Drop NumPy scalar types, which print as np.float64(...)."""
+    return value.item() if isinstance(value, np.generic) else value
+
+
 class _Spec(Protocol):
     @property
     def id(self) -> str: ...
@@ -165,6 +170,11 @@ class Effect:
     meta: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        for name in ("absolute", "relative", "total"):
+            if (interval := getattr(self, name)) is not None:
+                object.__setattr__(self, name, Interval(*map(_plain, interval)))
+        for name in ("observed", "counterfactual", "se", "p_value"):
+            object.__setattr__(self, name, _plain(getattr(self, name)))
         claim = Claim(self.claim)
         if self.method.startswith(("obs.", "series.", "explain.", "iv.")):
             assignment = self.meta.get("assignment", "random" if claim == Claim.CAUSAL else "")
@@ -184,7 +194,7 @@ class Effect:
         return replace(self, checks=(*self.checks, *checks))
 
     def summary(self, lang: str | None = None) -> str:
-        """Round to two significant digits of the standard error."""
+        """Round to two significant digits of the standard error, or state the p-value."""
         locale = language(lang)
         if self.method.startswith("qte."):
             label = f"{self.outcome} ({self.estimand})"
@@ -204,6 +214,8 @@ class Effect:
         estimate = _number(self.absolute.value, digits, locale)
         if self.se is not None:
             estimate += " ± " + _number(self.se, digits, locale)
+        elif self.p_value is not None:
+            estimate += ", p = " + _number(float(f"{self.p_value:.2g}"), None, locale)
         if "ar" in self.meta:
             line = self._ar_summary(locale, estimate)
         else:

@@ -42,3 +42,39 @@ def test_triple_independent_cell_variances() -> None:
     )
     variance = sum(x.var(ddof=1) / len(x) for x in (change[cells == j] for j in range(4)))
     assert e.se is not None and e.se**2 == pytest.approx(variance)
+
+
+@pytest.mark.parametrize("role", ["weight", "denominator"])
+@pytest.mark.parametrize("varying", [False, True])
+def test_triple_corrects_weighted_cells(role: str, varying: bool) -> None:
+    rng = np.random.default_rng(5)
+    cells = np.repeat(np.arange(4), [3, 4, 5, 6])
+    n = len(cells)
+    w = np.exp(rng.normal(size=n)) if varying else np.full(n, 0.3)
+    change = rng.normal(size=n)
+    d = pd.DataFrame({"i": range(n), "t": 1, "g": (cells // 2) * 2, "a": cells % 2, "w": w})
+    d = pd.concat([d.assign(y=0.0), d.assign(t=2, y=change)], ignore_index=True)
+    plain = lift.did.triple(panel(d), eligible="a")
+    if role == "denominator":
+        d["y"] *= d.w
+    weighted = lift.Panel(d, "i", "t", "y", cohort="g", **{role: "w"})
+    e = lift.did.triple(weighted, eligible="a")
+    variance = 0.0
+    for j in range(4):
+        share = w[cells == j] / w[cells == j].sum()
+        residual = change[cells == j] - share @ change[cells == j]
+        variance += np.sum((share * residual) ** 2 / (1 - share))
+    assert e.se == pytest.approx(np.sqrt(variance))
+    if not varying:
+        assert e.se == pytest.approx(plain.se) and e.absolute.value == pytest.approx(
+            plain.absolute.value
+        )
+
+
+def test_triple_keeps_single_unit_cells() -> None:
+    cells = np.repeat(np.arange(4), [1, 4, 5, 6])
+    change = np.arange(len(cells), dtype=float)
+    d = pd.DataFrame({"i": change, "t": 1, "g": (cells // 2) * 2, "a": cells % 2, "y": 0.0})
+    d = pd.concat([d, d.assign(t=2, y=change)], ignore_index=True)
+    e = lift.did.triple(panel(d), eligible="a")
+    assert e.se is not None and np.isfinite(e.se) and e.se > 0

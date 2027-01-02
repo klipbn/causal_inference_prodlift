@@ -7,7 +7,7 @@ import numpy as np
 from ..core.contracts import Trial
 from ..core.effect import Effect
 from ..core.registry import method
-from ._common import ASSUMPTIONS, check_size
+from ._common import ASSUMPTIONS, check_size, skew_check
 from ._randomized import binary, result, units
 
 
@@ -52,6 +52,8 @@ def interaction(
     cells = [y[(z == i) & (b == j)] for i in range(2) for j in range(2)]
     for cell in cells:
         check_size(len(cell))
-    value = float(np.dot([1, -1, -1, 1], [c.mean() for c in cells]))
+    signs = (1.0, -1.0, -1.0, 1.0)
+    value = float(np.dot(signs, [c.mean() for c in cells]))
     se = float(np.sqrt(sum(c.var(ddof=1) / len(c) for c in cells)))
-    return result(trial, "interaction", metric, level, len(y), value, se, len(y) - 4)
+    checks = skew_check(list(zip(signs, cells, strict=True)))
+    return result(trial, "interaction", metric, level, len(y), value, se, len(y) - 4, checks)

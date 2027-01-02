@@ -13,7 +13,7 @@ Results = dict[str, list[float]]
 
 
 def read(root: Path, name: str) -> pd.DataFrame:
-    return pd.read_csv(root / f"{name}.csv", encoding="utf-8", float_precision="round_trip")
+    return pd.read_csv(root / f"{name}.csv", encoding="utf-8")
 
 
 def pair(effect: pl.Effect) -> list[float]:

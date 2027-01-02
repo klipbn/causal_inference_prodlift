@@ -226,8 +226,8 @@ prodlift.Study.explore function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWOR
 prodlift.Study.graph property (POSITIONAL_OR_KEYWORD self) -> Any setter (POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD value:Any) -> None
 prodlift.Study.plan function(POSITIONAL_OR_KEYWORD self) -> PlanReport
 prodlift.Study.protocol property (POSITIONAL_OR_KEYWORD self) -> Protocol | None
-prodlift.Study.refute function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null) -> RefutationReport
-prodlift.Study.report function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD path:str | Path | None=null, KEYWORD_ONLY format:str="md", KEYWORD_ONLY lang:str | None=null) -> str
+prodlift.Study.refute function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null, KEYWORD_ONLY placebo_outcome:str | None=null) -> RefutationReport
+prodlift.Study.report function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD path:str | Path | None=null, KEYWORD_ONLY format:str | None=null, KEYWORD_ONLY lang:str | None=null) -> str
 prodlift.Study.result property (POSITIONAL_OR_KEYWORD self) -> StudyResult | None
 prodlift.Study.run function(POSITIONAL_OR_KEYWORD self) -> StudyResult
 prodlift.Study.verify staticmethod(POSITIONAL_OR_KEYWORD journal:Journal | str | Path | Mapping[str, Any], POSITIONAL_OR_KEYWORD data:Table) -> Check
@@ -316,7 +316,7 @@ prodlift.bridge.causalpy.synthetic_control (POSITIONAL_OR_KEYWORD panel:Panel, K
 prodlift.bridge.crosscheck (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Panel | CrossSection) -> DataFrame
 prodlift.bridge.dowhy module
 prodlift.bridge.dowhy.attribute (POSITIONAL_OR_KEYWORD before:DataFrame, POSITIONAL_OR_KEYWORD after:DataFrame, POSITIONAL_OR_KEYWORD graph:Graph, KEYWORD_ONLY seed:int=0) -> Contributions
-prodlift.bridge.dowhy.refute (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:CrossSection, KEYWORD_ONLY seed:int=0) -> RefutationReport
+prodlift.bridge.dowhy.refute (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:CrossSection, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY models:Mapping[str,Any] | None=null) -> RefutationReport
 prodlift.bridge.econml module
 prodlift.bridge.econml.forest (POSITIONAL_OR_KEYWORD cs:CrossSection, KEYWORD_ONLY outcome_model:Any=null, KEYWORD_ONLY propensity:Any=null, KEYWORD_ONLY folds:int=5, KEYWORD_ONLY repeats:int=5, KEYWORD_ONLY trim:float=0.01, KEYWORD_ONLY seed:int=0, KEYWORD_ONLY level:float=0.95, VAR_KEYWORD params:Any) -> UpliftModel
 prodlift.bridge.mmm module
@@ -605,7 +605,7 @@ prodlift.did.lp (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY pre:int=3, KEYW
 prodlift.did.pretrend_power (POSITIONAL_OR_KEYWORD effect:Effect, KEYWORD_ONLY power:float=0.5) -> Check
 prodlift.did.stacked (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY pre:int=3, KEYWORD_ONLY post:int=3, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
 prodlift.did.staggered_random (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
-prodlift.did.switchers (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY horizon:int=0, KEYWORD_ONLY placebo:int=1, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
+prodlift.did.switchers (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY horizon:int | None=null, KEYWORD_ONLY placebo:int=1, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
 prodlift.did.triple (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY eligible:str, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
 prodlift.did.twfe (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY event:bool=false, KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
 prodlift.did.two_by_two (POSITIONAL_OR_KEYWORD panel:Panel, KEYWORD_ONLY method:str="dr", KEYWORD_ONLY level:float=0.95, KEYWORD_ONLY seed:int=0) -> Effect
@@ -714,7 +714,7 @@ prodlift.refute module
 prodlift.refute.RefutationReport class(POSITIONAL_OR_KEYWORD checks:tuple[Check,...], POSITIONAL_OR_KEYWORD meta:dict[str,str]=<factory>) -> None
 prodlift.refute.RefutationReport.checks field tuple[Check,...]
 prodlift.refute.RefutationReport.meta field dict[str,str]
-prodlift.refute.run (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Panel | Series | CrossSection | Trial, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null, KEYWORD_ONLY placebo_outcome:str | None=null) -> RefutationReport
+prodlift.refute.run (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Panel | Series | CrossSection | Trial, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null, KEYWORD_ONLY placebo_outcome:str | None=null, KEYWORD_ONLY models:Mapping[str,Any] | None=null) -> RefutationReport
 prodlift.report module
 prodlift.report.render (POSITIONAL_OR_KEYWORD s:Study, POSITIONAL_OR_KEYWORD r:StudyResult, POSITIONAL_OR_KEYWORD format:str, POSITIONAL_OR_KEYWORD lang:str) -> str
 prodlift.rerun (POSITIONAL_OR_KEYWORD effect:Effect, POSITIONAL_OR_KEYWORD data:Any, VAR_KEYWORD overrides:Any) -> Effect
@@ -879,8 +879,8 @@ prodlift.study.Study.explore function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_
 prodlift.study.Study.graph property (POSITIONAL_OR_KEYWORD self) -> Any setter (POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD value:Any) -> None
 prodlift.study.Study.plan function(POSITIONAL_OR_KEYWORD self) -> PlanReport
 prodlift.study.Study.protocol property (POSITIONAL_OR_KEYWORD self) -> Protocol | None
-prodlift.study.Study.refute function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null) -> RefutationReport
-prodlift.study.Study.report function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD path:str | Path | None=null, KEYWORD_ONLY format:str="md", KEYWORD_ONLY lang:str | None=null) -> str
+prodlift.study.Study.refute function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD tests:Iterable[str] | None=null, KEYWORD_ONLY placebo_outcome:str | None=null) -> RefutationReport
+prodlift.study.Study.report function(POSITIONAL_OR_KEYWORD self, POSITIONAL_OR_KEYWORD path:str | Path | None=null, KEYWORD_ONLY format:str | None=null, KEYWORD_ONLY lang:str | None=null) -> str
 prodlift.study.Study.result property (POSITIONAL_OR_KEYWORD self) -> StudyResult | None
 prodlift.study.Study.run function(POSITIONAL_OR_KEYWORD self) -> StudyResult
 prodlift.study.Study.verify staticmethod(POSITIONAL_OR_KEYWORD journal:Journal | str | Path | Mapping[str, Any], POSITIONAL_OR_KEYWORD data:Table) -> Check

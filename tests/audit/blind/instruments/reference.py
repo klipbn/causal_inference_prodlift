@@ -6,7 +6,7 @@ from scipy.stats import chi2
 
 
 def estimate(path: Path, names: list[str], prefix: str) -> dict[str, list[float]]:
-    data = pd.read_csv(path, encoding="utf-8", float_precision="round_trip")[names].dropna()
+    data = pd.read_csv(path, encoding="utf-8")[names].dropna()
     y, d, z, *controls = data.to_numpy(dtype=float).T
     n = len(y)
     x = np.column_stack([np.ones(n), *controls])

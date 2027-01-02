@@ -2,8 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import prodlift as lift
 from prodlift.core.contracts import CrossSection
-from prodlift.core.errors import DataProblem
+from prodlift.core.errors import DataProblem, NotIdentified
 from prodlift.obs._overlap import diagnose, make_effect
 
 
@@ -44,6 +45,28 @@ def test_trim():
     assert e.to_json()
     for c in e.checks:
         assert c.text("en") != c.text("ru")
+
+
+def test_ipw_rejects_separation_only(monkeypatch):
+    """Some numpy builds for macOS warn about correct matrix products."""
+    import warnings
+
+    from prodlift.stats import logit
+
+    fit, cs = logit.fit, sample()
+
+    def noisy(*args, **kwargs):
+        warnings.warn("divide by zero encountered in matmul", RuntimeWarning, stacklevel=2)
+        return fit(*args, **kwargs)
+
+    expected = lift.obs.ipw(cs).absolute
+    monkeypatch.setattr(logit, "fit", noisy)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        assert lift.obs.ipw(cs).absolute == expected
+        separated = CrossSection(cs.data.assign(x=cs.data.d), "y", "d", ("x",))
+        with pytest.raises(NotIdentified, match="logistic"):
+            lift.obs.ipw(separated)
 
 
 def test_separation_and_ess():

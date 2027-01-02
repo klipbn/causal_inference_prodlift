@@ -7,12 +7,14 @@ import pandas as pd
 from scipy.stats import t as student
 
 from ..core._panel import PanelArrays
+from ..core.checks import Check
 from ..core.contracts import Panel
 from ..core.effect import Effect, Interval, decide_claim
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
 from ._cells import _COLUMNS, Float
+from ._few import few_clusters
 from .aggregate import Codes, Summary, cluster_df, intervals, summarize
 from .att_gt import _ASSUMPTIONS, _validate
 
@@ -178,14 +180,21 @@ def imputation(
         a, table, phi, codes, aggregate, balance_horizon, first, level, rng, fixed=se == "bjs"
     )
     summary.tables["pretrend"] = _pretrend(fit, r, onset, codes, level)
-    return _result(panel, a, len(labels), summary, level, se)
+    few = few_clusters(a, onset, by_cohort=True)
+    return _result(panel, a, len(labels), summary, level, se, few)
 
 
 def _result(
-    panel: Panel, a: PanelArrays, count: int, summary: Summary, level: float, mode: str
+    panel: Panel,
+    a: PanelArrays,
+    count: int,
+    summary: Summary,
+    level: float,
+    mode: str,
+    few: tuple[Check, ...],
 ) -> Effect:
     value, se = summary.value, summary.se
-    checks = (*panel.issues(), *summary.checks)
+    checks = (*panel.issues(), *summary.checks, *few)
     df = cluster_df(count)
     q = student.ppf((1 + level) / 2, df)
     return Effect(

@@ -142,6 +142,10 @@ def _fit(
         raise invalid_field("treatment, instruments, cluster, weight")
     if not 0 < level < 1 or not isinstance(repeats, (int, np.integer)) or repeats < 1:
         raise invalid_field("level, repeats")
+    names = ("outcome_model", "treatment_model", "instrument_model")
+    for name, model in zip(names, models, strict=True):
+        if model is not None and not hasattr(model, "fit"):
+            raise invalid_field(name)
     binary = clip is not None
     z = cs.data[cs.instruments[0]].to_numpy(float)
     y = cs.data[cs.outcome].to_numpy(float)

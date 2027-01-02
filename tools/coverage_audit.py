@@ -28,8 +28,12 @@ did_simple_coverage::pair_coverage[dr] did.two_by_two
 did_simple_coverage::pair_coverage[reg] did.two_by_two
 did_simple_coverage::pair_coverage[ipw] did.two_by_two
 did_simple_coverage::pair_coverage[triple] did.triple
+did_simple_coverage::weighted_triple[False] did.triple
+did_simple_coverage::weighted_triple[True] did.triple
 did::did[single] did.two_by_two did.triple did.att_gt did.imputation did.interaction_weighted did.etwfe did.twfe did.stacked did.lp did.switchers
 staggered_random::random_rollout did.staggered_random
+staggered_random::short_waves[8] did.staggered_random
+staggered_random::short_waves[16] did.staggered_random
 budget::budget_inference[budget_split] experiment.budget_split
 budget::budget_inference[cannibalization] experiment.cannibalization
 budget::budget_inference[holdout] experiment.holdout
@@ -37,6 +41,8 @@ factorial::randomized[cace] experiment.cace
 factorial::randomized[cluster] experiment.cluster
 factorial::randomized[interaction] experiment.interaction
 factorial::cluster_ratio experiment.cluster
+factorial::small_arm[mean] experiment.cluster
+factorial::small_arm[ratio] experiment.cluster
 variance::variance[cupac] experiment.cupac
 variance::variance[cuped] experiment.cuped
 variance::variance[stratified] experiment.stratified
@@ -49,6 +55,7 @@ stress::stress[allocation_1_to_19] experiment.mean
 stress::stress[ar095] experiment.cluster
 geo::geo_lift geo.lift
 geo_methods::geo_methods[tbr] geo.tbr
+geo_methods::geo_methods[tbr_ar] geo.tbr
 geo_methods::geo_methods[pairs] geo.trimmed_match
 interference::exposure interference.exposure
 interference::two_stage interference.two_stage
@@ -83,9 +90,12 @@ rdd_extensions::strong_fuzzy rdd.fuzzy
 segments::segment_intervals uplift.segments
 series_coverage::series_null[counterfactual] series.counterfactual
 series_coverage::series_null[its] series.its
+series_coverage::short_autocorrelated_its[40-20-0.0] series.its
+series_coverage::short_autocorrelated_its[80-40-0.5] series.its
 series_coverage::series_null[structural] series.structural
 switchback::switchback_effect[regression-200] switchback.effect
 low_rank::low_rank[factor] synth.factor
+low_rank::many_factor_targets synth.factor
 policy::policy_value[threshold] uplift.policy
 rate::constant uplift.rate
 """,
@@ -97,15 +107,23 @@ rdd_extensions::threshold_inference[weak] rdd.fuzzy
 """,
     "Conservative / placebo": """
 stress::stress[four_clusters] experiment.cluster
+obs::few_clusters[ipw] obs.ipw
+obs::few_clusters[entropy_balance] obs.entropy_balance
+obs::few_clusters[aipw] obs.aipw
+sharp::cluster_threshold[60] rdd.sharp
+sharp::cluster_threshold[24] rdd.sharp
 synth::refits[augmented] synth.augmented
 synth::refits[matrix_completion] synth.matrix_completion
 synth::refits[multi_outcome] synth.multi_outcome
 synth::refits[penalized] synth.penalized
 synth::refits[robust] synth.robust
+synth::many_refitted_targets synth.robust
 synth::refits[staggered] synth.staggered
 synth::seasonal_placebo[1] synth.sdid
 synth::seasonal_placebo[5] synth.sdid
 sdid_null::sdid_null synth.sdid
+sdid_null::few_resampled_units[20-5] synth.sdid
+sdid_null::few_resampled_units[5-10] synth.sdid
 synth_inference::split_ar synth.sc
 sc_placebo::sc_null synth.sc
 forward::forward_null synth.forward

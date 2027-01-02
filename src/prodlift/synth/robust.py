@@ -22,7 +22,11 @@ _ASSUMPTIONS = (*ASSUMPTIONS, "lr.missing")
     assumptions=(*_ASSUMPTIONS, "refit_placebo"),
     references=("arXiv:1711.06940", "doi:10.1109/TIT.2014.2323359", "arXiv:1812.09970"),
     tier="validated",
-    coverage=(*COVERAGE, "test_synth.py::test_refits"),
+    coverage=(
+        *COVERAGE,
+        "test_synth.py::test_refits",
+        "test_synth.py::test_many_refitted_targets",
+    ),
 )
 @refit
 def robust(panel: Panel, *, rank: int | str = "auto", level: float = 0.95, seed: int = 0) -> Effect:

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
+
+from numpy.linalg import LinAlgError
 
 from ..core import registry
 from ..core._split import InsufficientClusters
@@ -14,50 +16,25 @@ from ..core._tables import Table
 from ..core.checks import Check
 from ..core.contracts import CrossSection
 from ..core.effect import Effect, EffectTable
-from ..core.errors import DataProblem, NotIdentified, _ZeroFirstStage
+from ..core.errors import DataProblem, NotIdentified, ProdliftError, _ZeroFirstStage
 from ..core.i18n import language, tr
 from ..core.journal import Journal, verify
 from ..decide import Decision, Money, Verdict
 from ..refute import RefutationReport
 from ._observational import diagnostics
+from ._planning import PlanReport, _Context
+from ._result import Protocol, StudyResult
 from .neighbours import _neighbours
 from .plan import (
-    PlanReport,
-    _Context,
+    _alternative,
     _estimation_input,
     _history,
     _input,
     _options,
     _recommend,
+    _unidentified,
     build,
 )
-
-
-@dataclass(frozen=True)
-class Protocol:
-    """Declared primary specification and observed launch provenance."""
-
-    method: str
-    params: Mapping[str, Any]
-    robustness: tuple[str, ...]
-    fingerprint: str
-    start: Any
-    source: str | None
-    before_run: bool
-
-
-@dataclass(frozen=True)
-class StudyResult:
-    """Results linked to the plan evaluated on the current input."""
-
-    effect: Effect | None
-    robustness: EffectTable
-    money: Money | None
-    verdict: Verdict | None
-    protocol: Protocol | None
-    exploratory: bool
-    plan: PlanReport
-    neighbours: EffectTable = field(default_factory=lambda: EffectTable([]))
 
 
 class Study:
@@ -110,6 +87,7 @@ class Study:
             "create", data, params={"assignment": assignment, "shared_budget": shared_budget}
         )
         self._models: dict[str, Any] = {}
+        self._result_models: dict[str, Any] = {}
         self._protocol: Protocol | None = None
         self._result: StudyResult | None = None
         self.refutations: RefutationReport | None = None
@@ -164,6 +142,10 @@ class Study:
             if registry.lookup(name).kind != "estimator":
                 raise DataProblem(tr("registry.replay", self.lang, id=name))
         options = {**_options(method, self._context), **params}
+        control = {"negative_control"} if method.startswith("obs.") else set()
+        registry._check_arguments(method, {k: v for k, v in options.items() if k not in control})
+        for name in alternatives:
+            registry._check_arguments(name, _alternative(name, self._context, options))
         models = {}
         if method == "iv.shift_share":
             models = deepcopy({k: v for k, v in options.items() if k in {"shares", "shocks"}})
@@ -230,13 +212,14 @@ class Study:
         options = dict(params)
         obs = name.startswith("obs.")
         control = options.pop("negative_control", None) if obs else None
+        registry._check_arguments(name, options)
         effect = registry._functions[name](data, **options)
         if name == "experiment.cannibalization" and isinstance(effect, EffectTable):
             if components is not None:
                 components.extend(effect)
             effect = effect[-1]
         if not isinstance(effect, Effect):
-            raise DataProblem(tr("registry.replay", self.lang, id=name))
+            raise DataProblem(tr("study.several", self.lang))
         checks = [c for c in plan.checks if c.id != "delay.count" or c not in effect.checks]
         if obs and isinstance(data, CrossSection) and self.assignment == "self_selected":
             checks.extend(diagnostics(data, effect, control, options))
@@ -275,19 +258,6 @@ class Study:
         money = registry._functions["decide.money"](effect, self.decision)
         return money, registry._functions["decide.verdict"](effect, money, self.decision)
 
-    def _unidentified(self, plan: PlanReport, name: str, exc: NotIdentified) -> PlanReport:
-        detail = exc.check.text(self.lang) if isinstance(exc, _ZeroFirstStage) else str(exc)
-        reason = f"{name} — {tr('study.unidentified', self.lang)} {detail}"
-        plan.table.loc[plan.table.method == name, ["status", "reason", "reason_key"]] = [
-            "excluded",
-            reason,
-            "unidentified",
-        ]
-        missing = () if isinstance(exc, _ZeroFirstStage) else (reason,)
-        plan = replace(plan, recommended=None, missing=missing)
-        self._plan = deepcopy(plan)
-        return plan
-
     def run(self) -> StudyResult:
         """Execute the declaration or record an exploratory specification."""
         plan = self.plan()
@@ -312,7 +282,8 @@ class Study:
                     plan = replace(plan, checks=(*plan.checks, exc.check))
             elif d or self.primary:
                 raise
-            plan = self._unidentified(plan, name, exc)
+            plan = _unidentified(plan, name, exc, self.lang)
+            self._plan = deepcopy(plan)
             self.journal.append(
                 "run",
                 self.data,
@@ -329,27 +300,45 @@ class Study:
         neighbours = _neighbours(self.data, effect, options)
         if components:
             neighbours = EffectTable(replace(part, checks=effect.checks) for part in components)
-        alternatives = EffectTable(
-            self._estimate(m, _options(m, self._context), False, self._plan)
-            for m in (d.robustness if d else ())
-        )
+        alternatives, checks = self._alternatives(d)
+        effect = effect.with_checks(*checks)
         money, verdict = self._decision(effect)
         self._result_key = self._key
+        self._result_models = self._models if d else {}
         self._result = StudyResult(
             effect, alternatives, money, verdict, self._protocol, exploratory, plan, neighbours
         )
         return deepcopy(self._result)
 
+    def _alternatives(self, d: Protocol | None) -> tuple[EffectTable, list[Check]]:
+        """Report alternatives that fail without losing the declared result."""
+        effects, checks = [], []
+        for name in d.robustness if d else ():
+            options = _alternative(name, self._context, d.params if d else {})
+            try:
+                effects.append(self._estimate(name, options, False, self._plan))
+            except (ProdliftError, LinAlgError) as exc:
+                details = {"method": name, "detail": str(exc)}
+                checks.append(Check("study.robustness", "warn", params=details))
+                self.journal.append("run", self.data, name, {**options, "status": "failed"})
+        return EffectTable(effects), checks
+
     def explore(self, method: str, **params: Any) -> Effect:
         """Record another specification without replacing the primary result."""
         plan = self.plan()
+        registry.lookup(method)
         options = {**_options(method, self._context), **params}
         if registry.lookup(method).kind == "estimator":
             plan = self._procedure_plan(plan, method, options, declared=False)
         return self._estimate(method, options, True, plan)
 
-    def refute(self, tests: Iterable[str] | None = None) -> RefutationReport:
-        """Replay diagnostics on the last primary result."""
+    def refute(
+        self, tests: Iterable[str] | None = None, *, placebo_outcome: str | None = None
+    ) -> RefutationReport:
+        """Replay diagnostics on the last primary result.
+
+        Name an outcome that the change cannot affect in placebo_outcome.
+        """
         if (
             not self._result
             or self._result.effect is None
@@ -362,9 +351,16 @@ class Study:
         effect = self._result.effect
         names = None if tests is None else tuple(tests)
         report: RefutationReport = registry._functions["refute.run"](
-            effect, _input(effect.method, self._context, self.data), names
+            effect,
+            _input(effect.method, self._context, self.data),
+            names,
+            placebo_outcome=placebo_outcome,
+            models=self._result_models,
         )
-        self.journal.append("refute", self.data, effect.method, {"tests": names})
+        settings: dict[str, Any] = {"tests": names}
+        if placebo_outcome:
+            settings["placebo_outcome"] = placebo_outcome
+        self.journal.append("refute", self.data, effect.method, settings)
         checked = effect.with_checks(*report.checks)
         verdict = self._result.verdict
         if self.decision and self._result.money:
@@ -376,9 +372,11 @@ class Study:
         return report
 
     def report(
-        self, path: str | Path | None = None, *, format: str = "md", lang: str | None = None
+        self, path: str | Path | None = None, *, format: str | None = None, lang: str | None = None
     ) -> str:
-        """Render the last run, optionally saving UTF-8 text.
+        """Render the last run as md, html or json, optionally saving UTF-8 text.
+
+        By default the file suffix selects the format, otherwise Markdown.
 
         Examples
         --------
@@ -392,6 +390,9 @@ class Study:
 
         if self._result is None:
             raise DataProblem(tr("study.run", lang or self.lang))
+        if format is None:
+            suffix = Path(path or "").suffix.lower()
+            format = {".html": "html", ".htm": "html", ".json": "json"}.get(suffix, "md")
         text = render(self, self._result, format, language(lang or self.lang))
         if path is not None:
             Path(path).write_text(text, encoding="utf-8")

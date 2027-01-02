@@ -43,6 +43,11 @@ def _effect(
             checks += (Check("sc.coarse", "warn", params={"summary": True}),)
     else:
         checks += (Check("lr.none", "warn", params={"summary": True}),)
+    if "placebo" in result.tables and mode == "placebo":
+        ratios = result.tables["placebo"].rmspe_ratio
+        if tied := int(np.isinf(ratios).sum()):
+            params = {"summary": True, "units": len(ratios)}
+            checks += (Check("sc.exact", "warn", statistic=tied, params=params),)
     return Effect(
         "synth.sc",
         panel.outcome,
@@ -111,8 +116,10 @@ def sc(
     stable interpolation. Target cell weights weight history and post ATT.
     For predictors supply rows in Panel.arrays().units order or a DataFrame
     indexed by unit, and a fixed positive semidefinite V (or its diagonal).
-    Only use pre-treatment information. Exhaustive spatial placebos give a
-    rank p-value with at least two donors and no confidence bounds.
+    Only use pre-treatment information. If several weightings match the history
+    equally well, the most even one is used. Exhaustive spatial placebos give a
+    rank p-value with at least two donors and no confidence bounds. Units whose
+    history is matched exactly tie with each other.
 
     With uniform target weights and outcome matching, placebo_time ranks
     absolute mean gaps from expanding histories under exchangeable launch dates.

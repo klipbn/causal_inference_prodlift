@@ -13,7 +13,12 @@
 - **Many cities with unaffected controls and history** — use
   [att_gt](https://arxiv.org/abs/1803.09015) (`did.att_gt`) for staggered starts.
   Would cohorts have followed parallel trends without delivery?
-- **One or a few** — try synthetic controls (`synth.sc`). Check pre-launch fit.
+- **One or a few** — try synthetic controls, `synth.sc` for one city and
+  `synth.sdid` for several. Keep at least 20 unaffected cities and check
+  pre-launch fit. With so few launches, difference-in-differences intervals
+  come out too narrow, and the result warns you.
+- **Different doses, such as ad spend per city** — use `did.continuous` after
+  a common launch or `obs.dml_plr` with one row per unit.
 - **Only a time series** — use `series.its` if no other shock coincided.
 - **A strict cutoff** — use `rdd.sharp` near the threshold. Check for sorting.
 - **External encouragement** — consider `iv.tsls` if it changes uptake and

@@ -48,7 +48,8 @@ def density(cs: CrossSection, *, h: float | None = None) -> Check:
 
     Fit separate triangular local quadratic empirical CDFs and difference
     their derivatives. Use a robust scale rule h=2.5*s*n^(-1/5).
-    Assumes independent draws from a smooth density. Each row counts once.
+    Assumes independent draws from a smooth density. Each row counts once,
+    or each distinct score of a cluster when clusters are declared.
     Repeat share counts duplicates beyond the first occurrence.
 
     Examples
@@ -59,6 +60,8 @@ def density(cs: CrossSection, *, h: float | None = None) -> Check:
     'rdd.density'
     """
     raw = _scores(cs)
+    if cs.cluster:
+        raw = raw[~cs.data.duplicated([cs.cluster, str(cs.running)]).to_numpy()]
     x, count = np.unique(raw, return_counts=True)
     n = len(raw)
     if h is None:

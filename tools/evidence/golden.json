@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "versions": {
     "Python": "3.13.15",
-    "prodlift": "0.9.0",
+    "prodlift": "0.10.0",
     "numpy": "2.5.5",
     "pandas": "3.1.2",
     "scipy": "1.18.1",
@@ -3461,16 +3461,16 @@
       "status": "passed"
     },
     {
-      "scenario": "tests/golden/test_forward_ols.py::test_forward_orthogonal",
+      "scenario": "tests/golden/test_forward_did.py::test_forward_hand",
       "metrics": [
         {
           "steps.r2": {
             "0": 0.8,
-            "1": 1.0
+            "1": 0.992
           },
           "expected": [
             0.8,
-            1
+            0.992
           ]
         }
       ],
@@ -4774,8 +4774,8 @@
       "scenario": "tests/golden/test_refute.py::test_short_its_confirmation",
       "metrics": [
         {
-          "c.params['adjusted_low']": -1.080740949911685,
-          "expected": -1.0807409499116876
+          "c.params['low']": -0.6376588582667182,
+          "expected": -0.6376588582667169
         }
       ],
       "status": "passed"

@@ -24,6 +24,7 @@ _ASSUMPTIONS = ("did.parallel_gap", "no_anticipation", "overlap")
     coverage=(
         "test_did.py::test_did",
         "test_did_simple_coverage.py::test_pair_coverage",
+        "test_did_simple_coverage.py::test_weighted_triple",
     ),
 )
 def triple(panel: Panel, *, eligible: str, level: float = 0.95, seed: int = 0) -> Effect:
@@ -34,8 +35,9 @@ def triple(panel: Panel, *, eligible: str, level: float = 0.95, seed: int = 0) -
     overlap and equal conditional untreated trend gaps across eligibility
     strata, use DR(11,10) + DR(11,01) - DR(11,00) (arXiv:2505.09942).
     Each comparison uses baseline covariates of the same target population.
-    For independent, unweighted observations without covariates, use the
-    four sample variances (HC2) when each cell has replication.
+    For independent observations without covariates, correct every cell for
+    the leverage of its units (HC2) when each cell has replication. Equal
+    weights give the four sample variances.
 
     Examples
     --------
@@ -57,12 +59,14 @@ def triple(panel: Panel, *, eligible: str, level: float = 0.95, seed: int = 0) -
     target = g & ok
     value = 0.0
     f = np.zeros(len(g))
-    for control, sign in ((g & ~ok, 1), (~g & ok, 1), (~g & ~ok, -1)):
+    groups = (g & ~ok, ~g & ok, ~g & ~ok)
+    for control, sign in zip(groups, (1, 1, -1), strict=True):
         if not target.any() or not control.any():
             raise NotIdentified(tr("did.support"))
         use = target | control
         att, part = pair(a, 1, 0, use, target, "dr")
         value += sign * att
         f[use] += sign * part
-    cells = 2 * g + ok
-    return _result(panel, a, target, value, f, level, "did.triple", _ASSUMPTIONS, cells)
+    return _result(
+        panel, a, target, value, f, level, "did.triple", _ASSUMPTIONS, *groups, leverage=True
+    )

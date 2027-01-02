@@ -7,7 +7,7 @@ from itertools import combinations
 import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
-from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core._panel import PanelArrays
 from ..core.checks import Check
@@ -168,8 +168,33 @@ def _resample(
     return out
 
 
+def _replication(groups: list[_Group], fits: list[_Fit], donors: int) -> tuple[float, float]:
+    """Return Welch degrees of freedom and the share of variance a resample shows.
+
+    Launch dates and the donor pool add independent noise. Resampling n units
+    shows 1 - 1/n of the variance of their mean. A date with one unit shows
+    nothing, and a separate check reports it.
+    """
+    share = np.array([g.cells for g in groups]) / sum(g.cells for g in groups)
+    mix = np.sum([s * f.omega for s, f in zip(share, fits, strict=True)], axis=0)
+    size = np.array([*(len(g.units) for g in groups), donors], dtype=float)
+    spread = float(mix @ mix)
+    part = np.r_[share**2 / size[:-1], spread]
+    # Concentrated weights leave few effective donors.
+    free = np.maximum(np.r_[size[:-1], 1 / spread] - 1, 1)
+    use = size > 1
+    total = part[use].sum()
+    df = total**2 / np.sum(part[use] ** 2 / free[use])
+    return float(df), float(part[use] @ (1 - 1 / size[use]) / total)
+
+
 def _inference(
-    att: float, values: Float, mode: str, level: float, resolution: float = 0.0
+    att: float,
+    values: Float,
+    mode: str,
+    level: float,
+    resolution: float = 0.0,
+    replication: tuple[float, float] = (np.inf, 1.0),
 ) -> tuple[Interval, float, float, float]:
     if mode == "placebo":
         se = float(values.std())
@@ -183,11 +208,14 @@ def _inference(
             radius = abs(att)
     else:
         minimum = 0.0
+        df, shown = replication
         se = float(
-            values.std() * np.sqrt(len(values) - 1) if mode == "jackknife" else values.std(ddof=1)
+            values.std() * np.sqrt(len(values) - 1)
+            if mode == "jackknife"
+            else values.std(ddof=1) / np.sqrt(shown)
         )
-        p = float(2 * norm.sf(abs(att) / se)) if se else float(att == 0)
-        radius = norm.ppf((1 + level) / 2) * se
+        p = float(2 * student.sf(abs(att) / se, df)) if se else float(att == 0)
+        radius = student.ppf((1 + level) / 2, df) * se
     return Interval(att, float(att - radius), float(att + radius)), se, p, minimum
 
 
@@ -202,6 +230,7 @@ def _inference(
     tier="certified",
     coverage=(
         "test_sdid_null.py::test_sdid_null",
+        "test_sdid_null.py::test_few_resampled_units",
         "test_synth.py::test_seasonal_placebo",
     ),
     golden=("synth.sdid", "synth.did_2x2"),
@@ -226,8 +255,11 @@ def sdid(
     with p >= 1 - level. Enumerate singleton placebos. For joint placebos,
     enumerate up to max(999, draws) distinct assignments. Above that
     threshold sample draws assignments using seed.
-    Normal intervals use fixed-weight jackknife or a refitted unit
-    bootstrap stratified by cohort, conditioning on cohort sizes.
+    Other intervals use fixed-weight jackknife or a refitted unit
+    bootstrap stratified by cohort, conditioning on cohort sizes. Both need
+    replication within every launch date, placebos do not. Student quantiles
+    with Welch degrees of freedom replace the normal ones of the paper, and
+    the bootstrap variance is corrected for the number of resampled units.
 
     Examples
     --------
@@ -257,6 +289,26 @@ def sdid(
         else _resample(y, d, groups, inference, draws, seed, unit_weights, time_weights)
     )
     return _effect(panel, a, d, groups, fits, cells, att, observed, values, inference, level)
+
+
+def _hidden_noise(
+    groups: list[_Group], fits: list[_Fit], donors: int, mode: str
+) -> tuple[Check, ...]:
+    """Report designs whose resamples miss a part of the variance."""
+    if mode == "bootstrap":
+        # Resampling one unit within its cohort always returns the same unit.
+        cells = sum(g.cells for g in groups)
+        lone = sum(g.cells for g in groups if len(g.units) == 1) / cells
+        bad = lone >= 0.5
+        check = Check("sdid.lone", "fail" if bad else "warn", bad, lone, 0.5, {"summary": True})
+        return (check,) if lone else ()
+    treated = sum(len(g.units) for g in groups)
+    enough = max(20, 2 * treated)
+    # Time weights fit the donors, so donors look less noisy than new units would.
+    if mode == "jackknife" and donors < enough and any(np.ptp(f.lam) > 0 for f in fits):
+        params = {"treated": treated, "summary": True}
+        return (Check("sdid.fitted_time", "warn", False, donors, enough, params),)
+    return ()
 
 
 def _tables(
@@ -292,12 +344,14 @@ def _effect(
     level: float,
 ) -> Effect:
     resolution = np.finfo(float).eps * max(a.Y.shape) * np.max(abs(a.Y[~a.launch]))
-    interval, se, p, minimum = _inference(att, values, inference, level, resolution)
+    replication = _replication(groups, fits, len(d))
+    interval, se, p, minimum = _inference(att, values, inference, level, resolution, replication)
     checks: tuple[Check, ...] = (
         Check("sdid." + inference, "pass", statistic=minimum, params={"summary": True}),
     )
     if minimum >= 0.05:
         checks += (Check("sc.coarse", "warn", params={"summary": True}),)
+    checks += _hidden_noise(groups, fits, len(d), inference)
     tables = _tables(panel, a, d, groups, fits)
     tables[inference] = pd.DataFrame({"att": values})
     if inference == "placebo" and len(a.Y) - len(d) == 1:

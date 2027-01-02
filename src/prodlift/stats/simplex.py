@@ -22,7 +22,56 @@ class SimplexFit:
     loss: float
 
 
-def _minimize(x: _Vector) -> _Vector:
+def _spread(x: _Vector, w: _Vector) -> _Vector:
+    """Return the least-norm convex weights with the same fitted combination.
+
+    Many donor mixes can match a short history. An active set then stops at a
+    vertex that depends on column order, whereas the most even mix does not.
+    """
+    fitted = x @ w
+    gradient = x.T @ fitted
+    # Columns off the optimal face have zero weight in every solution.
+    face = np.flatnonzero(gradient - w @ gradient <= 1e-10)
+    rows = np.vstack((x[:, face], np.ones(face.size)))
+    _, s, basis = np.linalg.svd(rows, full_matrices=False)
+    basis = basis[s > s[0] * max(rows.shape) * np.finfo(float).eps]
+    if len(basis) == face.size:
+        return w
+    # The solution is max(0, basis' u). Solve for u by damped Newton steps.
+    target = basis @ w[face]
+    u = target.copy()
+    z = (u @ basis).clip(min=0)
+    gap = basis @ z - target
+    for _ in range(100):
+        size = float(np.abs(gap).max())
+        if size <= 1e-14:
+            break
+        on = basis[:, z > 0]
+        # Few active donors leave a singular matrix. Damping below rounding cannot fix it.
+        damping = max(1e-3 * min(size, 1e-3), 1e-12)
+        step = np.linalg.solve(on @ on.T + damping * np.eye(len(u)), gap)
+        value, slope, rate = z @ z / 2 - target @ u, float(gap @ step), 1.0
+        while True:
+            trial = u - rate * step
+            z = (trial @ basis).clip(min=0)
+            gap = basis @ z - target
+            # Near the solution the dual value changes by less than rounding.
+            if np.abs(gap).max() <= size / 2 or rate < 1e-10:
+                break
+            if z @ z / 2 - target @ trial <= value - 1e-4 * rate * slope:
+                break
+            rate /= 2
+        u = trial
+    if np.abs(gap).max() > 1e-10:
+        return w
+    on = z > 0
+    z[on] = np.linalg.lstsq(basis[:, on], target, rcond=None)[0].clip(min=0)
+    result = np.zeros_like(w)
+    result[face] = z / z.sum()
+    return result
+
+
+def _minimize(x: _Vector, unique: bool = True) -> _Vector:
     """Minimize squared norm of a convex combination of columns."""
     k = x.shape[1]
     scale = float(np.abs(x).max())
@@ -61,7 +110,7 @@ def _minimize(x: _Vector) -> _Vector:
         gradient = x.T @ (x @ w)
         entering = gradient.argmin()
         if active[entering] or w @ gradient - gradient[entering] <= 1e-13:
-            return w
+            return _spread(x, w) if unique else w
         active[entering] = True
     raise np.linalg.LinAlgError("simplex KKT")
 
@@ -79,7 +128,8 @@ def solve(
     Minimize sum_i weights_i (A_i w + c - b_i)^2 + ridge ||w||^2
     subject to w >= 0 and sum(w) = 1. Observation weights default to one
     and must be nonnegative with positive total. The offset c is fixed at
-    zero unless intercept is true. Dependent donors may yield nonunique weights.
+    zero unless intercept is true. When several weightings fit equally well,
+    return the one with the least squared norm, whatever the donor order.
 
     Examples
     --------
@@ -102,6 +152,7 @@ def solve(
     x = (x - means) * np.sqrt(v)[:, None]
     if ridge:
         x = np.vstack((x, np.sqrt(ridge) * np.eye(a.shape[1])))
-    w = _minimize(x)
+    # A ridge makes the minimizer unique by itself.
+    w = _minimize(x, unique=not ridge)
     residual = x @ w
     return SimplexFit(w, float(-means @ w), float(residual @ residual))

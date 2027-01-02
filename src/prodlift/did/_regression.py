@@ -1,6 +1,8 @@
 """Fixed design contrasts and joint unit scores for regression DiD."""
 
 import warnings
+from collections.abc import Callable
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -14,23 +16,47 @@ from ..core.i18n import tr
 from ..stats.delta import relative
 from ..stats.linear import ols
 from ._cells import Float, cluster_sums
+from ._few import few_clusters
 from .aggregate import Codes, cluster_df
 from .att_gt import _ASSUMPTIONS
 
 
 def sample(
-    panel: Panel, level: float, pre: int = 1, post: int = 0
+    panel: Panel, level: float, pre: int = 1, post: int = 0, *, partial: bool = False
 ) -> tuple[Codes, Codes, Codes, Float, Float]:
+    """Index observed cells. Partially exposed launch cells enter only on request."""
     if not 0 < level < 1 or type(pre) != int or type(post) != int or pre < 1 or post < 0:
         raise DataProblem(tr("did.options"))
     a = panel.arrays()
     if a.cohort is None:
         raise NotIdentified(tr("did.reversal"))
     g = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
-    i, t = np.where(np.isfinite(a.Y) & (a.weights > 0))
+    i, t = np.where(np.isfinite(a.Y) & (a.weights > 0) & (partial | ~a.launch))
     if not np.any(t >= g[i]) or np.any(g == 0):
         raise NotIdentified(tr("did.support"))
     return i, t, g[i], a.Y[i, t], a.weights[i, t]
+
+
+def horizons(panel: Panel, pre: int, post: int, partial: bool) -> Codes:
+    """List event times around the base period, leaving out a partial launch."""
+    events = np.delete(np.arange(-pre, post + 1), pre - 1)
+    if panel.cohort_meaning == "includes_launch" and not partial:
+        events = events[events != 0]
+    return events
+
+
+def separate(panel: Panel, fit: Callable[[bool], Effect]) -> Effect:
+    """Estimate full periods alone and tabulate the launch period beside them.
+
+    Launch cells mix exposed and unexposed days. They would also shift unit
+    effects and residuals, so the headline never comes from a fit using them.
+    """
+    effect = fit(False)
+    if panel.cohort_meaning != "includes_launch":
+        return effect
+    path = fit(True).tables["event"]
+    launch = path.loc[path.event == 0].reset_index(drop=True)
+    return replace(effect, tables={**effect.tables, "launch": launch})
 
 
 def regress(
@@ -101,6 +127,17 @@ def result(
         {"event": events, "att": att, "se": s, "low": att - q * s, "high": att + q * s}
     )
     checks = list(panel.issues())
+    if a.cohort is not None:
+        # Pooled slopes weigh periods by precision and share one treated mean.
+        onset = np.searchsorted(a.periods.astype(object), a.cohort.astype(object))
+        few = few_clusters(
+            a,
+            onset,
+            by_cohort=name not in ("twfe", "lp"),
+            precision=name in ("twfe", "lp", "stacked"),
+            never=name == "interaction_weighted",
+        )
+        checks.extend(few)
     if name == "twfe":
         checks.append(Check("did.bacon.warning", "warn"))
     ratio = _ratio(value, base, joint @ weights, codes, level, checks)
@@ -133,8 +170,8 @@ def result(
     )
 
 
-def cells(panel: Panel, level: float, iw: bool) -> Effect:
-    i, t, g, y, w = sample(panel, level)
+def cells(panel: Panel, level: float, iw: bool, partial: bool) -> Effect:
+    i, t, g, y, w = sample(panel, level, partial=partial)
     m = len(panel.arrays().periods)
     use = (g < m) & (t != g - 1) if iw else t >= g
     if not np.any(g == m):

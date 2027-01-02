@@ -17,6 +17,6 @@ def test_short_its_early_shift():
 
     s = lift.sim.series(n=60, seed=6).data
     shifted = replace(s, data=s.data.assign(y=s.data.y + 20 * (s.data.t >= 15)))
-    for data, critical in [(s, False), (shifted, True)]:
+    for data, status in [(s, "pass"), (shifted, "fail")]:
         checks = run(lift.series.its(data), data, ["placebo_time", "inject"]).checks
-        assert all(c.status == "fail" and c.critical == critical for c in checks)
+        assert all(c.status == status and c.critical for c in checks)

@@ -100,6 +100,10 @@ def _fit(
 ) -> Effect:
     if not isinstance(repeats, (int, np.integer)) or repeats < 1 or not 0 < clip < 0.5:
         raise invalid_field("repeats, clip")
+    names = ("outcome_model", "propensity_model" if irm else "treatment_model")
+    for name, model in zip(names, (outcome, treatment), strict=True):
+        if model is not None and not hasattr(model, "fit"):
+            raise invalid_field(name)
     x, y, d, binary = _arrays(cs, irm)
     if outcome is None:
         outcome = Ridge()

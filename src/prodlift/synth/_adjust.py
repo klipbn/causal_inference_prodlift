@@ -87,7 +87,10 @@ def tune(
             for j in range(x.shape[-1])
         )
 
-    return min(grid, key=score)
+    scores = np.array([score(v) for v in grid])
+    # Exact folds make every value score alike. Rounding must not pick among them.
+    tied = scores <= scores.min() + 1e-10 * float(np.mean(x * x))
+    return grid[int(tied.argmax())]
 
 
 def optimize(start: Float, objective: Callable[[Float], tuple[float, Float]]) -> Float:

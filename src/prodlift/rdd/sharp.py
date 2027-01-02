@@ -5,6 +5,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
+from scipy.stats import t as student
 
 from ..core.contracts import CrossSection
 from ..core.effect import Effect, Interval, decide_claim
@@ -38,9 +39,13 @@ def _fit(
     inference: str,
     derivative: int = 0,
     outcome: str | None = None,
-) -> tuple[Array, Array, dict[str, int]]:
+) -> tuple[Array, Array, dict[str, int], float]:
+    """Return both estimates, their scores, counts and degrees of freedom."""
     if not cs.running or not np.isfinite(cs.cutoff):
         raise DataProblem(tr("rdd.running"))
+    clustered = inference == "cluster"
+    if clustered and not cs.cluster:
+        raise DataProblem(tr("rdd.cluster"))
     df = cs.data
     x = df[cs.running].to_numpy(float) - cs.cutoff
     y = df[outcome or cs.outcome].to_numpy(float)
@@ -49,36 +54,27 @@ def _fit(
     scores = np.zeros((len(x), 2))
     estimates = np.zeros(2)
     active = abs(x) <= max(h, b)
+    used = weights * kernel_weights(x / max(h, b), kernel) > 0
+    smaller = np.inf
     for name, mask, sign in [("left", x < 0, -1), ("right", x >= 0, 1)]:
         idx = np.flatnonzero(mask & active)
         idx = idx[np.argsort(x[idx])]
-        fit = side(x[idx], y[idx], h, b, p, kernel, inference, weights[idx], derivative)
+        groups = pd.factorize(df[cs.cluster].iloc[idx])[0] if clustered else None
+        fit = side(x[idx], y[idx], h, b, p, kernel, inference, weights[idx], derivative, groups)
+        if clustered:
+            smaller = min(smaller, df.loc[mask & used, cs.cluster].nunique())
         scores[idx] = sign * fit.scores
         estimates += sign * fit.estimates
         n[name] = int(mask.sum())
         n["effective_" + name] = fit.effective
-    if inference == "cluster":
-        active &= (weights * kernel_weights(x / max(h, b), kernel)) > 0
-        if not cs.cluster:
-            raise DataProblem(tr("rdd.cluster"))
-        codes, groups = pd.factorize(df.loc[active, cs.cluster])
-        g = len(groups)
-        if g < 2:
-            raise NotIdentified(tr("rdd.cluster"))
-        n["clusters"] = g
+    if clustered:
+        codes, labels = pd.factorize(df.loc[used, cs.cluster])
+        n["clusters"] = len(labels)
         # Aggregate signed scores jointly for clusters crossing the cutoff.
-        grouped = np.zeros((g, 2))
-        np.add.at(grouped, codes, scores[active])
-        # The conventional fit uses h only. Joint scores use the union
-        # and the residual degrees of freedom of the higher-order fit.
-        main = weights * kernel_weights(x / h, kernel) > 0
-        counts = np.array([main.sum(), active.sum()])
-        groups_used = np.array([df.loc[main, cs.cluster].nunique(), g])
-        k = 2 * np.array([p + 1, p + 2])
-        if min(groups_used) < 2 or np.any(counts <= k):
-            raise NotIdentified(tr("rdd.support"))
-        scores = grouped * np.sqrt(groups_used / (groups_used - 1) * (counts - 1) / (counts - k))
-    return estimates, scores, n
+        grouped = np.zeros((len(labels), 2))
+        np.add.at(grouped, codes, scores[used])
+        scores = grouped
+    return estimates, scores, n, max(smaller - (p + 2), 1)
 
 
 def _permutation(coef: Array, scores: Array, level: float) -> tuple[Array, Array, float]:
@@ -98,7 +94,7 @@ def _permutation(coef: Array, scores: Array, level: float) -> tuple[Array, Array
 
 
 def _intervals(
-    coef: Array, se: Array, scores: Array, level: float, seed: int, inference: str
+    coef: Array, se: Array, scores: Array, level: float, seed: int, inference: str, df: float
 ) -> tuple[Array, Array, float | None, str]:
     """Calibrate both rows with the same cluster multipliers."""
     g = len(scores)
@@ -125,9 +121,10 @@ def _intervals(
         width = critical * se
         prob = (1 + np.count_nonzero(stats[:, -1] * se[-1] >= abs(coef[-1]))) / 10000
         return coef - width, coef + width, float(prob), "wild_cluster"
-    width = norm.isf((1 - level) / 2) * se
-    prob_normal = float(2 * norm.sf(abs(coef[-1]) / se[-1])) if se[-1] else None
-    return coef - width, coef + width, prob_normal, inference
+    law = student(df) if inference == "cluster" else norm
+    width = law.isf((1 - level) / 2) * se
+    tail = float(2 * law.sf(abs(coef[-1]) / se[-1])) if se[-1] else None
+    return coef - width, coef + width, tail, inference
 
 
 def _sensitivity(
@@ -181,7 +178,11 @@ def _validate(
     references=("doi:10.3982/ECTA11757", "arXiv:1809.00236"),
     tier="certified",
     golden=("rd_iv.rd_senate",),
-    coverage=("test_sharp.py::test_sharp_null", "test_rdd.py::test_bandwidth_coverage"),
+    coverage=(
+        "test_sharp.py::test_sharp_null",
+        "test_sharp.py::test_cluster_threshold",
+        "test_rdd.py::test_bandwidth_coverage",
+    ),
     inference="nn",
 )
 def sharp(
@@ -212,7 +213,9 @@ def sharp(
     Influence columns are conventional and corrected, by row for nn or
     hc0 and by group for cluster (default when cs.cluster is present).
 
-    Independent clusters use CR1. With 6–29 clusters use Webb wild
+    Independent clusters use CR3: each cluster is scored by residuals from
+    a fit without it. Student's degrees of freedom are the clusters on the
+    smaller side minus p + 2. With 6–29 clusters use Webb wild
     bootstrap-t on influence scores. Below six assume symmetric cluster
     pseudo-values and invert all sign flips (unbounded at 95% confidence).
 
@@ -247,13 +250,13 @@ def _estimate(
     if b == "auto":
         b = _bandwidth(h) / ratio(p, kernel)
     h, b = _bandwidth(h), _bandwidth(b)
-    values, scores, n = _fit(cs, h, b, p, kernel, inference, derivative)
+    values, scores, n, df = _fit(cs, h, b, p, kernel, inference, derivative)
     widths = _sensitivity(cs, h, b, p, kernel, inference, values, derivative)
     if pilot is not None:
         widths["pilot_b"] = pilot
     coef = values[[0, 1, 1]]
     se = np.linalg.norm(scores, axis=0)[[0, 0, 1]]
-    low, high, probability, inference = _intervals(coef, se, scores, level, seed, inference)
+    low, high, probability, inference = _intervals(coef, se, scores, level, seed, inference, df)
     table = pd.DataFrame(
         {"coef": coef, "se": se, "low": low, "high": high},
         index=["conventional", "bias_corrected", "robust"],
@@ -278,4 +281,5 @@ def _estimate(
         + (("rdd.symmetry",) if inference == "permutation" else ()),
         tables={"estimates": table, "bandwidth": widths},
         influence=scores,
+        meta={"df": df} if inference == "cluster" else {},
     )

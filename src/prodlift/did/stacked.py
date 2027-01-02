@@ -7,7 +7,7 @@ from ..core.effect import Effect
 from ..core.errors import NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
-from ._regression import regress, result, sample
+from ._regression import horizons, regress, result, sample, separate
 from .att_gt import _ASSUMPTIONS
 
 
@@ -30,18 +30,26 @@ def stacked(
 ) -> Effect:
     """Pool complete windows assuming parallel trends and no anticipation (10.3386/w32054).
 
+    A partial launch period leaves every window and appears only in tables["launch"].
+
     Examples
     --------
     >>> from prodlift.sim import panel
     >>> stacked(panel(n=100, periods=10, start=4, seed=17).data).estimand
     'ATT'
     """
-    i, t, g, y, w = sample(panel, level, pre, post)
+    return separate(panel, lambda partial: _fit(panel, pre, post, level, partial))
+
+
+def _fit(panel: Panel, pre: int, post: int, level: float, partial: bool) -> Effect:
+    """Fit the event path and the pooled contrast on the same weighted stacks."""
+    i, t, g, y, w = sample(panel, level, pre, post, partial=partial)
     m = len(panel.arrays().periods)
+    events = horizons(panel, pre, post, partial)
     blocks = []
     for k in np.unique(g):
         if pre <= k < m - post:
-            rows = np.flatnonzero((t >= k - pre) & (t <= k + post) & ((g == k) | (g > k + post)))
+            rows = np.flatnonzero(np.isin(t - k, [*events, -1]) & ((g == k) | (g > k + post)))
             if not np.any(g[rows] > k):
                 raise NotIdentified(tr("did.support"))
             blocks.append((rows, np.full_like(rows, k)))
@@ -57,7 +65,6 @@ def stacked(
         weights[b] *= (w[idx][a].sum() / w[idx][group].sum()) / (
             w[idx][b].sum() / w[idx][~group].sum()
         )
-    events = np.delete(np.arange(-pre, post + 1), pre - 1)
     dates = (event[:, None] == events).astype(float)
     stacks = (start[:, None] == np.unique(start)[1:]).astype(float)
     x = np.column_stack(

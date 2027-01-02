@@ -1,5 +1,8 @@
 TEST_JOBS ?= 4
 EVIDENCE_DIR ?= build/evidence
+# Simulations run side by side, one linear algebra thread each.
+PARALLEL = -n $(TEST_JOBS) --dist worksteal
+ONE_THREAD = OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
 .PHONY: check golden coverage-quick coverage build public
 
@@ -13,10 +16,10 @@ golden:
 	PRODLIFT_EVIDENCE=$(EVIDENCE_DIR)/golden.json uv run --locked --group reference python -m pytest -p tools.collect_evidence -q tests/golden
 
 coverage-quick:
-	PRODLIFT_RUNS=300 uv run --locked pytest -q tests/sim/test_coverage.py $(wildcard tests/coverage)
+	PRODLIFT_RUNS=300 $(ONE_THREAD) uv run --locked --group reference pytest -q $(PARALLEL) tests/sim/test_coverage.py tests/coverage
 
 coverage:
-	PRODLIFT_RUNS=2000 PRODLIFT_EVIDENCE=$(EVIDENCE_DIR)/coverage.json uv run --locked --group reference python -m pytest -p tools.collect_evidence -q tests/sim/test_coverage.py tests/coverage
+	PRODLIFT_RUNS=2000 $(ONE_THREAD) PRODLIFT_EVIDENCE=$(EVIDENCE_DIR)/coverage.json uv run --locked --group reference python -m pytest -p tools.collect_evidence -q $(PARALLEL) tests/sim/test_coverage.py tests/coverage
 
 .PHONY: evidence
 evidence:

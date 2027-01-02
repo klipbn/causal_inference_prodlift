@@ -108,6 +108,38 @@ def test_selection():
     assert experiment.mean(naive, metric="m").absolute.low > 0
 
 
+@pytest.mark.parametrize(("share", "claim"), [(0.02, "association"), (0.6, "causal")])
+def test_weak_exposure_change_is_not_causal(share, claim):
+    from scipy.stats import ttest_ind
+
+    rng = np.random.default_rng(7)
+    z = rng.integers(2, size=1500)
+    u = rng.normal(size=len(z))
+    # Exposure follows the outcome, so a small change cannot separate the two.
+    d = (u + rng.normal(size=len(z)) < share * 2 * z).astype(int)
+    t = lift.Trial(
+        pd.DataFrame({"d": d, "z": z, "y": u}), "z", 0, (lift.Mean("m", "y"),), exposed="d"
+    )
+    e = experiment.cace(t, metric="m")
+    f = ttest_ind(d[z == 1], d[z == 0], equal_var=False).statistic ** 2
+    assert e.meta["first_stage_f"] == pytest.approx(f) and (f < 10) == (claim == "association")
+    assert e.claim == claim
+    weak = [c for c in e.checks if c.id == "experiment.weak"]
+    assert len(weak) == (claim == "association")
+    for c in weak:
+        assert c.status == "fail" and c.critical and c.statistic == pytest.approx(f)
+        assert "iv.anderson_rubin" in e.summary("en") and "iv.anderson_rubin" in e.summary("ru")
+
+
+def test_full_compliance_is_strong():
+    z = np.repeat([0, 1], 20)
+    frame = pd.DataFrame({"d": z, "z": z, "y": np.arange(40.0)})
+    t = lift.Trial(frame, "z", 0, (lift.Mean("m", "y"),), exposed="d")
+    e = experiment.cace(t, metric="m")
+    assert e.meta["first_stage_f"] == np.inf and e.claim == "causal"
+    assert lift.Effect.from_json(e.to_json()).meta["first_stage_f"] == np.inf
+
+
 def test_interaction_unbalanced():
     from prodlift.stats.linear import ols
 

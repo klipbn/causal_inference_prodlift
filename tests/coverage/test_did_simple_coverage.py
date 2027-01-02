@@ -34,3 +34,23 @@ def test_pair_coverage(method: str) -> None:
     print(method, coverage, 1 - coverage, bias / se)
     lo, hi, size, limit = (0.91, 0.985, 0.085, 0.2) if runs < 2000 else (0.935, 0.965, 0.065, 0.1)
     assert lo <= coverage <= hi and 1 - coverage <= size + 1e-15 and abs(bias) <= limit * se
+
+
+@pytest.mark.parametrize("varying", [False, True])
+def test_weighted_triple(varying: bool) -> None:
+    runs = int(os.environ.get("PRODLIFT_RUNS", "300"))
+    size = 25
+    g, a = np.repeat([1, 1, 0, 0], size), np.tile(np.repeat([1, 0], size), 2)
+    i = np.arange(4 * size)
+    covered = []
+    for seed in range(runs):
+        rng = np.random.default_rng([17, seed])
+        w = np.exp(0.5 * rng.normal(size=len(i))) if varying else np.full(len(i), 3.0)
+        d = pd.DataFrame({"i": i, "t": 1, "y": 0.0, "g": g * 2, "a": a, "w": w})
+        d = pd.concat([d, d.assign(t=2, y=rng.normal(size=len(i)))], ignore_index=True)
+        e = lift.did.triple(lift.Panel(d, "i", "t", "y", cohort="g", weight="w"), eligible="a")
+        covered.append(e.absolute.low <= 0 <= e.absolute.high)
+    coverage = float(np.mean(covered))
+    print("triple", "varying" if varying else "constant", coverage)
+    lo, hi = (0.91, 0.985) if runs < 2000 else (0.935, 0.965)
+    assert lo <= coverage <= hi

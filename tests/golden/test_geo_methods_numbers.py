@@ -5,22 +5,34 @@ import pytest
 import prodlift as pl
 
 
-def test_prediction_sum() -> None:
-    # Four pre-periods, centered residuals (1,-1,-1,1) orthogonal to time.
+def _predict(history: list[int]) -> pl.Effect:
+    """Regress four treated totals on time, then compare 12 and 14 with the forecast."""
     f = pd.DataFrame(
         {
             "i": np.repeat([0, 1], 6),
             "t": list(range(6)) * 2,
-            "y": [0, 1, 2, 3, 4, 5, 2, 2, 4, 8, 12, 14],
+            "y": [0, 1, 2, 3, 4, 5, *history, 12, 14],
             "d": [0] * 10 + [1, 1],
         }
     )
-    e = pl.geo.tbr(pl.Panel(f, "i", "t", "y", treated="d"), spend=3)
+    return pl.geo.tbr(pl.Panel(f, "i", "t", "y", treated="d"), spend=3)
+
+
+def test_prediction_sum() -> None:
+    # Residuals (-1,3,-3,1) from 1+2t alternate, so the independent formula holds.
+    e = _predict([0, 6, 2, 8])
     expected = 6
     print(e.total.value, expected)
     assert e.total.value == pytest.approx(expected)
     assert e.iroas.value == pytest.approx(2)
-    assert e.se == pytest.approx(np.sqrt(2 * (2 + 4 / 4 + 36 / 5)) / 2)
+    leverage = 2 + 4 / 4 + 36 / 5
+    assert e.se == pytest.approx(np.sqrt(20 / 2 * leverage) / 2)
+    # Student quantile with two degrees of freedom.
+    assert e.total.high == pytest.approx(6 + 4.30265273 * np.sqrt(10 * leverage))
+    # Residuals (1,-1,-1,1) alternate less than independent errors around a trend would.
+    e = _predict([2, 2, 4, 8])
+    assert e.total.value == pytest.approx(expected)
+    assert e.se > np.sqrt(4 / 2 * leverage) / 2
 
 
 def test_trimmed_location() -> None:

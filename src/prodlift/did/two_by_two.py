@@ -15,7 +15,8 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.delta import relative
 from ._cells import Float, Mask, cluster_sums, pair
-from .aggregate import Codes, cluster_df
+from ._few import few_groups
+from .aggregate import cluster_df
 
 _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
 
@@ -37,7 +38,8 @@ def _result(
     level: float,
     name: str,
     assumptions: tuple[str, ...],
-    cells: Codes | None = None,
+    *groups: Mask,
+    leverage: bool = False,
 ) -> Effect:
     codes, labels = pd.factorize(a.clusters)
     if len(labels) < 2:
@@ -49,15 +51,20 @@ def _result(
     n = len(w)
     # Shared units and clusters induce covariance with the untreated prediction.
     scores = n * np.column_stack((f, w * (a.Y[:, 1] - observed) - f))
-    if cells is not None and len(labels) == n and panel.weight is None and not panel.covariates:
-        sizes = np.bincount(cells)[cells]
-        if np.all(sizes > 1):
-            scores *= np.sqrt(sizes / (sizes - 1))[:, None]
+    corrected = False
+    if leverage and len(labels) == n and not panel.covariates:
+        # Each unit pulls its cell mean toward itself by its share of the weight.
+        cells = np.column_stack((target, *groups)).argmax(axis=1)
+        share = np.mean([v / np.bincount(cells, v)[cells] for v in a.weights.T], axis=0)
+        corrected = bool(np.all(share < 1))
+        if corrected:
+            scores /= np.sqrt(1 - share)[:, None]
     joint = cluster_sums(scores, codes)
     cov = joint.T @ joint
     se = float(np.sqrt(cov[0, 0]))
     q = student.ppf((1 + level) / 2, df := cluster_df(len(labels)))
-    checks = (*panel.issues(), Check("did.single_pre", "skip"))
+    few = few_groups(a, target, *groups, corrected=corrected)
+    checks = (*panel.issues(), *few, Check("did.single_pre", "skip"))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         ratio = relative(value, base, cov, level=level, df=df)
@@ -125,4 +132,4 @@ def two_by_two(panel: Panel, *, method: str = "dr", level: float = 0.95, seed: i
     if not z.any() or z.all():
         raise NotIdentified(tr("did.support"))
     value, f = pair(a, 1, 0, np.ones_like(z), z, method)
-    return _result(panel, a, z, value, f, level, "did.two_by_two", _ASSUMPTIONS)
+    return _result(panel, a, z, value, f, level, "did.two_by_two", _ASSUMPTIONS, ~z)

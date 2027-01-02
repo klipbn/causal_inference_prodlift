@@ -278,7 +278,7 @@ def tsls(
         gram
     ) < len(gram):
         raise unidentified()
-    bread = np.linalg.inv(gram)
+    bread = np.asarray(np.linalg.inv(gram), dtype=float)
     return _finish(
         b,
         x,

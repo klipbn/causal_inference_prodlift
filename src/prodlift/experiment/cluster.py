@@ -5,9 +5,11 @@ from dataclasses import replace
 from fractions import Fraction
 from itertools import combinations
 from math import comb, fsum
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
+from scipy.special import stdtr, stdtrit
 
 from ..core._split import InsufficientClusters, cluster_issue
 from ..core.checks import Check
@@ -18,8 +20,21 @@ from ..core.i18n import tr
 from ..core.registry import method
 from ..stats.linear import LinearFit, ols
 from ..stats.resample import wild_cluster
-from ._common import metric_for, treatment
+from ._common import metric_for, skew_check, treatment
 from ._randomized import result, units
+
+
+class _Arm(NamedTuple):
+    """Estimate of one arm with the contribution and the size of each cluster."""
+
+    value: Fraction
+    scores: np.ndarray
+    shares: np.ndarray
+
+    @property
+    def clusters(self) -> float:
+        """Count the equal clusters that would average noise as well as these."""
+        return float(1 / np.sum(self.shares**2))
 
 
 def _exact(y: np.ndarray, z: np.ndarray, c: np.ndarray, level: float) -> tuple[float, Interval]:
@@ -91,6 +106,7 @@ def _wild(fit: LinearFit, e: Effect, seed: int, draws: int) -> tuple[float, Inte
     coverage=(
         "test_factorial.py::test_randomized",
         "test_factorial.py::test_cluster_ratio",
+        "test_factorial.py::test_small_arm",
         "test_stress.py::test_stress",
         "test_stress.py::test_wild_unequal",
     ),
@@ -113,6 +129,9 @@ def cluster(
     use t(G-1) from 30 clusters, invert restricted Webb tests for 6 to 29,
     and invert exact permutations under complete cluster randomization and
     constant additive effects below 6. Exact intervals may be unbounded.
+    When one arm has so few clusters that CR1 would cover less than 94%,
+    means and ratios use the Bell-McCaffrey variance (CR2) with its degrees
+    of freedom. For equal clusters this is Welch's test on cluster means.
     For 6 to 29 unequal clusters Webb alone can overreject. With at most
     10,000 assignments, also require rejection by the exact test under
     complete cluster randomization and constant additive effects. Return
@@ -138,12 +157,11 @@ def cluster(
         raise DataProblem(tr("experiment.draws"))
     c, labels = pd.factorize(rows[key])
     g = len(labels)
-    value, se = _contrast(y, np.ones_like(y), z.astype(bool), c, g)
-    e = result(trial, "cluster", metric, level, len(y), value, se, g - 1)
-    e = replace(e, n={**e.n, "clusters": g})
+    arms = _arms(y, np.ones_like(y), z.astype(bool), c)
     if g >= 30:
-        return e
-    return _small_sample(e, y, z, c, g, level, seed, draws)
+        return _large_sample(trial, metric, level, len(y), g, arms)
+    e = result(trial, "cluster", metric, level, len(y), *_cr1(arms, len(y), g), g - 1)
+    return _small_sample(replace(e, n={**e.n, "clusters": g}), y, z, c, g, level, seed, draws)
 
 
 def _guard(wild: Effect, y: np.ndarray, z: np.ndarray, c: np.ndarray, g: int) -> Effect:
@@ -215,29 +233,83 @@ def _cluster_ratio(
         raise InsufficientClusters(reason)
     y = rows[m.numerator].to_numpy(dtype=float)
     d = rows[m.denominator].to_numpy(dtype=float)
-    value, se = _contrast(y, d, z, c, g)
-    e = result(trial, "cluster", metric, level, n, value, se, g - 1)
+    e = _large_sample(trial, metric, level, n, g, _arms(y, d, z, c))
     return replace(
         e,
         estimand="ratio_difference",
-        inference="cluster_delta",
+        inference="cluster_delta" if e.inference == "cluster" else e.inference,
         assumptions=(*e.assumptions, "positive_denominator"),
-        n={**e.n, "clusters": g},
     )
 
 
-def _contrast(
-    y: np.ndarray, d: np.ndarray, z: np.ndarray, c: np.ndarray, g: int
-) -> tuple[float, float]:
+def _arms(y: np.ndarray, d: np.ndarray, z: np.ndarray, c: np.ndarray) -> tuple[_Arm, _Arm]:
     # For D=1 the ratio scores are exactly the two-arm OLS cluster scores.
-    treated, vt = _ratio_arm(y[z], d[z], c[z])
-    control, vc = _ratio_arm(y[~z], d[~z], c[~z])
-    variance = vt + vc
+    return _ratio_arm(y[z], d[z], c[z]), _ratio_arm(y[~z], d[~z], c[~z])
+
+
+def _cr1(arms: tuple[_Arm, _Arm], n: int, g: int) -> tuple[float, float]:
+    """Return the contrast and its cluster-robust standard error."""
+    treated, control = arms
+    variance = sum(fsum(s * s for s in arm.scores.tolist()) for arm in arms)
     if variance == 0:
         raise InsufficientClusters("cluster_variance")
-    n = len(y)
     correction = g / (g - 1) * (n - 1) / (n - 2)
-    return float(treated - control), float(np.sqrt(correction * variance))
+    return float(treated.value - control.value), float(np.sqrt(correction * variance))
+
+
+def _cr1_coverage(arms: tuple[_Arm, _Arm], g: int) -> float:
+    """Predict the coverage of a 95% CR1 interval from cluster sizes alone.
+
+    Residuals of k clusters show 1 - 1/k of their variance. Satterthwaite's
+    degrees of freedom describe how noisy the sum over the arms is.
+    """
+    k = np.array([arm.clusters for arm in arms])
+    full = float(np.sum(1 / k))
+    shown = full - float(np.sum(1 / k**2))
+    df = full**2 / float(np.sum(1 / (k**2 * (k - 1))))
+    q = -float(stdtrit(g - 1, 0.025))
+    return float(2 * stdtr(df, q * np.sqrt(g / (g - 1) * shown / full)) - 1)
+
+
+def _cr2(arm: _Arm) -> tuple[float, float]:
+    """Return the Bell-McCaffrey variance of an arm and its degrees of freedom."""
+    h = np.sort(arm.shares)
+    pull = h**2 / (1 - h)
+    # Running sums add products of different clusters without cancellation.
+    pairs = float(np.sum(pull[1:] * np.cumsum(pull)[:-1]))
+    variance = fsum((arm.scores**2 / (1 - arm.shares)).tolist())
+    return variance, 1 / (float(np.sum(h**2)) + 2 * pairs)
+
+
+def _large_sample(
+    trial: Trial, metric: str, level: float, n: int, g: int, arms: tuple[_Arm, _Arm]
+) -> Effect:
+    """Use CR1 with t(G-1) unless an arm has too few clusters for it."""
+    value, se = _cr1(arms, n, g)
+    checks = skew_check(
+        [(sign, arm.scores * len(arm.scores)) for sign, arm in zip((1.0, -1.0), arms, strict=True)],
+        "experiment.skew_clusters",
+    )
+    if _cr1_coverage(arms, g) >= 0.94:
+        e = result(trial, "cluster", metric, level, n, value, se, g - 1, checks)
+    else:
+        (v, f), (w, h) = (_cr2(arm) for arm in arms)
+        df = (v + w) ** 2 / (v**2 / f + w**2 / h)
+        checks += _few_check(arms)
+        e = result(trial, "cluster", metric, level, n, value, float(np.sqrt(v + w)), df, checks)
+        e = replace(e, inference="cluster_welch")
+    return replace(e, n={**e.n, "clusters": g})
+
+
+def _few_check(arms: tuple[_Arm, _Arm]) -> tuple[Check, ...]:
+    """Warn where simulated 95% intervals covered less than 93% even with CR2."""
+    k = min(arm.clusters for arm in arms)
+    if k >= 4:
+        return ()
+    treated, control = (len(arm.scores) for arm in arms)
+    params = {"clusters": k, "treated": treated, "control": control, "summary": True}
+    rate = 0.92 if k >= 3 else 0.87
+    return (Check("experiment.few_clusters", "warn", False, rate, 0.93, params),)
 
 
 def _totals(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[list[int], list[int]]:
@@ -255,12 +327,12 @@ def _totals(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[list[int], lis
     return totals(y), totals(d)
 
 
-def _ratio_arm(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> tuple[Fraction, float]:
-    ys, ds = _totals(y, d, c)
+def _ratio_arm(y: np.ndarray, d: np.ndarray, c: np.ndarray) -> _Arm:
+    ys, ds = _totals(y, d, np.unique(c, return_inverse=True)[1])
     num, den = sum(ys), sum(ds)
     scale = den * den
-    scores = ((a * den - b * num) / scale for a, b in zip(ys, ds, strict=True))
-    return Fraction(num, den), fsum(score * score for score in scores)
+    scores = [(a * den - b * num) / scale for a, b in zip(ys, ds, strict=True)]
+    return _Arm(Fraction(num, den), np.array(scores), np.array([b / den for b in ds]))
 
 
 def _small_sample(

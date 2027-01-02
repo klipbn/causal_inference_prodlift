@@ -261,3 +261,23 @@ def test_table_mixed_missing_values() -> None:
     np.testing.assert_allclose(frame.p_value, [np.nan, 0.1])
     np.testing.assert_allclose(frame.relative, [np.nan, 0.2])
     assert frame.total.isna().all()
+
+
+def test_numbers_print_without_numpy_wrappers() -> None:
+    x = np.float64
+    e = Effect(
+        "did.two_by_two",
+        "y",
+        "ATT",
+        Interval(x(2), x(0.5), x(3.5)),
+        relative=Interval(0.1, x(0.0), x(0.2)),
+        observed=x(5),
+        counterfactual=x(3),
+        se=x(0.75),
+        p_value=x(0.01),
+    )
+    assert "np.float64" not in repr(e)
+    numbers = [*e.absolute, *e.relative, e.observed, e.counterfactual, e.se, e.p_value]
+    assert {type(v) for v in numbers} == {float}
+    # Integers keep their short form in summaries.
+    assert repr(Effect("obs.ipw", "y", "ATE", Interval(2, 0, 4)).absolute).count(".") == 0

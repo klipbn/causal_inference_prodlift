@@ -95,6 +95,18 @@ def test_refit_api(name: str) -> None:
     assert (e.p_value < 0.2) == (not e.absolute.low <= 0 <= e.absolute.high)
 
 
+def test_summary_states_p_value_without_standard_error() -> None:
+    """The smallest reachable p-value alone reads like the result."""
+    i, t = np.indices((25, 30)).reshape(2, -1)
+    df = pd.DataFrame({"i": i, "t": t, "y": np.random.default_rng(8).normal(size=i.size)})
+    p = lift.Panel(df.assign(g=np.where(i == 0, 24, 0)), "i", "t", "y", cohort="g")
+    for fn in (lift.synth.sc, lift.synth.forward):
+        e = fn(p)
+        assert e.se is None and e.p_value > 0.1
+        assert f", p = {e.p_value:.2g}" in e.summary("en").split("\n")[0]
+        assert f", p = {e.p_value:.2g}".replace("0.", "0,") in e.summary("ru").split("\n")[0]
+
+
 def test_alternative_inference() -> None:
     i, t = np.indices((12, 30)).reshape(2, -1)
     df = pd.DataFrame({"i": i, "t": t, "y": np.random.default_rng(22).normal(size=i.size)})

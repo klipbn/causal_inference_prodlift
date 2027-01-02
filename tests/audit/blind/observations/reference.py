@@ -50,15 +50,13 @@ def _estimate(
 
 
 def calculate(folder: Path) -> dict[str, list[float]]:
-    main = pd.read_csv(
-        folder / "nhefs_complete.csv", encoding="utf-8", float_precision="round_trip"
-    )
+    main = pd.read_csv(folder / "nhefs_complete.csv", encoding="utf-8")
     categories = ["sex", "race", "education", "exercise", "active"]
     indicators = pd.get_dummies(main[categories], columns=categories, drop_first=True, dtype=float)
     linear = main[["age", "smokeintensity", "smokeyrs", "wt71"]]
     controls = pd.concat([indicators, linear, linear.pow(2).add_suffix("_sq")], axis=1)
     results = _estimate(main, "qsmk", "wt82_71", controls)
-    other = pd.read_csv(folder / "other_obs.csv", encoding="utf-8", float_precision="round_trip")
+    other = pd.read_csv(folder / "other_obs.csv", encoding="utf-8")
     extra = _estimate(other, "d", "y", other[["x", "v"]])
     results.update({"other:" + key: value for key, value in extra.items()})
     return results

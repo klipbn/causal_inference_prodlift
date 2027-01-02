@@ -56,6 +56,27 @@ def projection(u: Array, w: Array, p: int, y: Array) -> tuple[Array, Array]:
     return operator, y - design @ (operator @ y)
 
 
+def left_out(u: Array, w: Array, p: int, residual: Array, groups: NDArray[np.intp]) -> Array:
+    """Return residuals from fits that omit the whole cluster of each row (CR3).
+
+    A cluster next to the cutoff pulls the fit towards itself, so its own
+    residuals hide its noise. Downdating the normal equations avoids a refit
+    for every cluster.
+    """
+    design = np.vander(u, p + 1, increasing=True)
+    weighted = w[:, None] * design
+    size = len(np.unique(groups))
+    own = np.zeros((size, p + 1, p + 1))
+    np.add.at(own, groups, weighted[:, :, None] * design[:, None, :])
+    pull = np.zeros((size, p + 1))
+    np.add.at(pull, groups, weighted * residual[:, None])
+    rest = own.sum(axis=0) - own
+    if np.any(np.linalg.matrix_rank(rest, hermitian=True) < p + 1):
+        raise NotIdentified(tr("rdd.one_cluster"))
+    shift = np.linalg.solve(rest, pull[:, :, None])[:, :, 0]
+    return np.asarray(residual + np.sum(design * shift[groups], axis=1), dtype=np.float64)
+
+
 def side(
     x: Array,
     y: Array,
@@ -66,6 +87,7 @@ def side(
     inference: str,
     weights: Array,
     derivative: int = 0,
+    groups: NDArray[np.intp] | None = None,
 ) -> Side:
     """Fit one sorted side on the union of both bandwidths."""
     if len(x) <= p + 2:
@@ -79,6 +101,13 @@ def side(
     joint = np.column_stack((target, target - bias))
     if inference == "nn":
         noise = neighbors(x, y - y.mean())[:, None]
+    elif groups is not None:
+        noise = np.column_stack(
+            (
+                left_out(x / h, wh, p, residual, groups),
+                left_out(x / b, wb, p + 1, pilot_residual, groups),
+            )
+        )
     else:
         noise = np.column_stack((residual, pilot_residual))
     return Side(y @ joint, joint * noise, int(np.count_nonzero(wh)))

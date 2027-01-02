@@ -138,6 +138,8 @@ def _shared(
 ) -> tuple[Effect, Nuisance, Vector, Vector]:
     """Reuse deterministic nuisance predictions while the same contract lives."""
     global _cache
+    if propensity is not None and not hasattr(propensity, "fit"):
+        raise invalid_field("propensity")
     # Snapshot mutable inputs, including row order (ignored by contract fingerprints).
     # Store only digests. No model deserialization is needed, even for local classes.
     try:

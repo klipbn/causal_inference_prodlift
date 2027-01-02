@@ -2,6 +2,7 @@ from dataclasses import replace
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import prodlift as lift
 from prodlift.refute import run
@@ -75,7 +76,7 @@ def test_small_donor_pool():
     p = sample()
     p = replace(p, data=p.data[p.data.i < 14])
     c = run(lift.did.twfe(p), p, ["placebo_units"]).checks[0]
-    assert c.status == "fail" and c.statistic == 0.2
+    assert c.status == "warn" and c.statistic == 0.2
 
 
 def test_injected_shift_misses_early_launch():
@@ -90,3 +91,75 @@ def test_noise_threshold():
     c = run(e, p, ["noise_covariate"]).checks[0]
     assert c.threshold == 0.5 * e.se and c.statistic > 0
     assert (c.status == "fail") == (c.statistic > c.threshold)
+
+
+def test_single_donor_rank_needs_enough_donors():
+    p = sample()
+    limits = {}
+    for donors in (4, 8, 9, 10):
+        q = replace(p, data=p.data[p.data.i < 10 + donors])
+        c = run(lift.did.twfe(q), q, ["placebo_units"]).checks[0]
+        limits[donors] = c.status
+        if donors < 9:
+            # The largest effect possible still cannot reach the threshold.
+            assert c.params["min_p"] == c.statistic == 1 / (1 + donors)
+            assert "11%" not in c.text("en") and c.text("en") != c.text("ru")
+            assert f"{c.statistic:.4g}" in c.text("en")
+    assert limits == {4: "warn", 8: "warn", 9: "pass", 10: "pass"}
+
+
+def test_donor_with_a_larger_change_still_fails():
+    p = sample()
+    p = replace(p, data=p.data[p.data.i < 14])
+    jump = 20 * ((p.data.i == 10) & (p.data.t >= 8))
+    p = replace(p, data=p.data.assign(y=p.data.y + jump))
+    e = replace(lift.did.twfe(p), absolute=lift.Interval(3, 2, 4))
+    c = run(e, p, ["placebo_units"]).checks[0]
+    assert c.status == "fail" and c.statistic > 0.2
+
+
+def test_skipped_check_keeps_its_reason_after_json():
+    p = sample()
+    e = lift.did.twfe(p)
+    e = e.with_checks(*run(e, p, ["placebo_outcome"]).checks)
+    restored = lift.Effect.from_json(e.to_json())
+    for lang in ("en", "ru"):
+        assert restored.checks[-1].text(lang) == e.checks[-1].text(lang)
+    assert "skipped" in restored.checks[-1].text("en")
+
+
+def geo(shift: float):
+    rng = np.random.default_rng(3)
+    frame = pd.DataFrame([(i, t) for i in range(16) for t in range(40)], columns=["i", "t"])
+    common = rng.normal(size=40).cumsum()
+    frame["y"] = 50 + frame.i + common[frame.t] + rng.normal(size=len(frame))
+    frame["d"] = ((frame.i < 3) & (frame.t >= 30)).astype(int)
+    # An earlier unrelated shift that a placebo date must detect.
+    frame["y"] += shift * ((frame.i < 3) & (frame.t >= 15) & (frame.t < 30)) + 6 * frame.d
+    return lift.Panel(frame, "i", "t", "y", treated="d")
+
+
+def test_geo_placebo_is_judged_at_the_adjusted_level():
+    for shift, status in ((0, "pass"), (20, "fail")):
+        p = geo(shift)
+        e = lift.geo.lift(p, params={"level": 0.9})
+        checks = run(e, p, ["placebo_time", "inject"]).checks
+        assert checks[0].status == status, checks
+        assert all(c.status != "skip" and c.params["level"] > 0 for c in checks)
+
+
+def test_result_without_an_interval_says_so():
+    p = geo(0)
+    p = replace(p, data=p.data[~p.data.i.isin([1, 2])])
+    e = lift.synth.sc(p)
+    assert np.isnan([e.absolute.low, e.absolute.high]).all()
+    checks = run(e, p, ["placebo_time", "inject"]).checks
+    assert {(c.status, c.params["reason"]) for c in checks} == {("skip", "interval")}
+
+
+@pytest.mark.parametrize("tests", [None, *[[name] for name in lift.refute.tests._ALL]])
+def test_plain_table_has_no_design_to_test(tests):
+    frame = pd.DataFrame({"y": [0.0, 1, 2], "d": [0, 1, 1]})
+    e = lift.Effect("bridge.pyfixest.feols", "y", "coefficient", lift.Interval(1, 0.5, 1.5))
+    checks = run(e, frame, tests, placebo_outcome="d").checks
+    assert {(c.status, c.params["reason"]) for c in checks} == {("skip", "unsupported")}

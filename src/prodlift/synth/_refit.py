@@ -60,12 +60,13 @@ def _assignments(arrays: list[PanelArrays], targets: Index, seed: int) -> Iterab
     k = len(targets)
     if len(eligible) <= k:
         return
-    # Balanced cyclic groups preserve cohort sizes. Incomplete controls
-    # remain available to the low-rank fit but cannot be pseudo-targets.
-    if k > 1:
-        eligible = np.random.default_rng(seed).permutation(eligible)
+    # Draw each group independently. Shifts of a single order share almost all
+    # members, so the ranks would rest on a few distinct groups and reject too often.
+    # Incomplete controls remain available to the low-rank fit but cannot be
+    # pseudo-targets.
+    rng = np.random.default_rng(seed)
     for j in range(len(eligible)):
-        chosen = np.roll(eligible, -j)[:k]
+        chosen = eligible[j : j + 1] if k == 1 else rng.permutation(eligible)[:k]
         yield np.concatenate((chosen, donors[~np.isin(donors, chosen)]))
 
 
@@ -114,8 +115,10 @@ def refit(fn: F) -> F:
     """Rank ATT against fully retuned, never-treated placebo errors.
 
     Approximate marginal inference assumes exchangeable prediction errors
-    despite removing targets from the donor pool. Overlapping staged groups
-    are dependent. The same assignment and joint fit serve every outcome.
+    despite removing targets from the donor pool. Each donor replaces a single
+    treated unit once. Several treated units are replaced by as many random
+    groups, drawn independently. The same assignment and joint fit serve every
+    outcome.
     """
 
     @wraps(fn)

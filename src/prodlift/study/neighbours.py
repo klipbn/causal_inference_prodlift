@@ -8,7 +8,8 @@ from ..core._tables import Table, invalid
 from ..core.contracts import Panel
 from ..core.effect import Effect, EffectTable
 from ..core.errors import NotIdentified
-from .plan import _context, _input
+from ._context import _context
+from .plan import _input
 
 
 def _neighbours(data: Table, primary: Effect, params: Mapping[str, Any]) -> EffectTable:

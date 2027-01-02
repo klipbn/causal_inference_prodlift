@@ -203,7 +203,7 @@ def _combine(
     assumptions=_ASSUMPTIONS,
     references=("arXiv:1608.00060",),
     golden=("observational.nhefs.aipw_ate",),
-    coverage=("test_aipw.py::test_robustness",),
+    coverage=("test_aipw.py::test_robustness", "test_obs.py::test_few_clusters"),
     inference="influence",
 )
 def aipw(

@@ -20,6 +20,10 @@ from .i18n import tr
 class Panel(Table):
     """Long panel with one observation per unit and period.
 
+    The cohort column names the first fully exposed period of each unit. If
+    units launched partway through that period, pass
+    cohort_meaning="includes_launch" to keep it out of the effect.
+
     With a single-arm Maturity aligned by exposure date, exclude periods
     younger than the full horizon. For did.att_gt, maturity_mode="correct"
     keeps raw data and scales arrays using independent cohorts closed before

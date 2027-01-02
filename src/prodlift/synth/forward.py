@@ -15,38 +15,32 @@ from ._fit import Float, Mask
 _ASSUMPTIONS = ("forward.parallel", "forward.exchangeable")
 
 
-def _select(y: Float, i: int, pre: Mask, weights: Float) -> tuple[list[int], list[float], Float]:
+def _select(y: Float, i: int, pre: Mask, weights: Float) -> tuple[list[int], Float, Float]:
+    """Grow an equal-weight control group and keep the size that fits best.
+
+    A donor can lower the fit, unlike a regressor with a free slope, so the
+    search visits every size before choosing one.
+    """
     w = weights[pre]
     means = np.average(y[:, pre], axis=1, weights=w)
     x = (y[:, pre] - means[:, None]) * np.sqrt(w)
-    residual = x[i].copy()
-    total = residual @ residual
-    x[i] = 0
-    norms = np.linalg.norm(x, axis=1)
-    x /= np.where(norms > 0, norms, 1)[:, None]
-    selected: list[int] = []
-    r2: list[float] = []
-    for _ in range(min(len(y) - 1, len(w) - 1)):
-        # Partial out prior choices. Squared projection gives the exact RSS reduction.
-        ss = np.einsum("ij,ij->i", x, x)
-        projection = x @ residual
-        gain = np.divide(projection**2, ss, out=np.zeros_like(ss), where=ss > 1e-24)
-        # In the last dimension every independent candidate interpolates.
-        j = int((ss > 1e-24).argmax() if len(selected) == len(w) - 2 else gain.argmax())
-        if gain[j] <= np.finfo(float).eps * total:
-            break
-        selected.append(j)
-        q = x[j] / np.sqrt(ss[j])
-        residual -= (q @ residual) * q
-        x -= np.outer(x @ q, q)
-        x[j] = 0
-        r2.append(float(1 - residual @ residual / total))
-    centered = y[selected] - means[selected, None]
-    scale = np.sqrt(w)
-    beta = np.linalg.lstsq(
-        centered[:, pre].T * scale[:, None], (y[i, pre] - means[i]) * scale, rcond=None
-    )[0]
-    return selected, r2, means[i] + beta @ centered
+    pool = np.delete(np.arange(len(y)), i)
+    total = np.zeros(len(w))
+    order: list[int] = []
+    losses: list[float] = []
+    while pool.size:
+        residual = x[i] - (total + x[pool]) / (len(order) + 1)
+        loss = np.einsum("ij,ij->i", residual, residual)
+        best = int(loss.argmin())
+        order.append(int(pool[best]))
+        losses.append(float(loss[best]))
+        total += x[pool[best]]
+        pool = np.delete(pool, best)
+    size = int(np.argmin(losses)) + 1
+    variation = float(x[i] @ x[i])
+    r2 = 1 - np.array(losses[:size]) / variation if variation else np.full(size, np.nan)
+    group = order[:size]
+    return group, r2, means[i] + (y[group] - means[group, None]).mean(axis=0)
 
 
 def _placebos(
@@ -93,13 +87,18 @@ def _design(a: PanelArrays) -> tuple[int, Mask, Mask]:
     coverage=("test_forward.py::test_forward_null",),
 )
 def forward(panel: Panel, *, level: float = 0.95, seed: int = 0) -> Effect:
-    """Select the largest positive pre-launch R² gain at each step.
+    """Average the donors chosen by forward selection (Forward DID, Li 2024).
 
-    Fit an intercept and unrestricted slopes using each candidate target's
-    cell weights. ATT is the weighted post-launch mean prediction error.
-    Requires unaffected donors and stable parallel movement with the selected
-    controls. Under exchangeable assignments and the sharp null, rank absolute
-    ATT across all assignments, repeating selection each time. No CI is inferred.
+    Start with the donor closest to the target up to a constant. Keep adding the
+    donor that gives the equal-weight average the highest pre-launch R², then
+    retain the group size with the highest R² overall. Only the level shift is
+    estimated, so a short history cannot be interpolated. Target cell weights
+    enter the fit and the post-launch mean gap (ATT).
+
+    Requires unaffected donors and untreated outcomes moving in parallel with
+    the selected average. Under exchangeable assignments and the sharp null, rank
+    absolute ATT across all assignments, repeating selection each time. No CI is
+    inferred.
 
     Examples
     --------

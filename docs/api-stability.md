@@ -1,6 +1,6 @@
-# API compatibility for 0.9.0
+# API compatibility for 0.10.0
 
-These rules apply to 0.9.0 and subsequent 0.x releases. For installation
+These rules apply to 0.10.0 and subsequent 0.x releases. For installation
 and a working example, see [First report](install.md).
 
 ## What callers can rely on
@@ -25,20 +25,37 @@ changing a default, estimand, unit or result meaning, removing fields or
 breaking existing JSON readers requires a migration. Warn with
 `DeprecationWarning` at the caller, document the replacement and earliest
 removal in the release notes and support both forms for two minor versions.
-For example, a warning introduced in 0.9 stays through 0.10, with removal
-possible in 0.11. Optional keywords preserving existing calls are additive.
+For example, a warning introduced in 0.10 stays through 0.11, with removal
+possible in 0.12. Optional keywords preserving existing calls are additive.
 Document numerical corrections and their impact even when signatures stay
 unchanged. Keep reading the 0.1.0.dev0 Effect fixture.
 
-Support at least the three latest stable Python minor versions. The 0.9.0
+Support at least the three latest stable Python minor versions. The 0.10.0
 matrix covers CPython 3.11–3.15. Optional integrations can have narrower
 dependency ranges. Announce retirement of older interpreters two minor
 releases ahead.
 
+## Changes since 0.9.0
+
+Calls written for 0.9.0 still run, except the threshold designs in the last
+row. JSON saved by 0.9.0 still loads.
+
+| Call | What changed |
+| --- | --- |
+| `did.switchers` | `horizon` defaults to the first full period. On panels without a partial launch period this is still 0. |
+| `Study.report` | The suffix of `path` selects the format. In 0.9.0, `report("report.html")` saved Markdown. Pass `format="md"` to keep that. |
+| `Study.refute`, `refute.run`, `bridge.dowhy.refute` | New optional keywords. `placebo_outcome` now works from a study, and `models` supplies client models for a replay. |
+| `Effect.summary` | States the p-value when a method has no standard error. |
+| `rdd.sharp`, `rdd.fuzzy`, `rdd.kink` | Refuse clustered data when the fit on one side cannot do without one of its clusters. In 0.9.0 the interval left out the noise of that cluster. |
+
+Several methods return different estimates, intervals or claims for the same
+data. The [release notes](https://github.com/klipbn/causal_inference_prodlift/blob/main/CHANGELOG.md)
+list each numerical correction and who is affected.
+
 ## Review against design §9
 
 Compare {download}`design §9 <../agent-plan/design.md>` with the
-{download}`0.9.0 signatures <../tests/api.txt>`. The ranges below refer to
+{download}`0.10.0 signatures <../tests/api.txt>`. The ranges below refer to
 the source lines of these two files. All listed entry points exist.
 Use keyword arguments after the input for portability. Several functions
 also accept positional arguments, marked `POSITIONAL_OR_KEYWORD`.
@@ -49,7 +66,7 @@ creates a fresh default.
 
 | Design lines | Snapshot lines | Call and result differences |
 | --- | --- | --- |
-| 286–297 | 593–611 | All 15 DiD functions retain the named inputs. Imputation also accepts bands and balance horizon. Bacon, honest and pretrend power omit the common inference arguments. |
+| 286–297 | 593–611 | All 15 DiD functions retain the named inputs. Switchers picks its horizon from the panel. Imputation also accepts bands and balance horizon. Bacon, honest and pretrend power omit the common inference arguments. |
 | 298–303 | 911–921 | All 11 synthetic methods retain their tuning parameters. Multi-outcome returns EffectTable. SC adds an AR bound, SDID adds weight switches and draws, factor adds draws. |
 | 304–306 | 754–756 | ITS and counterfactual follow the outline. Structural uses level for the model and confidence for interval coverage. |
 | 307–312 | 613–627 | Analyze accepts positional adjustment and sequential flags plus primary outcomes. Per-metric estimators add variant selection where applicable, cluster and quantile add draws, sequential adds monitoring controls and budget split accepts spend. Shrinkage takes effects alone. |

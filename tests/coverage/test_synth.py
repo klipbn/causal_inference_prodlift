@@ -90,3 +90,23 @@ def test_refits(name: str) -> None:
     assert np.all(hits.mean(0) >= (0.935 if runs >= 2000 else 0.91))
     assert np.all(rejects.mean(0) <= (0.065 if runs >= 2000 else 0.085))
     assert np.all(bias <= (0.1 if runs >= 2000 else 0.2))
+
+
+def test_many_refitted_targets() -> None:
+    """Joint placebos of many treated units among more donors."""
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(1730)
+    treated, donors = 15, 45
+    i, t = np.indices((treated + donors, 8))
+    frame = pd.DataFrame({"i": i.ravel(), "t": t.ravel(), "g": np.where(i < treated, 5, 0).ravel()})
+    values = []
+    for seed in range(runs):
+        y = 10 + rng.normal(size=(len(i), 1)) + rng.normal(size=i.shape)
+        panel = lift.Panel(frame.assign(y=y.ravel()), "i", "t", "y", cohort="g")
+        e = lift.synth.robust(panel, seed=seed)
+        values.append((e.absolute.value, e.absolute.low <= 0 <= e.absolute.high))
+    points, hits = np.asarray(values).T
+    coverage, bias = hits.mean(), abs(points.mean()) / points.std(ddof=1)
+    print("robust", treated, donors, runs, coverage, bias)
+    assert coverage >= (0.935 if runs >= 2000 else 0.91)
+    assert bias <= (0.1 if runs >= 2000 else 0.2)

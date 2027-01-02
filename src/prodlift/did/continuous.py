@@ -9,6 +9,7 @@ from ..core.effect import Effect
 from ..core.errors import DataProblem, NotIdentified
 from ..core.i18n import tr
 from ..core.registry import method
+from ._few import few_groups
 from .aggregate import Part
 from .switchers import _contrast, _result
 
@@ -31,12 +32,13 @@ _ASSUMPTIONS = ("parallel_trends", "no_anticipation", "overlap")
 def continuous(panel: Panel, *, dose: str, level: float = 0.95, seed: int = 0) -> Effect:
     """Estimate ATT at positive doses relative to zero (arXiv:2107.02637).
 
-    Use the last pre and first post periods at a common launch. The dose
-    column records assigned intensity at launch. Under parallel untreated
-    trends and no anticipation, subtract zero-dose mean change from each
-    exposed mean change. The headline pools exposed units. With more than
-    ten levels, report groups by empirical decile, labeled by mean dose.
-    Comparing doses causally requires stronger parallel trends.
+    Use the last pre and first full post periods at a common launch. A partial
+    launch period appears only in tables["launch"]. The dose column records
+    assigned intensity at launch. Under parallel untreated trends and no
+    anticipation, subtract zero-dose mean change from each exposed mean change.
+    The headline pools exposed units. With more than ten levels, report groups
+    by empirical decile, labeled by mean dose. Comparing doses causally requires
+    stronger parallel trends.
 
     Examples
     --------
@@ -65,15 +67,18 @@ def continuous(panel: Panel, *, dose: str, level: float = 0.95, seed: int = 0) -
         raise DataProblem(tr("did.dose"))
     if active.all():
         raise NotIdentified(tr("did.support"))
-    overall = _contrast(a, active, ~active, t - 1, t)
+    full = t + int(panel.cohort_meaning == "includes_launch")
+    if full == len(a.periods):
+        raise NotIdentified(tr("did.support"))
+    overall = _contrast(a, active, ~active, t - 1, full)
     groups = x
     if len(np.unique(x[active])) > 10:
         groups = np.searchsorted(np.quantile(x[active], np.arange(1, 10) / 10), x)
     parts: dict[int | float, Part] = {}
     for group in np.unique(groups[active]):
         use = active & (groups == group)
-        label = float(np.average(x[use], weights=a.weights[use, t]))
-        parts[label] = _contrast(a, use, ~active, t - 1, t)
+        label = float(np.average(x[use], weights=a.weights[use, full]))
+        parts[label] = _contrast(a, use, ~active, t - 1, full)
     return _result(
         panel,
         a,
@@ -82,6 +87,7 @@ def continuous(panel: Panel, *, dose: str, level: float = 0.95, seed: int = 0) -
         "dose",
         parts,
         overall,
-        [Check("did.strong", "warn", params={"summary": True})],
+        [Check("did.strong", "warn", params={"summary": True}), *few_groups(a, active, ~active)],
         level,
+        _contrast(a, active, ~active, t - 1, t) if full > t else None,
     )
