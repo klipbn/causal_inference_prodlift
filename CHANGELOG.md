@@ -4,6 +4,7 @@
 
 - **Switchbacks that begin switched on.** `Panel` refused them with "Include observations before the intervention", although `switchback.effect` needs no history. About half of the one-market schedules from `switchback.design` begin this way.
 - **`rdd.density` can pass.** It warned about low power on any data, even with 50,000 rows, because it never computed the power. It now passes with at least 50% power against a jump of half the density at the cutoff.
+- **`synth.sdid` and `geo.lift` no longer depend on the SciPy version.** With more past periods than donors, many sets of period weights fit equally well. SciPy 1.13 and 1.14 could leave the search at the wrong one. In a campaign with 18 donors and 60 days, a third of the placebo estimates moved, by up to a sixth of the standard error. Results on SciPy 1.15 and later stay the same.
 - **Clearer notes.** Results of parametric tests no longer end with "Minimum p-value 0". Checks whose power cannot be computed say so, and their notes no longer contain a double full stop.
 
 ## 0.10.0 (2027-01-02)

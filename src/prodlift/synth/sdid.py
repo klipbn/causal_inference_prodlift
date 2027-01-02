@@ -52,10 +52,10 @@ def _fit(co: Float, tr: Float, g: _Group, unit: bool, time: bool) -> _Fit:
         if unit
         else np.full(len(co), 1 / len(co))
     )
+    # A long history has many exact fits. The paper picks one with a ridge of 1e-6 noise,
+    # which rounding hides. The least-norm weights are its limit for any SciPy release.
     lam = (
-        solve(
-            x, co[:, -g.post :].mean(1), ridge=(1e-6 * noise) ** 2 * len(co), intercept=True
-        ).weights
+        solve(x, co[:, -g.post :].mean(1), intercept=True).weights
         if time
         else np.full(g.pre, 1 / g.pre)
     )
