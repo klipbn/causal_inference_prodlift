@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 import prodlift as pl
+from prodlift.core.i18n import _localized
 
 
 def study(weak=False, **kw):
@@ -47,7 +48,8 @@ def test_encouragement(method):
         ("ru", ("отклик", "пользователя", "нельзя")),
     ]:
         report = s.report(lang=lang, format="html")
-        assert all(w in report for w in (*words, reason, f"{e.meta['complier_share']:.1%}"))
+        share = _localized(e.meta["complier_share"], ".1%", lang)
+        assert all(w in report for w in (*words, reason, share))
     s = study(True, treatment="d", instruments=("z",))
     s.declare(method, **params)
     assert s.run().effect.claim == "association"

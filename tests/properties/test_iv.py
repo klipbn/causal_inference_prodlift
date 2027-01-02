@@ -199,12 +199,12 @@ def test_adjusted_compliers():
         effect = study.run().effect
         assert Effect.from_json(effect.to_json()).meta["complier_share"] == pytest.approx(0.5)
         for lang, words in (
-            ("en", ("compliers", "monotonicity", "covariates")),
-            ("ru", ("откликнувшихся", "монотонност", "ковариат")),
+            ("en", ("compliers", "monotonicity", "covariates", "50.0%")),
+            ("ru", ("откликнувшихся", "монотонност", "ковариат", "50,0%")),
         ):
             for fmt in ("json", "html", "md"):
                 report = study.report(lang=lang, format=fmt)
-                assert all(w in report for w in (*words, "50.0%"))
+                assert all(w in report for w in words)
         reverse = CrossSection(df.assign(d=1 - df.d), "y", "d", ("x",), ("z",))
         result = getattr(iv, name.split(".")[1])(reverse)
         assert "complier_share" not in result.meta

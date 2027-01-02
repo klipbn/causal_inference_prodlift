@@ -26,15 +26,12 @@ def test_exports() -> None:
     assert len(ids) == 14
 
 
-def smallest_p(e: lift.Effect) -> float:
-    """Read the floor of a rank test in both languages. A parametric test has none."""
-    en = re.search(r"Minimum p-value ([\d.e-]+)", e.summary("en"))
-    ru = re.search(r"Минимальное p-значение ([\d.e-]+)", e.summary("ru"))
-    assert (en is None) == (ru is None)
-    if en is None or ru is None:
-        return 0.0
-    assert en[1] == ru[1] != "0"
-    return pytest.approx(float(en[1]), rel=1e-4)
+def shows_floor(e: lift.Effect, floor: float) -> bool:
+    """A rank test states its smallest p-value in both languages. A parametric test has none."""
+    en = re.findall(r"Minimum p-value ([\d.e-]+)", e.summary("en"))
+    ru = re.findall(r"Минимальное p-значение ([\d,e-]+)", e.summary("ru"))
+    text = f"{floor:.3g}"
+    return en == ([text] if floor else []) and ru == [p.replace(".", ",") for p in en]
 
 
 @pytest.mark.parametrize("name", lift.synth.__all__ + lift.series.__all__)
@@ -59,7 +56,7 @@ def test_inference_summary(name: str) -> None:
         assert e.meta["min_p_value"] == floor
         assert lift.method(e.method).inference == e.inference.partition(":")[0]
         assert e.inference != "none" and floor <= e.p_value <= 1
-        assert smallest_p(e) == floor
+        assert shows_floor(e, floor)
         if name in REFITS:
             assert e.absolute.low <= e.absolute.value <= e.absolute.high
             assert e.inference == "refit_placebo"
@@ -67,7 +64,7 @@ def test_inference_summary(name: str) -> None:
             assert "refit" in e.summary("en")
             assert "плацебо" in e.summary("ru")
             assert e.checks[-1].statistic == floor
-            assert f"p = {e.p_value:.5g}" in e.summary("en")
+            assert f"p = {e.p_value:.3g}" in e.summary("en")
             assert "p < 0,05" in e.summary("ru")
             assert e.meta["tier"] == lift.method(e.method).tier
 
@@ -135,7 +132,7 @@ def test_alternative_inference() -> None:
         p = lift.Panel(df, "i", "t", "y", cohort="g")
         e = lift.synth.sdid(p, inference=mode) if sdid else lift.synth.sc(p, inference=mode)
         assert e.inference == mode and e.meta["min_p_value"] == floor
-        assert smallest_p(e) == floor
+        assert shows_floor(e, floor)
     single = lift.Panel(
         df[df.i < 2].assign(g=lambda d: np.where(d.i == 0, 24, 0)), "i", "t", "y", cohort="g"
     )

@@ -10,7 +10,7 @@ from scipy.stats import norm
 
 from ..core.contracts import Panel
 from ..core.errors import DataProblem
-from ..core.i18n import tr
+from ..core.i18n import _localized, tr
 from ..core.registry import method
 
 Float = NDArray[np.float64]
@@ -48,8 +48,8 @@ class SwitchbackDesign:
             lang,
             n=self.n_blocks,
             block=self.block,
-            mde=missing if self.mde is None else f"{self.mde:.4g}",
-            floor=missing if self.floor is None else f"{self.floor:.4g}",
+            mde=missing if self.mde is None else _localized(self.mde, ".4g", lang),
+            floor=missing if self.floor is None else _localized(self.floor, ".4g", lang),
         )
 
 

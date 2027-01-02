@@ -10,7 +10,7 @@ import pytest
 
 import prodlift as lift
 from prodlift.core.checks import Check
-from prodlift.core.effect import Claim, Effect, EffectTable, Interval, decide_claim
+from prodlift.core.effect import Claim, Effect, EffectTable, Interval, _rounded, decide_claim
 
 
 def example(**kwargs: object) -> Effect:
@@ -281,3 +281,16 @@ def test_numbers_print_without_numpy_wrappers() -> None:
     assert {type(v) for v in numbers} == {float}
     # Integers keep their short form in summaries.
     assert repr(Effect("obs.ipw", "y", "ATE", Interval(2, 0, 4)).absolute).count(".") == 0
+
+
+@pytest.mark.parametrize(
+    "interval,expected",
+    [
+        ((0.1, 0.096608, 0.10339), ["0.1000", "0.0966", "0.1034"]),
+        ((1794.34, 400, 3200), ["1,800", "400", "3,200"]),
+        ((2.5, 2.5, 2.5), ["2.5", "2.5", "2.5"]),
+        ((1.23456789, -inf, inf), ["1.23457", "-∞", "∞"]),
+    ],
+)
+def test_interval_digits(interval: tuple[float, float, float], expected: list[str]) -> None:
+    assert list(_rounded(Interval(*interval), "en").values()) == expected

@@ -6,6 +6,7 @@
 - **`rdd.density` can pass.** It warned about low power on any data, even with 50,000 rows, because it never computed the power. It now passes with at least 50% power against a jump of half the density at the cutoff.
 - **`synth.sdid` and `geo.lift` no longer depend on the SciPy version.** With more past periods than donors, many sets of period weights fit equally well. SciPy 1.13 and 1.14 could leave the search at the wrong one. In a campaign with 18 donors and 60 days, a third of the placebo estimates moved, by up to a sixth of the standard error. Results on SciPy 1.15 and later stay the same.
 - **Clearer notes.** Results of parametric tests no longer end with "Minimum p-value 0". Checks whose power cannot be computed say so, and their notes no longer contain a double full stop.
+- **Numbers follow the language of the text.** One Russian sentence could contain both 4,65 and 705.00. Russian texts now write a decimal comma everywhere, with a semicolon between the limits of an interval. In both languages `summary()` rounds Anderson-Rubin sets, horizon estimates and targeting gains by the width of the interval.
 - **A complete description in English and Russian.** The README helps you pick a method by a picture of your data, shows 15 examples with their output and lists all 123 methods by the question they answer, with required arguments. The site has the same examples in both languages and the list of methods in Russian. Tests run every example and compare the output with the page.
 
 ## 0.10.0 (2027-01-02)

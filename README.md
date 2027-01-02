@@ -257,11 +257,11 @@ print(f"Return per unit of spend: {value:.1f} [{low:.1f}, {high:.1f}]")
 Test regions: 13 16 18 21 22 27
 Lift you can notice: 3%
 sales. Under the assumptions, the launch changed the outcome by 10.5 ± 1.8
-Spatial placebo. Minimum p-value 0.0049751
+Spatial placebo. Minimum p-value 0.00498
 Return per unit of spend: 1.8 [1.2, 2.4]
 ```
 
-`geo.design` replays past weeks to find regions whose sales the others predict well. The true return here is 2.0.
+`geo.design` replays past periods to find regions whose sales the others predict well. The true return here is 2.0.
 
 </details>
 
@@ -376,7 +376,7 @@ print(lift.iv.tsls(data, assume_exclusion=True, exclusion=reason).summary())
 
 ```text
 Joined minus not joined: 9.1
-score. Under the assumptions, the launch changed the outcome by 4.65 ± 0.34 · Anderson-Rubin HC1 95% [3.94741, 5.28911]
+score. Under the assumptions, the launch changed the outcome by 4.65 ± 0.34 · Anderson-Rubin HC1 95% [3.95, 5.29]
 Effective F = 705.00 ≥ 23.109.
 The user assumes the instrument has no direct effect on the outcome. These data cannot verify that assumption. The letter only contains a link to sign up
 ```
@@ -502,7 +502,7 @@ cohort
 32      0.03    0.3
 33      0.02    0.2
 34      0.01    0.1
-Horizon estimate 0.1 (95% CI 0.096608 to 0.10339)
+Horizon estimate 0.1000 (95% CI 0.0966 to 0.1034)
 ```
 
 `raw` is the conversion you see today, and it seems to fall. `share` is the part of the final result that has arrived so far: after one day it is only 10%. Once orders have had their ten days, conversion is still 10%.
@@ -534,10 +534,10 @@ print(lift.uplift.policy(test, model, cost=5).summary())
 
 ```text
 Targeting outperforms treating everyone.
-Show when effect × 1.0 exceeds 5.
+Show when effect × 1 exceeds 5.
 Share 52.9%, total cost 7930.
-Gain per person vs none 8.64 (95% CI [7.983, 9.296]).
-Gain per person vs all 8.023 (95% CI [7.411, 8.635]).
+Gain per person vs none 8.64 (95% CI [7.98, 9.30]).
+Gain per person vs all 8.02 (95% CI [7.41, 8.63]).
 ```
 
 The offer helps frequent visitors and annoys the rest. The model learns this on one half of the users, and the gain is measured on the other half.

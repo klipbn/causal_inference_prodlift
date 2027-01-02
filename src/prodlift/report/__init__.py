@@ -7,9 +7,9 @@ from dataclasses import replace
 from typing import Any
 
 from .. import __version__
-from ..core.effect import Effect, Interval, _number
+from ..core.effect import Effect, Interval, _digits, _number
 from ..core.errors import DataProblem
-from ..core.i18n import messages, tr
+from ..core.i18n import _localized, messages, tr
 from ..core.registry import _audit_settings
 from ..study import Study, StudyResult
 
@@ -30,15 +30,14 @@ def _interval(x: Interval | None, lang: str, se: float | None = None) -> str:
             + hi
             + (")" if math.isinf(x.high) else "]")
         )
-    width = se or (x.high - x.low) / 2
-    digits = 1 - math.floor(math.log10(width)) if width > 0 and math.isfinite(width) else None
+    digits = _digits(se or (x.high - x.low) / 2)
     value, lo, hi = (_number(v, digits, lang) for v in x)
     return f"{value} [{lo} – {hi}]"
 
 
 def _absolute(e: Effect, lang: str) -> str:
     if "ar" in e.meta:
-        return _number(e.absolute.value, None, lang) + " · " + e._ar_set(lang)
+        return _number(e.absolute.value, _digits(e.se), lang) + " · " + e._ar_set(lang)
     return _interval(e.absolute, lang, e.se)
 
 
@@ -186,16 +185,13 @@ def _document(s: Study, r: StudyResult, lang: str) -> dict[str, Any]:
                     [
                         title,
                         claim + " " + _absolute(e, lang),
-                        f"{e.level:.1%}".replace(".0%", "%"),
+                        _localized(e.level * 100, "g", lang) + "%",
                     ],
                 )
             )
         sections[t("scale")] = [s.question, *_population(e, lang), *_scale(e, lang)]
     if m and s.decision:
-        spread = (m.p90 - m.p10) / 2
-        places = (
-            1 - math.floor(math.log10(spread)) if spread > 0 and math.isfinite(spread) else None
-        )
+        places = _digits((m.p90 - m.p10) / 2)
         sections[t("money")] = [
             f"P{q} · {_number(getattr(m, 'p' + q), places, lang)} {s.decision.currency}"
             for q in ("10", "50", "90")

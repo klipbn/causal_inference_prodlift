@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from ..core.errors import DataProblem, MissingExtra
-from ..core.i18n import tr
+from ..core.i18n import _localized, tr
 
 Keys = str | Sequence[str]
 
@@ -36,7 +36,7 @@ class Contributions:
         lines = [tr("explain.total", lang, total=self.total)]
         for key, value in self.table.contribution.items():
             name = tr(f"explain.{key}", lang) if self.table.index.name == "component" else key
-            lines.append(f"{name} {value:+.6g}")
+            lines.append(f"{name} {_localized(value, '+.6g', lang)}")
         return "\n".join(lines) if len(lines) > 1 else lines[0] + "\n" + tr("explain.none", lang)
 
     def plot(self) -> Any:

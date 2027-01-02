@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Context, Decimal, localcontext
 from math import inf, isfinite
 
-from ..core.errors import _stats_message
+from ..core.errors import _set_message
 
 
 @dataclass(frozen=True)
@@ -15,12 +15,7 @@ class IntervalSet:
 
     def summary(self, lang: str | None = None) -> str:
         """Describe the result in the requested language."""
-        segments = []
-        for low, high in self.parts:
-            left = "(-∞" if low == -inf else f"[{low}"
-            right = "∞)" if high == inf else f"{high}]"
-            segments.append(f"{left}, {right}")
-        return _stats_message("set", lang) + " " + (" ∪ ".join(segments) or "∅")
+        return _set_message(self.parts, lang)
 
     def __contains__(self, value: float) -> bool:
         return isfinite(value) and any(lo <= value <= hi for lo, hi in self.parts)

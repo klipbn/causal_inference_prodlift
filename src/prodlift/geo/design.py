@@ -10,7 +10,7 @@ from ..core import registry
 from ..core._replay import Units, _schedule
 from ..core.contracts import Panel
 from ..core.errors import NotIdentified, invalid_field
-from ..core.i18n import tr
+from ..core.i18n import _localized, tr
 from ..core.registry import method as register
 
 
@@ -34,8 +34,8 @@ class GeoDesign:
             test=len(self.test),
             control=len(self.control),
             cost=self.cost,
-            mde=missing if self.mde is None else f"{self.mde:.2%}",
-            size=missing if self.size is None else f"{self.size:.2%}",
+            mde=missing if self.mde is None else _localized(self.mde, ".2%", lang),
+            size=missing if self.size is None else _localized(self.size, ".2%", lang),
         )
 
 

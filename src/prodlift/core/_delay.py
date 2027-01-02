@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .checks import Check
-from .effect import Interval
+from .effect import Interval, _rounded
 from .errors import DataProblem, NotIdentified
 from .i18n import tr
 
@@ -42,7 +42,7 @@ class Maturity:
         """Report the horizon estimate and any diagnostic warnings."""
         return "\n".join(
             [
-                tr("maturity.result", lang, **self.matured._asdict()),
+                tr("maturity.result", lang, **_rounded(self.matured, lang)),
                 *(x.text(lang) for x in self.checks),
             ]
         )
