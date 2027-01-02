@@ -2,6 +2,7 @@ import os
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from prodlift import CrossSection
 from prodlift.rdd import density, placebo_cutoffs
@@ -23,6 +24,23 @@ def test_density_size_power() -> None:
     print(runs, size, power)
     assert size <= (0.065 if runs >= 2000 else 0.07)
     assert power > 0.8
+
+
+def test_density_promised_power() -> None:
+    """A quarter of the rows below the cutoff move above it, so the jump is half the density."""
+    runs = int(os.getenv("PRODLIFT_RUNS", "300"))
+    rng = np.random.default_rng(931)
+    for rows in (300, 800):
+        found, promised = [], []
+        for _ in range(runs):
+            x = rng.uniform(-1, 1, rows)
+            # The moved band is wider than the automatic bandwidth.
+            x[(x < 0) & (x > -0.5) & (rng.random(rows) < 0.25)] *= -1
+            check = density(CrossSection(pd.DataFrame({"x": x, "y": 0.0}), "y", running="x"))
+            found.append(check.status == "fail")
+            promised.append(check.params["power"])
+        print("promised", runs, rows, np.mean(found), np.mean(promised))
+        assert np.mean(found) == pytest.approx(np.mean(promised), abs=0.08)
 
 
 def test_placebo_size_power() -> None:

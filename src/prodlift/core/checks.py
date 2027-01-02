@@ -29,9 +29,13 @@ class Check:
             return tr("refute.skip", lang, name=message, reason=reason)
         if self.status == "warn" and self.params.get("weak"):
             floor = self.params.get("min_p")
+            key = "check.weak"
             if self.threshold is not None and floor is not None and floor > self.threshold:
-                return f"{message}. {tr('check.discrete', lang, **values)}"
-            return f"{message}. {tr('check.weak', lang)}"
+                key = "check.discrete"
+            elif "power" in self.params and self.params["power"] is None:
+                key = "check.unknown_power"
+            stop = "" if message.endswith((".", "?", "!")) else "."
+            return f"{message}{stop} {tr(key, lang, **values)}"
         return message
 
 

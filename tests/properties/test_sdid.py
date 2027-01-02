@@ -31,7 +31,9 @@ def test_cells(mode: str) -> None:
     assert a.se is not None and a.se > 0
     assert b.tables["cohorts"].cells.tolist() == [12, 6]
     assert b.inference == mode
-    assert "p" in b.summary("ru") and "p" in b.summary("en")
+    # Only a rank test has a smallest p-value to warn about.
+    assert ("Minimum p-value" in b.summary("en")) == (mode == "placebo")
+    assert ("Минимальное p-значение" in b.summary("ru")) == (mode == "placebo")
 
 
 def test_fixed_jackknife() -> None:

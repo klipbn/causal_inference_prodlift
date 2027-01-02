@@ -50,7 +50,8 @@ def density(cs: CrossSection, *, h: float | None = None) -> Check:
     their derivatives. Use a robust scale rule h=2.5*s*n^(-1/5).
     Assumes independent draws from a smooth density. Each row counts once,
     or each distinct score of a cluster when clusters are declared.
-    Repeat share counts duplicates beyond the first occurrence.
+    A pass needs at least 50% power against a jump of half the density at
+    the cutoff. Repeat share counts duplicates beyond the first occurrence.
 
     Examples
     --------
@@ -76,19 +77,23 @@ def density(cs: CrossSection, *, h: float | None = None) -> Check:
     # Reverse cumulative sums avoid the quadratic indicator matrix.
     contributions = np.cumsum(weights[::-1])[::-1]
     jump = float(count @ contributions / n)
+    both_sides = np.cumsum(np.where(x < 0, -weights, weights)[::-1])[::-1]
+    level = float(count @ both_sides / n / 2)
     se = float(np.sqrt(count @ (contributions - jump) ** 2 / (n * (n - 1))))
     if not se > 0:
         raise NotIdentified(tr("rdd.support"))
-    t = jump / se
+    t, z = jump / se, float(norm.isf(0.025))
+    shift = level / 2 / se
     return power_check(
         "rdd.density",
-        violated=abs(t) > norm.isf(0.025),
-        power=None,
+        violated=abs(t) > z,
+        power=float(norm.cdf(shift - z) + norm.cdf(-shift - z)),
         critical=True,
         statistic=t,
-        threshold=float(norm.isf(0.025)),
+        threshold=z,
         params={
             "h": h,
+            "density": level,
             "jump": jump,
             "se": se,
             "p_value": float(2 * norm.sf(abs(t))),

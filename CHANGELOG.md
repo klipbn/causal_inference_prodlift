@@ -3,6 +3,8 @@
 ## 0.11.0 (Unreleased)
 
 - **Switchbacks that begin switched on.** `Panel` refused them with "Include observations before the intervention", although `switchback.effect` needs no history. About half of the one-market schedules from `switchback.design` begin this way.
+- **`rdd.density` can pass.** It warned about low power on any data, even with 50,000 rows, because it never computed the power. It now passes with at least 50% power against a jump of half the density at the cutoff.
+- **Clearer notes.** Results of parametric tests no longer end with "Minimum p-value 0". Checks whose power cannot be computed say so, and their notes no longer contain a double full stop.
 
 ## 0.10.0 (2027-01-02)
 
