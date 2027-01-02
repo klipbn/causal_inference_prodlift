@@ -8,6 +8,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 import prodlift as pl
+from tests.compare import same
 
 
 @pytest.mark.parametrize("key", ["plr", "irm_ate"])
@@ -31,4 +32,4 @@ def test_dml(golden: Callable[[str], Any], key: str) -> None:
         assert results[-1] == pytest.approx(ref[key], abs=1e-4)
         if key == "irm_ate":
             assert any(c.id == "dml.influence" and c.status == "warn" for c in e.checks)
-    assert results[0] == results[1]
+    assert same(results[0], results[1])

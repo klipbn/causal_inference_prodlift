@@ -9,6 +9,7 @@ from prodlift import obs, uplift
 from prodlift.bridge import causalml, stochtree
 from prodlift.bridge.econml import forest
 from prodlift.stats import crossfit
+from tests.compare import same
 
 
 @pytest.mark.parametrize("options", [{}, {"repeats": 2}, {"repeats": 4}])
@@ -39,7 +40,7 @@ def test_random_assignment(options, fit):
     ref = obs.aipw(cs, **options).absolute.value
     print("AIPW", ref, "score mean", model.scores.mean())
     assert abs(model.scores.mean() - ref) < 1e-9
-    assert lift.rerun(model.effect, cs).absolute == model.effect.absolute
+    assert same(lift.rerun(model.effect, cs).absolute, model.effect.absolute)
 
 
 @pytest.mark.parametrize("weighted", [False, True])

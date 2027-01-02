@@ -5,6 +5,7 @@ import pytest
 
 import prodlift as lift
 from prodlift.obs import match
+from tests.compare import same
 
 
 def test_reuse_variance() -> None:
@@ -18,5 +19,5 @@ def test_reuse_variance() -> None:
     # Two same-arm differences give variances 2 and 8, reuse counts are 2 and 0.
     assert e.se == pytest.approx(((2 + 2 + 2**2 * 8) / 4) ** 0.5)
     assert e.tables["pairs"].control.tolist() == [0, 0]
-    assert lift.rerun(e, cs).absolute == e.absolute
+    assert same(lift.rerun(e, cs), e)
     assert e.claim == "association"

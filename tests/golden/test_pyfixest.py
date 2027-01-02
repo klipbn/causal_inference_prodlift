@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 import prodlift as lift
+from tests.compare import same
 
 
 def test_twfe(golden):
@@ -14,4 +15,4 @@ def test_twfe(golden):
     np.testing.assert_allclose(
         [e.absolute.value, e.se], golden("did_mpdta.twfe"), rtol=1e-6, atol=0
     )
-    assert lift.rerun(e, d).absolute == e.absolute
+    assert same(lift.rerun(e, d), e)
